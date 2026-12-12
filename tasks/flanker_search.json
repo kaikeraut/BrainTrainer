@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "id": "flanker_search",
+  "version": 1,
+  "name": "Flanker Search",
+  "description": "A row of arrows appears. Tap the direction of the MIDDLE arrow only; the arrows beside it may point the same way or the opposite way. Answer as fast as you can.",
+  "targets": {
+    "primary": ["1.2.2"],
+    "secondary": ["1.3.1.1"]
+  },
+  "pattern": "5.4",
+  "generator": {
+    "type": "flanker_search",
+    "params": {
+      "directions": ["left", "right"]
+    }
+  },
+  "difficulty": {
+    "dimensions": {
+      "flankers": { "type": "int", "min": 2, "max": 6, "start": 2, "step": 1, "label": "Flanking arrows" },
+      "incongruent_ratio": { "type": "float", "min": 0.3, "max": 0.8, "start": 0.4, "step": 0.1, "label": "Incongruent share" },
+      "response_window_ms": { "type": "int", "min": 1500, "max": 500, "start": 1200, "step": -100, "label": "Response window", "unit": "ms" }
+    },
+    "order": ["response_window_ms", "incongruent_ratio", "response_window_ms", "flankers"],
+    "weights": { "flankers": 1.0, "incongruent_ratio": 1.0, "response_window_ms": 2.0 }
+  },
+  "stimulus": {
+    "modalities": ["visual", "spatial"],
+    "exposure_ms": "difficulty:response_window_ms",
+    "inter_trial_ms": 500,
+    "notes": "The arrow row stays on screen for the whole response window. Flankers are split evenly left and right of the centre arrow (odd counts put the extra one on the left)."
+  },
+  "input": {
+    "type": "choice",
+    "timeout_ms": "difficulty:response_window_ms",
+    "open_after_ms": 0,
+    "options": ["left", "right"],
+    "devices": ["keyboard", "touch", "mouse"]
+  },
+  "response": { "type": "choice", "scoring": "match", "partial_credit": false },
+  "measures": {
+    "primary": "ies",
+    "secondary": ["accuracy", "rt_median", "flanker_cost_ms"],
+    "error_types": ["wrong_choice", "omission", "anticipation"],
+    "anticipation_ms": 150,
+    "success": { "rule": "correct_within_limit", "rt_dimension": "response_window_ms" }
+  },
+  "training": {
+    "trials_per_round": 24,
+    "rounds": 3,
+    "practice_trials": 8,
+    "adaptation": { "scope": "trial", "harder_after": 3, "easier_after": 1, "min_trials_before_change": 2 },
+    "feedback": { "immediate": true, "show_correct_answer": false, "sound": true, "end_of_round_summary": true },
+    "confidence_overlay": false
+  },
+  "assessment": {
+    "type": "fixed_block",
+    "difficulty": { "flankers": 4, "incongruent_ratio": 0.5, "response_window_ms": 1000 },
+    "trials": 60,
+    "score": "ies",
+    "direction": "lower_better",
+    "sigma_ref": 50,
+    "familiarization_trials": 4
+  },
+  "presentations": [
+    {
+      "id": "arrows",
+      "scene": "res://presentations/choice_card.tscn",
+      "name": "Arrows",
+      "default": true,
+      "params": {
+        "columns": 2,
+        "option_labels": { "left": "<  LEFT", "right": "RIGHT  >" }
+      }
+    },
+    {
+      "id": "fish",
+      "scene": "res://presentations/choice_card.tscn",
+      "name": "Fish",
+      "params": {
+        "columns": 2,
+        "option_labels": { "left": "<  LEFT", "right": "RIGHT  >" },
+        "stimulus_overrides": { "style": "fish" }
+      }
+    }
+  ],
+  "metadata": {
+    "typical_trial_s": 1.7,
+    "min_run_s": 120,
+    "tags": ["attention", "selective", "executive", "speed", "v1"],
+    "paradigm": "Eriksen flanker task (arrow version)",
+    "unlock": { "always": true },
+    "changelog": ["1: initial"]
+  }
+}

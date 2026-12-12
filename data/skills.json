@@ -1,0 +1,2686 @@
+{
+  "source": "MemoryGame_GDD_Frozen_Framework_v1.0.docx",
+  "generated_by": "tools/gen_skill_table.py",
+  "status_legend": {
+    "v1": "Trained and assessed in v1",
+    "v1-measure": "Measured in v1 as part of other tasks, not a target",
+    "v1-overlay": "Measured in v1 by the per-trial confidence overlay",
+    "v1-context": "Session check-in context only, never scored",
+    "v2": "Planned for v2",
+    "v3": "Planned for v3 (coding only)",
+    "deferred": "Not planned; eligible for a later version",
+    "cut": "Cut: needs non-code assets, agreements or user volume",
+    "never": "Never a trained skill by design",
+    "alias": "Duplicate of a canonical ID; tasks must tag the canonical ID",
+    "group": "Grouping heading, not a skill"
+  },
+  "skills": [
+    {
+      "id": "1",
+      "name": "Cognition",
+      "umbrella": "1",
+      "parent": null,
+      "leaf": false,
+      "status": "group",
+      "canonical": "1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.1",
+      "name": "Memory",
+      "umbrella": "1",
+      "parent": "1",
+      "leaf": false,
+      "status": "group",
+      "canonical": "1.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.2",
+      "name": "Attention",
+      "umbrella": "1",
+      "parent": "1",
+      "leaf": false,
+      "status": "group",
+      "canonical": "1.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.3",
+      "name": "Processing Speed",
+      "umbrella": "1",
+      "parent": "1",
+      "leaf": false,
+      "status": "group",
+      "canonical": "1.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.4",
+      "name": "Reasoning",
+      "umbrella": "1",
+      "parent": "1",
+      "leaf": false,
+      "status": "group",
+      "canonical": "1.4",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.5",
+      "name": "Executive Function",
+      "umbrella": "1",
+      "parent": "1",
+      "leaf": false,
+      "status": "group",
+      "canonical": "1.5",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.6",
+      "name": "Perception",
+      "umbrella": "1",
+      "parent": "1",
+      "leaf": false,
+      "status": "group",
+      "canonical": "1.6",
+      "tasks": [],
+      "note": "Exercised by Flanker Search and Symbol Coding, not scored"
+    },
+    {
+      "id": "1.7",
+      "name": "Language",
+      "umbrella": "1",
+      "parent": "1",
+      "leaf": false,
+      "status": "group",
+      "canonical": "1.7",
+      "tasks": [],
+      "note": "Single language in v2; localization framework is v3"
+    },
+    {
+      "id": "1.8",
+      "name": "Visuospatial Ability",
+      "umbrella": "1",
+      "parent": "1",
+      "leaf": false,
+      "status": "group",
+      "canonical": "1.8",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.9",
+      "name": "Numerical Ability",
+      "umbrella": "1",
+      "parent": "1",
+      "leaf": false,
+      "status": "group",
+      "canonical": "1.9",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.1.1",
+      "name": "Memory Systems",
+      "umbrella": "1",
+      "parent": "1.1",
+      "leaf": false,
+      "status": "group",
+      "canonical": "1.1.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.1.1.1",
+      "name": "Short-Term Memory",
+      "umbrella": "1",
+      "parent": "1.1.1",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.1.1.1",
+      "tasks": [
+        "spatial_span (secondary)",
+        "grid_recall (secondary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.1.1.2",
+      "name": "Working Memory",
+      "umbrella": "1",
+      "parent": "1.1.1",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.1.1.2",
+      "tasks": [
+        "dual_nback (primary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.1.1.3",
+      "name": "Long-Term Memory",
+      "umbrella": "1",
+      "parent": "1.1.1",
+      "leaf": false,
+      "status": "v2",
+      "canonical": "1.1.1.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.1.1.3.1",
+      "name": "Episodic Memory",
+      "umbrella": "1",
+      "parent": "1.1.1.3",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "1.1.1.3.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.1.1.3.2",
+      "name": "Semantic Memory",
+      "umbrella": "1",
+      "parent": "1.1.1.3",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "1.1.1.3.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.1.1.3.3",
+      "name": "Procedural Memory",
+      "umbrella": "1",
+      "parent": "1.1.1.3",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "1.1.1.3.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.1.2",
+      "name": "Memory Processes",
+      "umbrella": "1",
+      "parent": "1.1",
+      "leaf": false,
+      "status": "group",
+      "canonical": "1.1.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.1.2.1",
+      "name": "Encoding",
+      "umbrella": "1",
+      "parent": "1.1.2",
+      "leaf": true,
+      "status": "v1-measure",
+      "canonical": "1.1.2.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.1.2.2",
+      "name": "Storage / Retention",
+      "umbrella": "1",
+      "parent": "1.1.2",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "1.1.2.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.1.2.3",
+      "name": "Retrieval",
+      "umbrella": "1",
+      "parent": "1.1.2",
+      "leaf": true,
+      "status": "v1-measure",
+      "canonical": "1.1.2.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.1.2.4",
+      "name": "Forgetting",
+      "umbrella": "1",
+      "parent": "1.1.2",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "1.1.2.4",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.1.3",
+      "name": "Memory Abilities",
+      "umbrella": "1",
+      "parent": "1.1",
+      "leaf": false,
+      "status": "group",
+      "canonical": "1.1.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.1.3.1",
+      "name": "Associative Memory",
+      "umbrella": "1",
+      "parent": "1.1.3",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.1.3.1",
+      "tasks": [
+        "pair_association (primary)",
+        "symbol_coding (secondary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.1.3.2",
+      "name": "Recognition",
+      "umbrella": "1",
+      "parent": "1.1.3",
+      "leaf": true,
+      "status": "v1-measure",
+      "canonical": "1.1.3.2",
+      "tasks": [
+        "pair_association (secondary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.1.3.3",
+      "name": "Recall",
+      "umbrella": "1",
+      "parent": "1.1.3",
+      "leaf": true,
+      "status": "v1-measure",
+      "canonical": "1.1.3.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.1.3.4",
+      "name": "Prospective Memory",
+      "umbrella": "1",
+      "parent": "1.1.3",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "1.1.3.4",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.1.3.5",
+      "name": "Contextual Memory",
+      "umbrella": "1",
+      "parent": "1.1.3",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.1.3.5",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.1.3.6",
+      "name": "Source Memory",
+      "umbrella": "1",
+      "parent": "1.1.3",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.1.3.6",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.1.4",
+      "name": "Information Modalities",
+      "umbrella": "1",
+      "parent": "1.1",
+      "leaf": false,
+      "status": "group",
+      "canonical": "1.1.4",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.1.4.1",
+      "name": "Visual Memory",
+      "umbrella": "1",
+      "parent": "1.1.4",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.1.4.1",
+      "tasks": [
+        "grid_recall (primary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.1.4.2",
+      "name": "Spatial Memory",
+      "umbrella": "1",
+      "parent": "1.1.4",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.1.4.2",
+      "tasks": [
+        "spatial_span (primary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.1.4.3",
+      "name": "Verbal / Auditory Memory",
+      "umbrella": "1",
+      "parent": "1.1.4",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "1.1.4.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.1.4.4",
+      "name": "Numerical Memory",
+      "umbrella": "1",
+      "parent": "1.1.4",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.1.4.4",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.1.4.5",
+      "name": "Multimodal Memory",
+      "umbrella": "1",
+      "parent": "1.1.4",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.1.4.5",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.2.1",
+      "name": "Sustained Attention",
+      "umbrella": "1",
+      "parent": "1.2",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.2.1",
+      "tasks": [
+        "vigilance_stream (primary)",
+        "choice_reaction (secondary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.2.2",
+      "name": "Selective Attention",
+      "umbrella": "1",
+      "parent": "1.2",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.2.2",
+      "tasks": [
+        "flanker_search (primary)",
+        "stroop_gonogo (secondary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.2.3",
+      "name": "Divided Attention",
+      "umbrella": "1",
+      "parent": "1.2",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.2.3",
+      "tasks": [
+        "dual_nback (secondary)",
+        "dual_task_mode (primary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.2.4",
+      "name": "Alternating Attention",
+      "umbrella": "1",
+      "parent": "1.2",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.2.4",
+      "tasks": [
+        "rule_switch (secondary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.2.5",
+      "name": "Focused Attention",
+      "umbrella": "1",
+      "parent": "1.2",
+      "leaf": true,
+      "status": "alias",
+      "canonical": "1.2.2",
+      "tasks": [],
+      "note": "Overlaps selective attention"
+    },
+    {
+      "id": "1.2.6",
+      "name": "Spatial Attention",
+      "umbrella": "1",
+      "parent": "1.2",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.2.6",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.2.7",
+      "name": "Vigilance",
+      "umbrella": "1",
+      "parent": "1.2",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.2.7",
+      "tasks": [
+        "vigilance_stream (primary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.3.1",
+      "name": "Core Processing Speed",
+      "umbrella": "1",
+      "parent": "1.3",
+      "leaf": false,
+      "status": "group",
+      "canonical": "1.3.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.3.1.1",
+      "name": "Perceptual Speed",
+      "umbrella": "1",
+      "parent": "1.3.1",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.3.1.1",
+      "tasks": [
+        "flanker_search (secondary)",
+        "symbol_coding (primary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.3.1.2",
+      "name": "Information Comparison Speed",
+      "umbrella": "1",
+      "parent": "1.3.1",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.3.1.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.3.1.3",
+      "name": "Cognitive Processing Speed",
+      "umbrella": "1",
+      "parent": "1.3.1",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.3.1.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.3.1.4",
+      "name": "Decision Speed",
+      "umbrella": "1",
+      "parent": "1.3.1",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.3.1.4",
+      "tasks": [
+        "choice_reaction (primary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.3.2",
+      "name": "Response Speed",
+      "umbrella": "1",
+      "parent": "1.3",
+      "leaf": false,
+      "status": "group",
+      "canonical": "1.3.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.3.2.1",
+      "name": "Reaction Time",
+      "umbrella": "1",
+      "parent": "1.3.2",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.3.2.1",
+      "tasks": [
+        "choice_reaction (primary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.3.3",
+      "name": "Task-Specific Processing Speed",
+      "umbrella": "1",
+      "parent": "1.3",
+      "leaf": false,
+      "status": "group",
+      "canonical": "1.3.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.3.3.1",
+      "name": "Visual Processing Speed",
+      "umbrella": "1",
+      "parent": "1.3.3",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.3.3.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.3.3.2",
+      "name": "Auditory Processing Speed",
+      "umbrella": "1",
+      "parent": "1.3.3",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "1.3.3.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.3.3.3",
+      "name": "Reading Speed",
+      "umbrella": "1",
+      "parent": "1.3.3",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.3.3.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.3.3.4",
+      "name": "Mental Calculation Speed",
+      "umbrella": "1",
+      "parent": "1.3.3",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.3.3.4",
+      "tasks": [
+        "number_sprint (secondary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.4.1",
+      "name": "Deductive Reasoning",
+      "umbrella": "1",
+      "parent": "1.4",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "1.4.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.4.2",
+      "name": "Inductive Reasoning",
+      "umbrella": "1",
+      "parent": "1.4",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.4.2",
+      "tasks": [
+        "matrix_completion (primary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.4.3",
+      "name": "Abductive Reasoning",
+      "umbrella": "1",
+      "parent": "1.4",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.4.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.4.4",
+      "name": "Analogical Reasoning",
+      "umbrella": "1",
+      "parent": "1.4",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "1.4.4",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.4.5",
+      "name": "Abstract Reasoning",
+      "umbrella": "1",
+      "parent": "1.4",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.4.5",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.4.6",
+      "name": "Logical Reasoning",
+      "umbrella": "1",
+      "parent": "1.4",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "1.4.6",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.4.7",
+      "name": "Pattern Recognition & Pattern Reasoning",
+      "umbrella": "1",
+      "parent": "1.4",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.4.7",
+      "tasks": [
+        "matrix_completion (primary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.4.8",
+      "name": "Spatial Reasoning",
+      "umbrella": "1",
+      "parent": "1.4",
+      "leaf": true,
+      "status": "alias",
+      "canonical": "1.8.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.4.9",
+      "name": "Causal Reasoning",
+      "umbrella": "1",
+      "parent": "1.4",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.4.9",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.4.10",
+      "name": "Probabilistic Reasoning",
+      "umbrella": "1",
+      "parent": "1.4",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "1.4.10",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.4.11",
+      "name": "Quantitative Reasoning",
+      "umbrella": "1",
+      "parent": "1.4",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "1.4.11",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.5.1",
+      "name": "Inhibitory Control",
+      "umbrella": "1",
+      "parent": "1.5",
+      "leaf": false,
+      "status": "v1",
+      "canonical": "1.5.1",
+      "tasks": [
+        "stroop_gonogo (primary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.5.1.1",
+      "name": "Response Inhibition",
+      "umbrella": "1",
+      "parent": "1.5.1",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.5.1.1",
+      "tasks": [
+        "vigilance_stream (secondary)",
+        "stroop_gonogo (primary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.5.1.2",
+      "name": "Conflict Inhibition",
+      "umbrella": "1",
+      "parent": "1.5.1",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.5.1.2",
+      "tasks": [
+        "stroop_gonogo (primary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.5.2",
+      "name": "Cognitive Flexibility",
+      "umbrella": "1",
+      "parent": "1.5",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.5.2",
+      "tasks": [
+        "rule_switch (primary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.5.3",
+      "name": "Planning",
+      "umbrella": "1",
+      "parent": "1.5",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "1.5.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.5.4",
+      "name": "Task Switching",
+      "umbrella": "1",
+      "parent": "1.5",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.5.4",
+      "tasks": [
+        "rule_switch (primary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.5.5",
+      "name": "Working Memory Control",
+      "umbrella": "1",
+      "parent": "1.5",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.5.5",
+      "tasks": [
+        "dual_nback (secondary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.5.6",
+      "name": "Goal Management",
+      "umbrella": "1",
+      "parent": "1.5",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.5.6",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.5.7",
+      "name": "Task Management",
+      "umbrella": "1",
+      "parent": "1.5",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.5.7",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.5.8",
+      "name": "Self-Monitoring",
+      "umbrella": "1",
+      "parent": "1.5",
+      "leaf": true,
+      "status": "alias",
+      "canonical": "10.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.5.9",
+      "name": "Reward Control / Delay of Gratification",
+      "umbrella": "1",
+      "parent": "1.5",
+      "leaf": true,
+      "status": "alias",
+      "canonical": "6.5",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.6.1",
+      "name": "Visual Perception",
+      "umbrella": "1",
+      "parent": "1.6",
+      "leaf": false,
+      "status": "group",
+      "canonical": "1.6.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.6.1.1",
+      "name": "Visual Discrimination",
+      "umbrella": "1",
+      "parent": "1.6.1",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.6.1.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.6.1.2",
+      "name": "Form / Shape Perception",
+      "umbrella": "1",
+      "parent": "1.6.1",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.6.1.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.6.1.3",
+      "name": "Figure-Ground Perception",
+      "umbrella": "1",
+      "parent": "1.6.1",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.6.1.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.6.1.4",
+      "name": "Perceptual Organization",
+      "umbrella": "1",
+      "parent": "1.6.1",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.6.1.4",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.6.1.5",
+      "name": "Perceptual Constancy",
+      "umbrella": "1",
+      "parent": "1.6.1",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.6.1.5",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.6.1.6",
+      "name": "Color Discrimination",
+      "umbrella": "1",
+      "parent": "1.6.1",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.6.1.6",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.6.1.7",
+      "name": "Orientation Perception",
+      "umbrella": "1",
+      "parent": "1.6.1",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.6.1.7",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.6.2",
+      "name": "Auditory Perception",
+      "umbrella": "1",
+      "parent": "1.6",
+      "leaf": false,
+      "status": "group",
+      "canonical": "1.6.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.6.2.1",
+      "name": "Auditory Discrimination",
+      "umbrella": "1",
+      "parent": "1.6.2",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.6.2.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.6.3",
+      "name": "Spatial Perception",
+      "umbrella": "1",
+      "parent": "1.6",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.6.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.6.4",
+      "name": "Temporal Perception",
+      "umbrella": "1",
+      "parent": "1.6",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.6.4",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.6.5",
+      "name": "Pattern Perception",
+      "umbrella": "1",
+      "parent": "1.6",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.6.5",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.6.6",
+      "name": "Depth & Distance Perception",
+      "umbrella": "1",
+      "parent": "1.6",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.6.6",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.6.7",
+      "name": "Motion Perception",
+      "umbrella": "1",
+      "parent": "1.6",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.6.7",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.6.8",
+      "name": "Multisensory Perception",
+      "umbrella": "1",
+      "parent": "1.6",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.6.8",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.7.1",
+      "name": "Vocabulary",
+      "umbrella": "1",
+      "parent": "1.7",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "1.7.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.7.2",
+      "name": "Word Retrieval",
+      "umbrella": "1",
+      "parent": "1.7",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "1.7.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.7.3",
+      "name": "Reading",
+      "umbrella": "1",
+      "parent": "1.7",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.7.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.7.4",
+      "name": "Reading Comprehension",
+      "umbrella": "1",
+      "parent": "1.7",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.7.4",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.7.5",
+      "name": "Verbal Reasoning",
+      "umbrella": "1",
+      "parent": "1.7",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.7.5",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.7.6",
+      "name": "Grammar & Syntax",
+      "umbrella": "1",
+      "parent": "1.7",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.7.6",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.7.7",
+      "name": "Verbal Fluency",
+      "umbrella": "1",
+      "parent": "1.7",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "1.7.7",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.7.8",
+      "name": "Semantic Processing",
+      "umbrella": "1",
+      "parent": "1.7",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.7.8",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.7.9",
+      "name": "Phonological Processing",
+      "umbrella": "1",
+      "parent": "1.7",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.7.9",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.7.10",
+      "name": "Verbal Expression",
+      "umbrella": "1",
+      "parent": "1.7",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.7.10",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.8.1",
+      "name": "Spatial Orientation",
+      "umbrella": "1",
+      "parent": "1.8",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.8.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.8.2",
+      "name": "Spatial Relationships",
+      "umbrella": "1",
+      "parent": "1.8",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.8.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.8.3",
+      "name": "Mental Rotation",
+      "umbrella": "1",
+      "parent": "1.8",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.8.3",
+      "tasks": [
+        "mental_rotation (primary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.8.4",
+      "name": "Spatial Visualization",
+      "umbrella": "1",
+      "parent": "1.8",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.8.4",
+      "tasks": [
+        "mental_rotation (secondary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.8.5",
+      "name": "Spatial Memory",
+      "umbrella": "1",
+      "parent": "1.8",
+      "leaf": true,
+      "status": "alias",
+      "canonical": "1.1.4.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.8.6",
+      "name": "Distance & Size Estimation",
+      "umbrella": "1",
+      "parent": "1.8",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.8.6",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.8.7",
+      "name": "Direction & Navigation",
+      "umbrella": "1",
+      "parent": "1.8",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.8.7",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.8.8",
+      "name": "Visual-Spatial Construction",
+      "umbrella": "1",
+      "parent": "1.8",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.8.8",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.9.1",
+      "name": "Number Sense",
+      "umbrella": "1",
+      "parent": "1.9",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.9.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.9.2",
+      "name": "Numerical Comparison",
+      "umbrella": "1",
+      "parent": "1.9",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.9.2",
+      "tasks": [
+        "number_sprint (primary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.9.3",
+      "name": "Mental Arithmetic",
+      "umbrella": "1",
+      "parent": "1.9",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.9.3",
+      "tasks": [
+        "number_sprint (primary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.9.4",
+      "name": "Estimation",
+      "umbrella": "1",
+      "parent": "1.9",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "1.9.4",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.9.5",
+      "name": "Arithmetic Fluency",
+      "umbrella": "1",
+      "parent": "1.9",
+      "leaf": true,
+      "status": "v1",
+      "canonical": "1.9.5",
+      "tasks": [
+        "number_sprint (secondary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "1.9.6",
+      "name": "Numerical Patterns",
+      "umbrella": "1",
+      "parent": "1.9",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "1.9.6",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.9.7",
+      "name": "Quantitative Relationships",
+      "umbrella": "1",
+      "parent": "1.9",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.9.7",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "1.9.8",
+      "name": "Mathematical Problem Solving",
+      "umbrella": "1",
+      "parent": "1.9",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "1.9.8",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "2",
+      "name": "Learning",
+      "umbrella": "2",
+      "parent": null,
+      "leaf": false,
+      "status": "group",
+      "canonical": "2",
+      "tasks": [],
+      "note": "Measured as learning curves and transfer, never a task target"
+    },
+    {
+      "id": "2.1",
+      "name": "Learning Acquisition",
+      "umbrella": "2",
+      "parent": "2",
+      "leaf": true,
+      "status": "never",
+      "canonical": "2.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "2.2",
+      "name": "Skill Learning",
+      "umbrella": "2",
+      "parent": "2",
+      "leaf": true,
+      "status": "never",
+      "canonical": "2.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "2.3",
+      "name": "Concept Learning",
+      "umbrella": "2",
+      "parent": "2",
+      "leaf": true,
+      "status": "never",
+      "canonical": "2.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "2.4",
+      "name": "Associative Learning",
+      "umbrella": "2",
+      "parent": "2",
+      "leaf": true,
+      "status": "never",
+      "canonical": "2.4",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "2.5",
+      "name": "Statistical Learning",
+      "umbrella": "2",
+      "parent": "2",
+      "leaf": true,
+      "status": "never",
+      "canonical": "2.5",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "2.6",
+      "name": "Implicit Learning",
+      "umbrella": "2",
+      "parent": "2",
+      "leaf": true,
+      "status": "never",
+      "canonical": "2.6",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "2.7",
+      "name": "Explicit Learning",
+      "umbrella": "2",
+      "parent": "2",
+      "leaf": true,
+      "status": "never",
+      "canonical": "2.7",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "2.8",
+      "name": "Transfer of Learning",
+      "umbrella": "2",
+      "parent": "2",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "2.8",
+      "tasks": [],
+      "note": "Needs users and a study design"
+    },
+    {
+      "id": "2.9",
+      "name": "Learning Adaptability",
+      "umbrella": "2",
+      "parent": "2",
+      "leaf": true,
+      "status": "never",
+      "canonical": "2.9",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "2.10",
+      "name": "Feedback-Based Learning",
+      "umbrella": "2",
+      "parent": "2",
+      "leaf": true,
+      "status": "never",
+      "canonical": "2.10",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "3",
+      "name": "Creativity",
+      "umbrella": "3",
+      "parent": null,
+      "leaf": false,
+      "status": "group",
+      "canonical": "3",
+      "tasks": [],
+      "note": "Open-ended output needs an external LLM judge"
+    },
+    {
+      "id": "3.1",
+      "name": "Idea Generation",
+      "umbrella": "3",
+      "parent": "3",
+      "leaf": false,
+      "status": "group",
+      "canonical": "3.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "3.1.1",
+      "name": "Fluency",
+      "umbrella": "3",
+      "parent": "3.1",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "3.1.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "3.1.2",
+      "name": "Flexibility",
+      "umbrella": "3",
+      "parent": "3.1",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "3.1.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "3.1.3",
+      "name": "Originality",
+      "umbrella": "3",
+      "parent": "3.1",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "3.1.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "3.2",
+      "name": "Associative Thinking",
+      "umbrella": "3",
+      "parent": "3",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "3.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "3.3",
+      "name": "Divergent Thinking",
+      "umbrella": "3",
+      "parent": "3",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "3.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "3.4",
+      "name": "Convergent Creative Thinking",
+      "umbrella": "3",
+      "parent": "3",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "3.4",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "3.5",
+      "name": "Creative Problem Solving",
+      "umbrella": "3",
+      "parent": "3",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "3.5",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "3.6",
+      "name": "Imagination & Mental Simulation",
+      "umbrella": "3",
+      "parent": "3",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "3.6",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "3.7",
+      "name": "Perspective Shifting",
+      "umbrella": "3",
+      "parent": "3",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "3.7",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "3.8",
+      "name": "Analogical & Metaphorical Thinking",
+      "umbrella": "3",
+      "parent": "3",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "3.8",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "3.9",
+      "name": "Creative Expression",
+      "umbrella": "3",
+      "parent": "3",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "3.9",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "4",
+      "name": "Emotion / Affective Function",
+      "umbrella": "4",
+      "parent": null,
+      "leaf": false,
+      "status": "group",
+      "canonical": "4",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "4.1",
+      "name": "Emotion Recognition",
+      "umbrella": "4",
+      "parent": "4",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "4.1",
+      "tasks": [],
+      "note": "Needs licensed face stimulus sets"
+    },
+    {
+      "id": "4.2",
+      "name": "Emotion Understanding",
+      "umbrella": "4",
+      "parent": "4",
+      "leaf": true,
+      "status": "never",
+      "canonical": "4.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "4.3",
+      "name": "Emotional Regulation",
+      "umbrella": "4",
+      "parent": "4",
+      "leaf": true,
+      "status": "never",
+      "canonical": "4.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "4.4",
+      "name": "Emotional Awareness",
+      "umbrella": "4",
+      "parent": "4",
+      "leaf": true,
+      "status": "never",
+      "canonical": "4.4",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "4.5",
+      "name": "Emotional Control",
+      "umbrella": "4",
+      "parent": "4",
+      "leaf": true,
+      "status": "never",
+      "canonical": "4.5",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "4.6",
+      "name": "Stress Regulation",
+      "umbrella": "4",
+      "parent": "4",
+      "leaf": true,
+      "status": "never",
+      "canonical": "4.6",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "4.7",
+      "name": "Mood & Affect",
+      "umbrella": "4",
+      "parent": "4",
+      "leaf": true,
+      "status": "v1-context",
+      "canonical": "4.7",
+      "tasks": [],
+      "note": "Session check-in rating only"
+    },
+    {
+      "id": "4.8",
+      "name": "Reward & Pleasure Processing",
+      "umbrella": "4",
+      "parent": "4",
+      "leaf": true,
+      "status": "never",
+      "canonical": "4.8",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "4.9",
+      "name": "Emotional Resilience",
+      "umbrella": "4",
+      "parent": "4",
+      "leaf": true,
+      "status": "never",
+      "canonical": "4.9",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "5",
+      "name": "Social Cognition",
+      "umbrella": "5",
+      "parent": null,
+      "leaf": false,
+      "status": "group",
+      "canonical": "5",
+      "tasks": [],
+      "note": "Needs licensed face and scene stimulus sets"
+    },
+    {
+      "id": "5.1",
+      "name": "Social Perception",
+      "umbrella": "5",
+      "parent": "5",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "5.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "5.2",
+      "name": "Emotion Recognition in Others",
+      "umbrella": "5",
+      "parent": "5",
+      "leaf": true,
+      "status": "alias",
+      "canonical": "4.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "5.3",
+      "name": "Perspective Taking",
+      "umbrella": "5",
+      "parent": "5",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "5.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "5.4",
+      "name": "Theory of Mind",
+      "umbrella": "5",
+      "parent": "5",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "5.4",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "5.5",
+      "name": "Social Reasoning",
+      "umbrella": "5",
+      "parent": "5",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "5.5",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "5.6",
+      "name": "Social Decision Making",
+      "umbrella": "5",
+      "parent": "5",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "5.6",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "5.7",
+      "name": "Empathy",
+      "umbrella": "5",
+      "parent": "5",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "5.7",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "5.8",
+      "name": "Social Attention",
+      "umbrella": "5",
+      "parent": "5",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "5.8",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "5.9",
+      "name": "Understanding Social Norms",
+      "umbrella": "5",
+      "parent": "5",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "5.9",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "5.10",
+      "name": "Social Problem Solving",
+      "umbrella": "5",
+      "parent": "5",
+      "leaf": true,
+      "status": "cut",
+      "canonical": "5.10",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "6",
+      "name": "Motivation",
+      "umbrella": "6",
+      "parent": null,
+      "leaf": false,
+      "status": "group",
+      "canonical": "6",
+      "tasks": [],
+      "note": "Product motivation layer is a feature, never a score (frozen principle)"
+    },
+    {
+      "id": "6.1",
+      "name": "Goal Setting",
+      "umbrella": "6",
+      "parent": "6",
+      "leaf": true,
+      "status": "never",
+      "canonical": "6.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "6.2",
+      "name": "Goal Persistence",
+      "umbrella": "6",
+      "parent": "6",
+      "leaf": true,
+      "status": "never",
+      "canonical": "6.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "6.3",
+      "name": "Effort Regulation",
+      "umbrella": "6",
+      "parent": "6",
+      "leaf": true,
+      "status": "never",
+      "canonical": "6.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "6.4",
+      "name": "Reward Sensitivity",
+      "umbrella": "6",
+      "parent": "6",
+      "leaf": true,
+      "status": "never",
+      "canonical": "6.4",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "6.5",
+      "name": "Delay of Gratification",
+      "umbrella": "6",
+      "parent": "6",
+      "leaf": true,
+      "status": "never",
+      "canonical": "6.5",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "6.6",
+      "name": "Intrinsic Motivation",
+      "umbrella": "6",
+      "parent": "6",
+      "leaf": true,
+      "status": "never",
+      "canonical": "6.6",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "6.7",
+      "name": "Extrinsic Motivation",
+      "umbrella": "6",
+      "parent": "6",
+      "leaf": true,
+      "status": "never",
+      "canonical": "6.7",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "6.8",
+      "name": "Achievement Motivation",
+      "umbrella": "6",
+      "parent": "6",
+      "leaf": true,
+      "status": "never",
+      "canonical": "6.8",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "6.9",
+      "name": "Motivation Under Difficulty",
+      "umbrella": "6",
+      "parent": "6",
+      "leaf": true,
+      "status": "never",
+      "canonical": "6.9",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "6.10",
+      "name": "Self-Initiation",
+      "umbrella": "6",
+      "parent": "6",
+      "leaf": true,
+      "status": "never",
+      "canonical": "6.10",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "7",
+      "name": "Motor / Psychomotor Function",
+      "umbrella": "7",
+      "parent": null,
+      "leaf": false,
+      "status": "group",
+      "canonical": "7",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "7.1",
+      "name": "Motor Speed",
+      "umbrella": "7",
+      "parent": "7",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "7.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "7.2",
+      "name": "Reaction & Response",
+      "umbrella": "7",
+      "parent": "7",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "7.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "7.3",
+      "name": "Hand-Eye Coordination",
+      "umbrella": "7",
+      "parent": "7",
+      "leaf": true,
+      "status": "v3",
+      "canonical": "7.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "7.4",
+      "name": "Fine Motor Control",
+      "umbrella": "7",
+      "parent": "7",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "7.4",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "7.5",
+      "name": "Motor Accuracy",
+      "umbrella": "7",
+      "parent": "7",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "7.5",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "7.6",
+      "name": "Motor Planning & Sequencing",
+      "umbrella": "7",
+      "parent": "7",
+      "leaf": true,
+      "status": "v3",
+      "canonical": "7.6",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "7.7",
+      "name": "Bilateral Coordination",
+      "umbrella": "7",
+      "parent": "7",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "7.7",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "7.8",
+      "name": "Visuomotor Integration",
+      "umbrella": "7",
+      "parent": "7",
+      "leaf": true,
+      "status": "v3",
+      "canonical": "7.8",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "7.9",
+      "name": "Timing & Rhythm",
+      "umbrella": "7",
+      "parent": "7",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "7.9",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "7.10",
+      "name": "Motor Adaptability",
+      "umbrella": "7",
+      "parent": "7",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "7.10",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "8",
+      "name": "Perception",
+      "umbrella": "8",
+      "parent": null,
+      "leaf": false,
+      "status": "alias",
+      "canonical": "1.6",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "8.1",
+      "name": "Visual Perception",
+      "umbrella": "8",
+      "parent": "8",
+      "leaf": true,
+      "status": "alias",
+      "canonical": "1.6.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "8.2",
+      "name": "Auditory Perception",
+      "umbrella": "8",
+      "parent": "8",
+      "leaf": true,
+      "status": "alias",
+      "canonical": "1.6.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "8.3",
+      "name": "Tactile / Somatosensory Perception",
+      "umbrella": "8",
+      "parent": "8",
+      "leaf": true,
+      "status": "alias",
+      "canonical": "8.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "8.4",
+      "name": "Spatial Perception",
+      "umbrella": "8",
+      "parent": "8",
+      "leaf": true,
+      "status": "alias",
+      "canonical": "1.6.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "8.5",
+      "name": "Temporal Perception",
+      "umbrella": "8",
+      "parent": "8",
+      "leaf": true,
+      "status": "alias",
+      "canonical": "1.6.4",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "8.6",
+      "name": "Motion Perception",
+      "umbrella": "8",
+      "parent": "8",
+      "leaf": true,
+      "status": "alias",
+      "canonical": "1.6.7",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "8.7",
+      "name": "Depth & Distance Perception",
+      "umbrella": "8",
+      "parent": "8",
+      "leaf": true,
+      "status": "alias",
+      "canonical": "1.6.6",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "8.8",
+      "name": "Multisensory Integration",
+      "umbrella": "8",
+      "parent": "8",
+      "leaf": true,
+      "status": "alias",
+      "canonical": "1.6.8",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "8.9",
+      "name": "Sensory Discrimination",
+      "umbrella": "8",
+      "parent": "8",
+      "leaf": true,
+      "status": "alias",
+      "canonical": "8.9",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "9",
+      "name": "Consciousness / Awareness",
+      "umbrella": "9",
+      "parent": null,
+      "leaf": false,
+      "status": "group",
+      "canonical": "9",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "9.1",
+      "name": "Wakefulness & Alertness",
+      "umbrella": "9",
+      "parent": "9",
+      "leaf": true,
+      "status": "v1-context",
+      "canonical": "9.1",
+      "tasks": [],
+      "note": "Session check-in rating only"
+    },
+    {
+      "id": "9.2",
+      "name": "Self-Awareness",
+      "umbrella": "9",
+      "parent": "9",
+      "leaf": true,
+      "status": "never",
+      "canonical": "9.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "9.3",
+      "name": "Environmental Awareness",
+      "umbrella": "9",
+      "parent": "9",
+      "leaf": true,
+      "status": "never",
+      "canonical": "9.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "9.4",
+      "name": "Interoceptive Awareness",
+      "umbrella": "9",
+      "parent": "9",
+      "leaf": true,
+      "status": "never",
+      "canonical": "9.4",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "9.5",
+      "name": "Metacognitive Awareness",
+      "umbrella": "9",
+      "parent": "9",
+      "leaf": true,
+      "status": "alias",
+      "canonical": "10.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "9.6",
+      "name": "Temporal Awareness",
+      "umbrella": "9",
+      "parent": "9",
+      "leaf": true,
+      "status": "never",
+      "canonical": "9.6",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "9.7",
+      "name": "Situational Awareness",
+      "umbrella": "9",
+      "parent": "9",
+      "leaf": true,
+      "status": "never",
+      "canonical": "9.7",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "9.8",
+      "name": "Conscious State Monitoring",
+      "umbrella": "9",
+      "parent": "9",
+      "leaf": true,
+      "status": "never",
+      "canonical": "9.8",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "10",
+      "name": "Metacognition",
+      "umbrella": "10",
+      "parent": null,
+      "leaf": false,
+      "status": "group",
+      "canonical": "10",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "10.1",
+      "name": "Self-Monitoring",
+      "umbrella": "10",
+      "parent": "10",
+      "leaf": true,
+      "status": "v1-overlay",
+      "canonical": "10.1",
+      "tasks": [
+        "confidence_overlay (secondary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "10.2",
+      "name": "Self-Assessment",
+      "umbrella": "10",
+      "parent": "10",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "10.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "10.3",
+      "name": "Confidence Calibration",
+      "umbrella": "10",
+      "parent": "10",
+      "leaf": true,
+      "status": "v1-overlay",
+      "canonical": "10.3",
+      "tasks": [
+        "confidence_overlay (primary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "10.4",
+      "name": "Error Awareness",
+      "umbrella": "10",
+      "parent": "10",
+      "leaf": true,
+      "status": "v1-overlay",
+      "canonical": "10.4",
+      "tasks": [
+        "confidence_overlay (primary)"
+      ],
+      "note": ""
+    },
+    {
+      "id": "10.5",
+      "name": "Strategy Selection",
+      "umbrella": "10",
+      "parent": "10",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "10.5",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "10.6",
+      "name": "Strategy Evaluation",
+      "umbrella": "10",
+      "parent": "10",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "10.6",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "10.7",
+      "name": "Learning Awareness",
+      "umbrella": "10",
+      "parent": "10",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "10.7",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "10.8",
+      "name": "Knowledge Awareness",
+      "umbrella": "10",
+      "parent": "10",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "10.8",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "10.9",
+      "name": "Self-Regulation",
+      "umbrella": "10",
+      "parent": "10",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "10.9",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "11",
+      "name": "Decision Making",
+      "umbrella": "11",
+      "parent": null,
+      "leaf": false,
+      "status": "group",
+      "canonical": "11",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "11.1",
+      "name": "Choice Evaluation",
+      "umbrella": "11",
+      "parent": "11",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "11.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "11.2",
+      "name": "Risk Assessment",
+      "umbrella": "11",
+      "parent": "11",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "11.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "11.3",
+      "name": "Reward Evaluation",
+      "umbrella": "11",
+      "parent": "11",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "11.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "11.4",
+      "name": "Cost-Benefit Analysis",
+      "umbrella": "11",
+      "parent": "11",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "11.4",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "11.5",
+      "name": "Uncertainty Management",
+      "umbrella": "11",
+      "parent": "11",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "11.5",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "11.6",
+      "name": "Probabilistic Decision Making",
+      "umbrella": "11",
+      "parent": "11",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "11.6",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "11.7",
+      "name": "Time-Pressure Decision Making",
+      "umbrella": "11",
+      "parent": "11",
+      "leaf": true,
+      "status": "v1-measure",
+      "canonical": "11.7",
+      "tasks": [
+        "choice_reaction (secondary)"
+      ],
+      "note": "Partly measured by Choice Reaction"
+    },
+    {
+      "id": "11.8",
+      "name": "Inhibitory Decision Making",
+      "umbrella": "11",
+      "parent": "11",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "11.8",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "11.9",
+      "name": "Sequential Decision Making",
+      "umbrella": "11",
+      "parent": "11",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "11.9",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "11.10",
+      "name": "Adaptive Decision Making",
+      "umbrella": "11",
+      "parent": "11",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "11.10",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "12",
+      "name": "Problem Solving",
+      "umbrella": "12",
+      "parent": null,
+      "leaf": false,
+      "status": "group",
+      "canonical": "12",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "12.1",
+      "name": "Problem Identification",
+      "umbrella": "12",
+      "parent": "12",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "12.1",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "12.2",
+      "name": "Problem Representation",
+      "umbrella": "12",
+      "parent": "12",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "12.2",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "12.3",
+      "name": "Goal Definition",
+      "umbrella": "12",
+      "parent": "12",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "12.3",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "12.4",
+      "name": "Strategy Generation",
+      "umbrella": "12",
+      "parent": "12",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "12.4",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "12.5",
+      "name": "Strategy Selection",
+      "umbrella": "12",
+      "parent": "12",
+      "leaf": true,
+      "status": "alias",
+      "canonical": "10.5",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "12.6",
+      "name": "Planning & Execution",
+      "umbrella": "12",
+      "parent": "12",
+      "leaf": true,
+      "status": "v2",
+      "canonical": "12.6",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "12.7",
+      "name": "Monitoring & Adjustment",
+      "umbrella": "12",
+      "parent": "12",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "12.7",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "12.8",
+      "name": "Insight & Restructuring",
+      "umbrella": "12",
+      "parent": "12",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "12.8",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "12.9",
+      "name": "Trial-and-Error Problem Solving",
+      "umbrella": "12",
+      "parent": "12",
+      "leaf": true,
+      "status": "deferred",
+      "canonical": "12.9",
+      "tasks": [],
+      "note": ""
+    },
+    {
+      "id": "12.10",
+      "name": "Complex Problem Solving",
+      "umbrella": "12",
+      "parent": "12",
+      "leaf": true,
+      "status": "v3",
+      "canonical": "12.10",
+      "tasks": [],
+      "note": ""
+    }
+  ]
+}

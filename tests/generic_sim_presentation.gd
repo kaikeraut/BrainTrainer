@@ -1,0 +1,75 @@
+class_name GenericSimPresentation
+extends PresentationBase
+## Oracle simulator for any response type. Answers from stimulus.expected with
+## probability p_correct, otherwise a plausible error. Headless, no rendering.
+
+var p_correct := 0.85
+var rt_us := 450000
+var rng := RandomNumberGenerator.new()
+var _stim: Dictionary = {}
+var _onset := 0
+var response_type := "choice"
+
+
+func _init() -> void:
+	rng.seed = 4242
+
+
+func setup(spec: TaskSpec, params: Dictionary) -> void:
+	super.setup(spec, params)
+	response_type = str(spec.data["response"]["type"])
+
+
+func show_instructions(_t: String, _f: bool) -> void:
+	pass
+
+
+func show_completion(_s: Dictionary) -> void:
+	pass
+
+
+func ask_confidence() -> int:
+	return 2
+
+
+func present(stimulus: Dictionary, _d: Dictionary) -> int:
+	_stim = stimulus
+	_onset = Time.get_ticks_usec()
+	return _onset
+
+
+func open_input(window: Dictionary) -> Dictionary:
+	var items: Array = []
+	var ok := rng.randf() < p_correct
+	var expected = _stim.get("expected")
+	var options: Array = window.get("options", [])
+	match response_type:
+		"sequence":
+			items = (expected as Array).duplicate()
+			if not ok and items.size() >= 2:
+				var tmp = items[0]
+				items[0] = items[1]
+				items[1] = tmp
+				if items[0] == items[1]:
+					items[0] = int(items[0]) + 1
+		"set":
+			items = (expected as Array).duplicate()
+			if not ok:
+				if items.is_empty():
+					items = [options[0]] if not options.is_empty() else [0]
+				else:
+					items.pop_back()
+		"choice", "go_nogo":
+			var e := str(expected)
+			if ok:
+				items = [] if e == "none" else [e]
+			else:
+				if e == "none":
+					items = [str(options[0])] if not options.is_empty() else ["go"]
+				else:
+					var others := options.filter(func(o): return str(o) != e)
+					items = [str(others[rng.randi_range(0, others.size() - 1)])] if not others.is_empty() else []
+		"value":
+			items = [expected] if ok else [float(expected) + 1.0]
+	var first := _onset + rt_us if not items.is_empty() else 0
+	return {"items": items, "timed_out": items.is_empty(), "first_input_us": first, "opened_us": _onset, "complete_us": _onset + rt_us}

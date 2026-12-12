@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "id": "mental_rotation",
+  "version": 1,
+  "name": "Mental Rotation",
+  "description": "Two block figures appear side by side. The right one is the left one turned by some angle, or its mirror image turned. Decide: same shape or mirror image?",
+  "targets": {
+    "primary": ["1.8.3"],
+    "secondary": ["1.8.4"]
+  },
+  "pattern": "5.8",
+  "generator": {
+    "type": "mental_rotation",
+    "params": { "mirror_rate": 0.5, "angle_min": 30, "angle_step": 15 }
+  },
+  "difficulty": {
+    "dimensions": {
+      "angle_max": { "type": "int", "min": 60, "max": 180, "start": 90, "step": 30, "label": "Largest rotation", "unit": "deg" },
+      "cells": { "type": "int", "min": 4, "max": 7, "start": 4, "step": 1, "label": "Blocks per figure" },
+      "response_window_ms": { "type": "int", "min": 8000, "max": 3000, "start": 7000, "step": -1000, "label": "Response window", "unit": "ms" }
+    },
+    "order": ["angle_max", "cells", "angle_max", "response_window_ms"],
+    "weights": { "angle_max": 2.0, "cells": 1.0, "response_window_ms": 1.0 }
+  },
+  "stimulus": {
+    "modalities": ["visual", "spatial"],
+    "exposure_ms": "difficulty:response_window_ms",
+    "inter_trial_ms": 600,
+    "notes": "The reference figure is a chiral polyomino of `cells` unit squares (regenerated until it has no mirror symmetry under any rotation). The probe is the same figure rotated by an angle drawn uniformly from [angle_min, angle_max] in angle_step increments, in a random direction, and on mirror_rate of trials reflected first. Both figures stay visible for the whole response window."
+  },
+  "input": {
+    "type": "choice",
+    "timeout_ms": "difficulty:response_window_ms",
+    "open_after_ms": 0,
+    "options": ["same", "mirror"],
+    "devices": ["keyboard", "touch", "mouse"]
+  },
+  "response": { "type": "choice", "scoring": "match", "partial_credit": false },
+  "measures": {
+    "primary": "accuracy",
+    "secondary": ["rt_median", "ies"],
+    "error_types": ["wrong_choice", "omission", "anticipation"],
+    "anticipation_ms": 200,
+    "success": { "rule": "correct_within_limit", "rt_dimension": "response_window_ms" }
+  },
+  "training": {
+    "trials_per_round": 12,
+    "rounds": 3,
+    "practice_trials": 4,
+    "adaptation": { "scope": "trial", "harder_after": 2, "easier_after": 1, "min_trials_before_change": 2 },
+    "feedback": { "immediate": true, "show_correct_answer": true, "sound": true, "end_of_round_summary": true },
+    "confidence_overlay": false
+  },
+  "assessment": {
+    "type": "ladder",
+    "levels": [
+      { "angle_max": 60,  "cells": 4, "response_window_ms": 7000 },
+      { "angle_max": 90,  "cells": 4, "response_window_ms": 7000 },
+      { "angle_max": 120, "cells": 5, "response_window_ms": 7000 },
+      { "angle_max": 150, "cells": 5, "response_window_ms": 6000 },
+      { "angle_max": 180, "cells": 6, "response_window_ms": 6000 },
+      { "angle_max": 180, "cells": 7, "response_window_ms": 5000 }
+    ],
+    "trials_per_level": 4,
+    "pass_count": 3,
+    "stop_after_failed_levels": 1,
+    "score": "ladder_level",
+    "sigma_ref": 0.8,
+    "familiarization_trials": 2
+  },
+  "presentations": [
+    {
+      "id": "shape_pair",
+      "scene": "res://presentations/choice_card.tscn",
+      "name": "Block figures",
+      "default": true,
+      "params": {
+        "columns": 2,
+        "option_labels": { "same": "Same shape", "mirror": "Mirror image" }
+      }
+    }
+  ],
+  "metadata": {
+    "typical_trial_s": 5,
+    "min_run_s": 120,
+    "tags": ["spatial", "rotation", "visualization", "v1"],
+    "paradigm": "Shepard-Metzler style same/mirror mental rotation (2-D polyominoes)",
+    "unlock": { "after_task": "spatial_span", "min_runs": 2 },
+    "changelog": ["1: initial"]
+  }
+}

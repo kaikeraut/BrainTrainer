@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "id": "rule_switch",
+  "version": 1,
+  "name": "Rule Switch",
+  "description": "A coloured shape appears under a cue: SHAPE? means tap its shape, COLOUR? means tap its colour. The cue changes without warning, so follow the question, not your habit.",
+  "targets": {
+    "primary": ["1.5.4", "1.5.2"],
+    "secondary": ["1.2.4"]
+  },
+  "pattern": "5.6",
+  "generator": {
+    "type": "rule_switch",
+    "params": {
+      "shapes": ["circle", "square"],
+      "colors": ["red", "blue"]
+    }
+  },
+  "difficulty": {
+    "dimensions": {
+      "switch_rate": { "type": "float", "min": 0.2, "max": 0.7, "start": 0.3, "step": 0.1, "label": "Rule switch share" },
+      "response_window_ms": { "type": "int", "min": 2500, "max": 900, "start": 2000, "step": -200, "label": "Response window", "unit": "ms" },
+      "cue_lead_ms": { "type": "int", "min": 800, "max": 0, "start": 600, "step": -200, "label": "Cue lead", "unit": "ms" }
+    },
+    "order": ["switch_rate", "response_window_ms", "switch_rate", "response_window_ms", "cue_lead_ms"],
+    "weights": { "switch_rate": 1.0, "response_window_ms": 1.0, "cue_lead_ms": 0.5 }
+  },
+  "stimulus": {
+    "modalities": ["visual", "verbal"],
+    "exposure_ms": "difficulty:response_window_ms",
+    "inter_trial_ms": 500,
+    "notes": "The rule cue (SHAPE? / COLOUR?) is shown alone for cue_lead_ms (stimulus field pre_cue_ms, timed inside the color_shape renderer), then the coloured shape appears under it. Stimulus onset and therefore RT are measured from the cue, so RT includes the cue lead; response_window_ms also counts from the cue. The whole card disappears when the window closes. stim.switch marks trials whose rule differs from the previous trial (switch_cost_ms = median RT on switch trials minus median RT on repeat trials)."
+  },
+  "input": {
+    "type": "choice",
+    "timeout_ms": "difficulty:response_window_ms",
+    "open_after_ms": 0,
+    "options": ["circle", "square", "red", "blue"],
+    "devices": ["keyboard", "touch", "mouse"]
+  },
+  "response": { "type": "choice", "scoring": "match", "partial_credit": false },
+  "measures": {
+    "primary": "ies",
+    "secondary": ["accuracy", "rt_median", "switch_cost_ms"],
+    "error_types": ["wrong_choice", "omission", "anticipation"],
+    "anticipation_ms": 150,
+    "success": { "rule": "correct_within_limit", "rt_dimension": "response_window_ms" }
+  },
+  "training": {
+    "trials_per_round": 24,
+    "rounds": 3,
+    "practice_trials": 8,
+    "adaptation": { "scope": "trial", "harder_after": 3, "easier_after": 1, "min_trials_before_change": 2 },
+    "feedback": { "immediate": true, "show_correct_answer": false, "sound": true, "end_of_round_summary": true },
+    "confidence_overlay": false
+  },
+  "assessment": {
+    "type": "fixed_block",
+    "difficulty": { "switch_rate": 0.5, "response_window_ms": 1500, "cue_lead_ms": 400 },
+    "trials": 60,
+    "score": "ies",
+    "direction": "lower_better",
+    "sigma_ref": 80,
+    "familiarization_trials": 4
+  },
+  "presentations": [
+    {
+      "id": "shape_card",
+      "scene": "res://presentations/choice_card.tscn",
+      "name": "Shape card",
+      "default": true,
+      "params": {
+        "columns": 2,
+        "option_labels": { "circle": "Circle", "square": "Square", "red": "Red", "blue": "Blue" },
+        "option_colors": { "red": "#b03a3a", "blue": "#3a5fb0" }
+      }
+    }
+  ],
+  "metadata": {
+    "typical_trial_s": 2.2,
+    "min_run_s": 120,
+    "tags": ["executive", "switching", "flexibility", "attention", "speed", "v1"],
+    "paradigm": "Cued task switching (shape / colour classification)",
+    "unlock": { "after_task": "stroop_gonogo", "min_runs": 2 },
+    "changelog": ["1: initial"]
+  }
+}

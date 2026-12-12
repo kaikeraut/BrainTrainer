@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "id": "symbol_coding",
+  "version": 1,
+  "name": "Symbol Coding",
+  "description": "A key at the top pairs each symbol with a digit. A large symbol appears in the middle: tap its digit as quickly as you can. The key stays the same for the whole run, so you can learn it.",
+  "targets": {
+    "primary": ["1.3.1.1"],
+    "secondary": ["1.1.3.1"]
+  },
+  "pattern": "5.5",
+  "generator": {
+    "type": "symbol_coding",
+    "params": {
+      "symbols": ["⌂", "∆", "◊", "⊕", "⌘", "♪", "⊗", "≈", "∞", "∑"],
+      "max_same_probe_run": 2
+    }
+  },
+  "difficulty": {
+    "dimensions": {
+      "key_size": { "type": "int", "min": 4, "max": 9, "start": 5, "step": 1, "label": "Symbols in key" },
+      "response_window_ms": { "type": "int", "min": 3000, "max": 1200, "start": 2400, "step": -300, "label": "Response window", "unit": "ms" }
+    },
+    "order": ["response_window_ms", "key_size", "response_window_ms"],
+    "weights": { "key_size": 1.0, "response_window_ms": 1.5 }
+  },
+  "stimulus": {
+    "modalities": ["visual", "numeric"],
+    "exposure_ms": "difficulty:response_window_ms",
+    "inter_trial_ms": 300,
+    "notes": "The symbol-to-digit key is fixed for the run (ctx.mapping) and only reshuffled when key_size changes. Legend and probe stay visible for the whole response window."
+  },
+  "input": {
+    "type": "choice",
+    "timeout_ms": "difficulty:response_window_ms",
+    "open_after_ms": 0,
+    "options": ["1", "2", "3", "4", "5", "6", "7", "8", "9"],
+    "devices": ["keyboard", "touch", "mouse"]
+  },
+  "response": { "type": "choice", "scoring": "match", "partial_credit": false },
+  "measures": {
+    "primary": "ies",
+    "secondary": ["accuracy", "rt_median"],
+    "error_types": ["wrong_choice", "omission", "anticipation"],
+    "anticipation_ms": 150,
+    "success": { "rule": "correct_within_limit", "rt_dimension": "response_window_ms" }
+  },
+  "training": {
+    "trials_per_round": 30,
+    "rounds": 3,
+    "practice_trials": 6,
+    "adaptation": { "scope": "trial", "harder_after": 3, "easier_after": 1, "min_trials_before_change": 2 },
+    "feedback": { "immediate": true, "show_correct_answer": true, "sound": true, "end_of_round_summary": true },
+    "confidence_overlay": false
+  },
+  "assessment": {
+    "type": "fixed_block",
+    "difficulty": { "key_size": 6, "response_window_ms": 2000 },
+    "trials": 60,
+    "score": "ies",
+    "direction": "lower_better",
+    "sigma_ref": 120,
+    "familiarization_trials": 4
+  },
+  "presentations": [
+    {
+      "id": "symbol_key",
+      "scene": "res://presentations/choice_card.tscn",
+      "name": "Symbol key",
+      "default": true,
+      "params": {
+        "columns": 3
+      }
+    }
+  ],
+  "metadata": {
+    "typical_trial_s": 2.2,
+    "min_run_s": 120,
+    "tags": ["speed", "perceptual_speed", "associative", "coding", "v1"],
+    "paradigm": "Symbol-digit coding (digit symbol substitution / SDMT style)",
+    "unlock": { "after_task": "flanker_search", "min_runs": 1 },
+    "changelog": ["1: initial"]
+  }
+}

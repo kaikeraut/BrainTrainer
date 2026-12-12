@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "id": "dual_task",
+  "version": 1,
+  "name": "Dual Task",
+  "description": "A letter appears in the top half and a digit in the bottom half at the same time. Press LETTER when the letter is a vowel and NUMBER when the digit is even. On any trial that can mean both keys, one key, or none.",
+  "targets": { "primary": ["1.2.3"], "secondary": ["1.5.1.1"] },
+  "pattern": "5.12",
+  "generator": {
+    "type": "dual_task",
+    "params": { "vowels": ["A", "E", "I", "O", "U"], "consonants": ["B", "C", "D", "F", "G", "H", "J", "K", "L", "M", "N", "P", "R", "S", "T", "V", "W", "X", "Y", "Z"] }
+  },
+  "difficulty": {
+    "dimensions": {
+      "isi_ms":      { "type": "int",   "min": 2500, "max": 1000, "start": 2000, "step": -250, "label": "Stimulus interval", "unit": "ms" },
+      "target_rate": { "type": "float", "min": 0.5,  "max": 0.3,  "start": 0.5,  "step": -0.1, "label": "Target share per stream" },
+      "exposure_ms": { "type": "int",   "min": 1200, "max": 400,  "start": 1000, "step": -200, "label": "Exposure", "unit": "ms" }
+    },
+    "order": ["isi_ms", "exposure_ms", "isi_ms", "target_rate"],
+    "weights": { "isi_ms": 1.5, "target_rate": 1.0, "exposure_ms": 1.0 }
+  },
+  "stimulus": {
+    "modalities": ["visual", "verbal", "numeric"],
+    "exposure_ms": "difficulty:exposure_ms",
+    "inter_trial_ms": 0,
+    "notes": "Letter and digit are shown together for exposure_ms; the response window is the full isi_ms. Vowel and even-digit are drawn independently, each with probability target_rate."
+  },
+  "input": {
+    "type": "keyset",
+    "timeout_ms": "difficulty:isi_ms",
+    "open_after_ms": 0,
+    "options": ["top", "bottom"],
+    "devices": ["keyboard", "touch", "mouse"]
+  },
+  "response": { "type": "set", "scoring": "exact_set", "partial_credit": true },
+  "measures": {
+    "primary": "accuracy",
+    "secondary": ["dprime", "rt_median", "commission_rate", "credit"],
+    "error_types": ["omission", "commission", "anticipation"],
+    "anticipation_ms": 150,
+    "success": { "rule": "correct" }
+  },
+  "training": {
+    "trials_per_round": 30,
+    "rounds": 3,
+    "practice_trials": 6,
+    "adaptation": { "scope": "round", "round_harder_accuracy": 0.85, "round_easier_accuracy": 0.6 },
+    "feedback": { "immediate": true, "show_correct_answer": false, "sound": true, "end_of_round_summary": true },
+    "confidence_overlay": false
+  },
+  "assessment": {
+    "type": "fixed_block",
+    "difficulty": { "isi_ms": 1800, "target_rate": 0.4, "exposure_ms": 800 },
+    "trials": 60,
+    "score": "accuracy",
+    "direction": "higher_better",
+    "sigma_ref": 0.08,
+    "familiarization_trials": 6
+  },
+  "presentations": [
+    { "id": "split_screen", "scene": "res://presentations/keyset_stream.tscn", "name": "Split screen", "default": true,
+      "params": { "option_labels": { "top": "LETTER", "bottom": "NUMBER" } } }
+  ],
+  "metadata": {
+    "typical_trial_s": 2.2,
+    "min_run_s": 120,
+    "tags": ["attention", "divided_attention", "inhibition", "v1"],
+    "paradigm": "Dual-task paradigm (concurrent vowel / even-number decisions)",
+    "unlock": { "after_task": "vigilance_stream", "min_runs": 1 },
+    "changelog": ["1: initial"]
+  }
+}

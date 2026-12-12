@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "id": "grid_recall",
+  "version": 1,
+  "name": "Grid Recall",
+  "description": "Several cells light up at the same time. Memorise the pattern, then tap every cell that was lit. Order does not matter.",
+  "targets": { "primary": ["1.1.4.1"], "secondary": ["1.1.1.1"] },
+  "pattern": "5.1",
+  "generator": { "type": "grid_pattern", "params": {} },
+  "difficulty": {
+    "dimensions": {
+      "cells":       { "type": "int", "min": 2,    "max": 14,  "start": 3,    "step": 1,    "label": "Lit cells" },
+      "exposure_ms": { "type": "int", "min": 2500, "max": 700, "start": 2000, "step": -300, "label": "Exposure", "unit": "ms" },
+      "grid":        { "type": "int", "min": 3,    "max": 6,   "start": 3,    "step": 1,    "label": "Grid size (n x n)" }
+    },
+    "order": ["cells", "cells", "exposure_ms", "cells", "grid"],
+    "weights": { "cells": 2.0, "exposure_ms": 1.0, "grid": 1.0 }
+  },
+  "stimulus": {
+    "modalities": ["visual", "spatial"],
+    "exposure_ms": "difficulty:exposure_ms",
+    "inter_trial_ms": 600,
+    "notes": "All cells lit together for exposure_ms, then cleared before input opens."
+  },
+  "input": {
+    "type": "tap_sequence",
+    "timeout_ms": "per_item:2500",
+    "open_after_ms": 300,
+    "devices": ["touch", "mouse"]
+  },
+  "response": { "type": "set", "scoring": "exact_set", "partial_credit": true },
+  "measures": {
+    "primary": "accuracy",
+    "secondary": ["credit", "rt_median", "first_tap_latency_ms"],
+    "error_types": ["omission", "intrusion", "timeout_partial"],
+    "anticipation_ms": 150,
+    "success": { "rule": "correct" }
+  },
+  "training": {
+    "trials_per_round": 8,
+    "rounds": 3,
+    "practice_trials": 3,
+    "adaptation": { "scope": "trial", "harder_after": 2, "easier_after": 1, "min_trials_before_change": 2 },
+    "feedback": { "immediate": true, "show_correct_answer": true, "sound": true, "end_of_round_summary": true },
+    "confidence_overlay": true
+  },
+  "assessment": {
+    "type": "ladder",
+    "levels": [
+      { "cells": 3,  "exposure_ms": 1500, "grid": 4 },
+      { "cells": 4,  "exposure_ms": 1500, "grid": 4 },
+      { "cells": 5,  "exposure_ms": 1500, "grid": 4 },
+      { "cells": 6,  "exposure_ms": 1500, "grid": 4 },
+      { "cells": 7,  "exposure_ms": 1500, "grid": 5 },
+      { "cells": 8,  "exposure_ms": 1500, "grid": 5 },
+      { "cells": 9,  "exposure_ms": 1500, "grid": 5 },
+      { "cells": 10, "exposure_ms": 1500, "grid": 5 },
+      { "cells": 11, "exposure_ms": 1500, "grid": 6 },
+      { "cells": 12, "exposure_ms": 1500, "grid": 6 }
+    ],
+    "trials_per_level": 3,
+    "pass_count": 2,
+    "stop_after_failed_levels": 1,
+    "score": "ladder_level",
+    "sigma_ref": 0.9,
+    "familiarization_trials": 2
+  },
+  "presentations": [
+    { "id": "grid", "scene": "res://presentations/spatial_span/grid_classic.tscn", "name": "Grid", "default": true, "params": { "theme": "classic" } },
+    { "id": "constellation", "scene": "res://presentations/spatial_span/grid_classic.tscn", "name": "Constellation", "params": { "theme": "constellation" } }
+  ],
+  "metadata": {
+    "typical_trial_s": 7,
+    "min_run_s": 120,
+    "tags": ["memory", "visual", "pattern", "v1"],
+    "paradigm": "Visual pattern span",
+    "unlock": { "always": true },
+    "changelog": ["1: initial"]
+  }
+}

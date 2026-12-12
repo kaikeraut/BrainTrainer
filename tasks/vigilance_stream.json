@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "id": "vigilance_stream",
+  "version": 1,
+  "name": "Vigilance Stream",
+  "description": "Letters appear one after another. Tap only when the target letter X appears, and never for anything else. Targets are rare, so stay alert.",
+  "targets": { "primary": ["1.2.1", "1.2.7"], "secondary": ["1.5.1.1"] },
+  "pattern": "5.4",
+  "generator": {
+    "type": "vigilance_stream",
+    "params": { "target": "X", "lures": ["K", "Y"] }
+  },
+  "difficulty": {
+    "dimensions": {
+      "target_rate": { "type": "float", "min": 0.3,  "max": 0.1, "start": 0.25, "step": -0.05, "label": "Target share" },
+      "isi_ms":      { "type": "int",   "min": 2000, "max": 900, "start": 1600, "step": -100,  "label": "Stimulus interval", "unit": "ms" },
+      "lure_rate":   { "type": "float", "min": 0.0,  "max": 0.3, "start": 0.0,  "step": 0.1,   "label": "Look-alike share" },
+      "exposure_ms": { "type": "int",   "min": 800,  "max": 300, "start": 600,  "step": -100,  "label": "Letter exposure", "unit": "ms" }
+    },
+    "order": ["isi_ms", "target_rate", "isi_ms", "lure_rate", "exposure_ms"],
+    "weights": { "target_rate": 1.0, "isi_ms": 1.5, "lure_rate": 1.0, "exposure_ms": 1.0 }
+  },
+  "stimulus": {
+    "modalities": ["visual", "verbal"],
+    "exposure_ms": "difficulty:exposure_ms",
+    "inter_trial_ms": 0,
+    "notes": "Continuous stream; the response window equals isi_ms."
+  },
+  "input": {
+    "type": "go_nogo",
+    "timeout_ms": "difficulty:isi_ms",
+    "open_after_ms": 0,
+    "options": ["go"],
+    "devices": ["touch", "mouse", "keyboard"]
+  },
+  "response": { "type": "go_nogo", "scoring": "signal_detection", "partial_credit": false },
+  "measures": {
+    "primary": "dprime",
+    "secondary": ["accuracy", "rt_median", "commission_rate", "rt_variability"],
+    "error_types": ["omission", "commission", "anticipation"],
+    "anticipation_ms": 150,
+    "success": { "rule": "correct" }
+  },
+  "training": {
+    "trials_per_round": 40,
+    "rounds": 3,
+    "practice_trials": 10,
+    "adaptation": { "scope": "round", "round_harder_accuracy": 0.92, "round_easier_accuracy": 0.75 },
+    "feedback": { "immediate": true, "show_correct_answer": false, "sound": true, "end_of_round_summary": true },
+    "confidence_overlay": false
+  },
+  "assessment": {
+    "type": "fixed_block",
+    "difficulty": { "target_rate": 0.2, "isi_ms": 1200, "lure_rate": 0.1, "exposure_ms": 500 },
+    "trials": 100,
+    "score": "dprime",
+    "direction": "higher_better",
+    "sigma_ref": 0.5,
+    "familiarization_trials": 6
+  },
+  "presentations": [
+    { "id": "letter_stream", "scene": "res://presentations/keyset_stream.tscn", "name": "Letter stream", "default": true,
+      "params": { "option_labels": { "go": "TAP" }, "single_press_ends": true } }
+  ],
+  "metadata": {
+    "typical_trial_s": 1.4,
+    "min_run_s": 120,
+    "tags": ["attention", "vigilance", "sustained", "v1"],
+    "paradigm": "Continuous performance task (single-target CPT)",
+    "unlock": { "always": true },
+    "changelog": ["1: initial"]
+  }
+}

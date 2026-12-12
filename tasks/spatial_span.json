@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "id": "spatial_span",
+  "version": 1,
+  "name": "Spatial Span",
+  "description": "A sequence of cells lights up on a grid; the player taps them back in the same order. Corsi block paradigm.",
+  "targets": { "primary": ["1.1.4.2"], "secondary": ["1.1.1.1"] },
+  "pattern": "5.3",
+  "generator": {
+    "type": "sequence_grid",
+    "params": { "no_immediate_repeat": true, "max_adjacent_run": 3 }
+  },
+  "difficulty": {
+    "dimensions": {
+      "span":   { "type": "int", "min": 2,    "max": 12,  "start": 3,   "step": 1,    "label": "Sequence length" },
+      "isi_ms": { "type": "int", "min": 1000, "max": 400, "start": 800, "step": -100, "label": "Time per item", "unit": "ms" },
+      "grid":   { "type": "int", "min": 3,    "max": 5,   "start": 3,   "step": 1,    "label": "Grid size (n x n)" }
+    },
+    "order": ["span", "span", "isi_ms", "span", "grid"],
+    "weights": { "span": 2.0, "isi_ms": 1.0, "grid": 1.0 }
+  },
+  "stimulus": {
+    "modalities": ["visual", "spatial"],
+    "exposure_ms": "difficulty:isi_ms",
+    "inter_trial_ms": 700,
+    "notes": "Each cell is lit for exposure_ms with a 150 ms gap. Input opens after the last cell goes dark."
+  },
+  "input": {
+    "type": "tap_sequence",
+    "timeout_ms": "per_item:2000",
+    "open_after_ms": 300,
+    "devices": ["mouse", "touch"]
+  },
+  "response": { "type": "sequence", "scoring": "exact_order", "partial_credit": true },
+  "measures": {
+    "primary": "span",
+    "secondary": ["accuracy", "credit", "rt_median", "first_tap_latency_ms"],
+    "error_types": ["omission", "order", "intrusion", "timeout_partial"],
+    "anticipation_ms": 150,
+    "success": { "rule": "correct" }
+  },
+  "training": {
+    "trials_per_round": 8,
+    "rounds": 3,
+    "practice_trials": 3,
+    "adaptation": { "scope": "trial", "harder_after": 2, "easier_after": 1, "min_trials_before_change": 2 },
+    "feedback": { "immediate": true, "show_correct_answer": true, "sound": true, "end_of_round_summary": true },
+    "confidence_overlay": true
+  },
+  "assessment": {
+    "type": "ladder",
+    "levels": [
+      { "span": 3,  "isi_ms": 800, "grid": 3 },
+      { "span": 4,  "isi_ms": 800, "grid": 3 },
+      { "span": 5,  "isi_ms": 800, "grid": 3 },
+      { "span": 6,  "isi_ms": 800, "grid": 3 },
+      { "span": 7,  "isi_ms": 800, "grid": 4 },
+      { "span": 8,  "isi_ms": 800, "grid": 4 },
+      { "span": 9,  "isi_ms": 800, "grid": 4 },
+      { "span": 10, "isi_ms": 800, "grid": 4 }
+    ],
+    "trials_per_level": 3,
+    "pass_count": 2,
+    "stop_after_failed_levels": 1,
+    "score": "ladder_level",
+    "sigma_ref": 0.8,
+    "familiarization_trials": 2
+  },
+  "presentations": [
+    { "id": "grid_classic", "scene": "res://presentations/spatial_span/grid_classic.tscn", "name": "Classic grid", "default": true },
+    { "id": "constellation", "scene": "res://presentations/spatial_span/grid_classic.tscn", "name": "Constellation", "params": { "theme": "constellation" } }
+  ],
+  "metadata": {
+    "typical_trial_s": 8,
+    "min_run_s": 120,
+    "tags": ["memory", "spatial", "sequence", "v1"],
+    "paradigm": "Corsi block-tapping",
+    "unlock": { "always": true },
+    "changelog": ["1: initial"]
+  }
+}

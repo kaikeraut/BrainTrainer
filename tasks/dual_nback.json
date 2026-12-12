@@ -1,0 +1,198 @@
+{
+  "schema_version": 1,
+  "id": "dual_nback",
+  "version": 1,
+  "name": "Dual N-Back",
+  "description": "A square appears at one of nine positions in one of several colors. The player presses Position when the position matches the one N steps back, and Color when the color matches. Both modalities are visual in v1; the audio layer arrives in v2.",
+  "targets": {
+    "primary": [
+      "1.1.1.2"
+    ],
+    "secondary": [
+      "1.2.3",
+      "1.5.5"
+    ]
+  },
+  "pattern": "5.1",
+  "generator": {
+    "type": "nback_stream",
+    "params": {
+      "positions": 9,
+      "colors": 6,
+      "target_rate": 0.3,
+      "lure_rate": 0.1,
+      "min_targets_per_round": 4
+    }
+  },
+  "difficulty": {
+    "dimensions": {
+      "n": {
+        "type": "int",
+        "min": 1,
+        "max": 5,
+        "start": 2,
+        "step": 1,
+        "label": "N"
+      },
+      "isi_ms": {
+        "type": "int",
+        "min": 3000,
+        "max": 1500,
+        "start": 2500,
+        "step": -250,
+        "label": "Stimulus interval",
+        "unit": "ms"
+      },
+      "modalities_count": {
+        "type": "int",
+        "min": 1,
+        "max": 2,
+        "start": 2,
+        "step": 1,
+        "label": "Streams"
+      }
+    },
+    "order": [
+      "n",
+      "isi_ms",
+      "n",
+      "modalities_count"
+    ],
+    "weights": {
+      "n": 3.0,
+      "isi_ms": 1.0,
+      "modalities_count": 1.0
+    }
+  },
+  "stimulus": {
+    "modalities": [
+      "visual",
+      "spatial"
+    ],
+    "exposure_ms": 500,
+    "inter_trial_ms": 0,
+    "notes": "Stimulus visible for exposure_ms; the response window is the full isi_ms. Both keys may be pressed."
+  },
+  "input": {
+    "type": "keyset",
+    "timeout_ms": "difficulty:isi_ms",
+    "open_after_ms": 0,
+    "options": [
+      "position_match",
+      "color_match"
+    ],
+    "devices": [
+      "keyboard",
+      "touch",
+      "mouse"
+    ]
+  },
+  "response": {
+    "type": "set",
+    "scoring": "exact_set",
+    "partial_credit": false
+  },
+  "measures": {
+    "primary": "accuracy",
+    "secondary": [
+      "dprime_position",
+      "dprime_color",
+      "rt_median",
+      "lure_error_rate"
+    ],
+    "error_types": [
+      "omission",
+      "commission",
+      "anticipation"
+    ],
+    "anticipation_ms": 150,
+    "success": {
+      "rule": "correct"
+    }
+  },
+  "training": {
+    "trials_per_round": 20,
+    "rounds": 3,
+    "practice_trials": 6,
+    "adaptation": {
+      "scope": "round",
+      "round_harder_accuracy": 0.85,
+      "round_easier_accuracy": 0.6
+    },
+    "feedback": {
+      "immediate": true,
+      "show_correct_answer": false,
+      "sound": true,
+      "end_of_round_summary": true
+    },
+    "confidence_overlay": false
+  },
+  "assessment": {
+    "type": "ladder",
+    "levels": [
+      {
+        "n": 1,
+        "isi_ms": 2500,
+        "modalities_count": 2
+      },
+      {
+        "n": 2,
+        "isi_ms": 2500,
+        "modalities_count": 2
+      },
+      {
+        "n": 3,
+        "isi_ms": 2500,
+        "modalities_count": 2
+      },
+      {
+        "n": 4,
+        "isi_ms": 2500,
+        "modalities_count": 2
+      },
+      {
+        "n": 5,
+        "isi_ms": 2500,
+        "modalities_count": 2
+      }
+    ],
+    "trials_per_level": 20,
+    "pass_accuracy": 0.75,
+    "stop_after_failed_levels": 1,
+    "score": "ladder_level",
+    "sigma_ref": 0.5,
+    "familiarization_trials": 6
+  },
+  "presentations": [
+    {
+      "id": "nine_grid",
+      "scene": "res://presentations/keyset_stream.tscn",
+      "name": "Nine grid",
+      "default": true,
+      "params": {
+        "option_labels": {
+          "position_match": "Position",
+          "color_match": "Colour"
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "typical_trial_s": 2.5,
+    "min_run_s": 150,
+    "tags": [
+      "memory",
+      "working_memory",
+      "divided_attention",
+      "v1"
+    ],
+    "paradigm": "Dual n-back (Jaeggi style, visual-visual variant)",
+    "unlock": {
+      "after_task": "spatial_span",
+      "min_runs": 1
+    },
+    "changelog": [
+      "1: initial"
+    ]
+  }
+}
