@@ -2,11 +2,11 @@ extends PresentationBase
 ## Spatial Span presentation. Builds an n x n button grid in code.
 ## params.theme: "classic" (default) or "constellation" (scattered round cells).
 
-const IDLE := Color(0.20, 0.23, 0.30)
-const LIT := Color(0.96, 0.80, 0.22)
-const TAP := Color(0.40, 0.62, 0.95)
-const GOOD := Color(0.30, 0.78, 0.42)
-const BAD := Color(0.86, 0.32, 0.32)
+const IDLE := UIStyle.SURFACE_HI
+const LIT := UIStyle.PROGRESS
+const TAP := UIStyle.ACCENT
+const GOOD := UIStyle.SUCCESS
+const BAD := UIStyle.ERROR
 const GAP_S := 0.15
 
 signal _input_done
@@ -41,12 +41,13 @@ func setup(spec: TaskSpec, params: Dictionary) -> void:
 		grid.add_theme_constant_override("h_separation", 12)
 		grid.add_theme_constant_override("v_separation", 12)
 	center.add_child(grid)
-	status = Label.new()
-	status.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	status.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	status.position.y = 90
-	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status.add_theme_font_size_override("font_size", 28)
+	var hint := make_hint()
+	hint.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	hint.offset_top = UIStyle.px(4)
+	add_child(hint)
+	status = UI.label("", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER)
+	status.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	status.offset_top = UIStyle.px(44)
 	add_child(status)
 
 
@@ -67,7 +68,9 @@ func _build_grid(n: int) -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = IDLE
-		sb.set_corner_radius_all(size / 2 if theme_name == "constellation" else 14)
+		sb.anti_aliasing = true
+		sb.corner_detail = 10
+		sb.set_corner_radius_all(size / 2 if theme_name == "constellation" else UIStyle.px(14))
 		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 			b.add_theme_stylebox_override(state, sb)
 		b.pressed.connect(_on_cell.bind(i))
@@ -90,9 +93,14 @@ func _all(c: Color) -> void:
 		styles[i].bg_color = c
 
 
-func show_instructions(text: String, full: bool) -> void:
-	var name_line := spec_ref.display_name if spec_ref else "Spatial Span"
-	await show_overlay(name_line + "\n\n" + text + ("\n\nWatch the cells light up, then tap them in the same order." if full else ""), "Start" if full else "Go")
+func cancel_trial() -> void:
+	super.cancel_trial()
+	_all(IDLE)
+	status.text = ""
+	if accepting:
+		accepting = false
+		timed_out = true
+		_input_done.emit()
 
 
 func present(stimulus: Dictionary, _difficulty: Dictionary) -> int:
@@ -101,7 +109,10 @@ func present(stimulus: Dictionary, _difficulty: Dictionary) -> int:
 	_all(IDLE)
 	accepting = false
 	status.text = "Watch"
+	var tg := _trial_gen
 	await wait(0.5)
+	if tg != _trial_gen:
+		return 0
 	var onset := 0
 	var exposure := float(stimulus["exposure_ms"]) / 1000.0
 	if stimulus.has("cells"):
@@ -110,6 +121,8 @@ func present(stimulus: Dictionary, _difficulty: Dictionary) -> int:
 			_set_color(int(c), LIT)
 		onset = await first_frame_us()
 		await wait(exposure)
+		if tg != _trial_gen:
+			return 0
 		_all(IDLE)
 		return onset
 	for c in stimulus["sequence"]:
@@ -117,8 +130,12 @@ func present(stimulus: Dictionary, _difficulty: Dictionary) -> int:
 		if onset == 0:
 			onset = await first_frame_us()
 		await wait(exposure)
+		if tg != _trial_gen:
+			return 0
 		_set_color(int(c), IDLE)
 		await wait(GAP_S)
+		if tg != _trial_gen:
+			return 0
 	return onset
 
 
@@ -129,8 +146,11 @@ func open_input(window: Dictionary) -> Dictionary:
 	want = int(window["item_count"])
 	generation += 1
 	var g := generation
+	var tg := _trial_gen
 	if int(window.get("open_after_ms", 0)) > 0:
 		await wait(float(window["open_after_ms"]) / 1000.0)
+		if tg != _trial_gen:
+			return {"items": [], "timed_out": true, "first_input_us": 0, "opened_us": Time.get_ticks_usec(), "complete_us": Time.get_ticks_usec()}
 	status.text = "Your turn"
 	accepting = true
 	var opened_us := Time.get_ticks_usec()
@@ -179,27 +199,26 @@ func show_feedback(result: Dictionary, _mode: String) -> void:
 		_all(IDLE)
 		return
 	var ok: bool = result["correct"]
+	var tg := _trial_gen
 	status.text = "Correct" if ok else "Not quite"
 	for t in result.get("response", []):
 		_set_color(int(t), GOOD if ok else BAD)
 	await wait(0.5)
+	if tg != _trial_gen:
+		return   # cancel_trial() already cleared the grid
 	if kind == "correct_answer":
 		_all(IDLE)
 		for c in result.get("expected", []):
 			_set_color(int(c), LIT)
 			await wait(0.25)
+			if tg != _trial_gen:
+				return
 			_set_color(int(c), IDLE)
 			await wait(0.08)
+			if tg != _trial_gen:
+				return
 	await wait(0.3)
+	if tg != _trial_gen:
+		return
 	_all(IDLE)
 	status.text = ""
-
-
-func show_completion(summary: Dictionary) -> void:
-	if summary.get("mode", "") == "assessment":
-		await super.show_completion(summary)
-		return
-	var d: Dictionary = summary.get("end_difficulty", {})
-	await show_overlay("Run complete.\nTrials: %d   Accuracy: %d%%\nSpan reached: %s   Reach: %d%%" % [
-		int(summary.get("trials", 0)), int(round(float(summary.get("accuracy", 0.0)) * 100)),
-		str(d.get("span", "-")), int(round(float(summary.get("reach", 0.0)) * 100))], "Continue")

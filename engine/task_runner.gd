@@ -30,10 +30,16 @@ var trials_override := 0           # 0 = spec trials_per_round (training) / spec
 var start_difficulty: Dictionary = {}
 var practice_allowed := true
 var presentation_id := ""
+var pause_between_rounds := false   # set by the session: the next round waits for a tap
+var open_ended := false   # set by the session for a replay from Games (13 Dec): a round at a time until Done
+const OPEN_ENDED_MAX_ROUNDS := 99
+var assessment_series: Dictionary = {}   # set by the session: run one part of this series (Profile.assessment_series)
+const PART_SECONDS := 60.0
 
 var run_id := ""
 var engine: DifficultyEngine
 var rng := RandomNumberGenerator.new()
+var conf_rng := RandomNumberGenerator.new()   # picks the confidence trial; kept off the stimulus stream
 var aborted := false
 var rows: Array[Dictionary] = []
 var started_at := ""
@@ -41,10 +47,17 @@ var assessment_result: Dictionary = {}
 var _generator: GDScript
 var _scorer: GDScript
 var _gen_ctx: Dictionary = {}
+var _last_round_info: Dictionary = {}
+var series_complete := false
+var part_done := 0
 
 
 signal _step_done
+signal _released
 var _step_gen := 0
+var held := false          # back during play (13 Dec): no new trial starts until release() or abort()
+var interrupted := false   # the trial on screen when back came is dropped if its answer is not stored yet
+var _in_trial := false
 const FULL_INSTRUCTIONS_PLAYS := 3   # full text for the first plays, then a one-line reminder
 
 
@@ -55,6 +68,27 @@ func abort() -> void:
 		return
 	aborted = true
 	_step_done.emit()
+	_released.emit()
+
+
+func hold() -> void:
+	## Back during play (13 Dec decision): the session asks "End session?". The
+	## trial on screen is dropped unless its answer is already stored, and nothing
+	## new starts until release() (Keep playing) or abort() (End session). A page
+	## between trials (instructions, round page) simply keeps waiting under the sheet.
+	if aborted or held:
+		return
+	held = true
+	if _in_trial:
+		interrupted = true
+		presentation.cancel_trial()
+
+
+func release() -> void:
+	if not held:
+		return
+	held = false
+	_released.emit()
 
 
 func _step(coro: Callable) -> Variant:
@@ -79,11 +113,106 @@ static func reminder_of(description: String) -> String:
 	return description.substr(0, i + 1) if i > 0 else description
 
 
+static func instructions_text(s: TaskSpec, full: bool) -> String:
+	## Player-facing rules from the spec ("instructions", one per line) for the first
+	## plays, then its one-line "reminder". Older specs fall back to the description.
+	var rules: Array = s.data.get("instructions", [])
+	if rules.is_empty():
+		var description := str(s.data.get("description", ""))
+		return description if full else reminder_of(description)
+	if full:
+		return "\n".join(PackedStringArray(rules))
+	return str(s.data.get("reminder", rules[0]))
+
+
+static func assessment_trials(s: TaskSpec) -> int:
+	## Upper bound of scored trials in one assessment (a ladder may stop early).
+	var a: Dictionary = s.data.get("assessment", {})
+	if str(a.get("type", "")) == "ladder":
+		return int(a.get("trials_per_level", 0)) * (a.get("levels", []) as Array).size()
+	return int(a.get("trials", 0))
+
+
+static func part_trials(s: TaskSpec) -> int:
+	## Scored trials in one assessment part: about PART_SECONDS of play (13 Dec).
+	return maxi(4, int(round(PART_SECONDS / float(s.data.get("metadata", {}).get("typical_trial_s", 2.0)))))
+
+
+static func climb_score(c: Dictionary, max_level: int, tpl: int) -> float:
+	## Ladder score of one climb (design/04 4.1): highest passed level plus the
+	## share of successes at the first failed level; an unfinished climb counts the
+	## successes so far at its current level.
+	var highest := int(c.get("highest", 0))
+	var ffp := float(c.get("first_failed_partial", -1.0))
+	var partial := 0.0
+	if ffp > 0.0:
+		partial = ffp
+	elif int(c.get("t", 0)) > 0:
+		partial = float(c.get("ok", 0)) / float(tpl)
+	return float(highest) + (partial if highest < max_level else 0.0)
+
+
+static func assessment_minutes(s: TaskSpec) -> int:
+	var secs := assessment_trials(s) * float(s.data.get("metadata", {}).get("typical_trial_s", 2.0))
+	return maxi(1, int(ceil(secs / 60.0)))
+
+
+static func outcome_of(m: Dictionary) -> String:
+	## correct / slow / wrong, for the trial strip between rounds.
+	if m.get("success", false):
+		return "correct"
+	var et := str(m.get("error_type", ""))
+	if et == "timeout" or et == "omission" or m.get("correct", false):
+		return "slow"
+	return "wrong"
+
+
+static func describe_change(s: TaskSpec, before: Dictionary, after: Dictionary) -> Dictionary:
+	## The first dimension that moved, in plain terms: label, old, new, unit and
+	## whether it got harder (moved from the spec's min towards its max).
+	var dims := s.dims()
+	for k in dims:
+		if not before.has(k) or not after.has(k) or before[k] == after[k]:
+			continue
+		var dim: Dictionary = dims[k]
+		var harder := (float(after[k]) - float(before[k])) * (float(dim["max"]) - float(dim["min"])) > 0.0
+		return {"dimension": k, "label": str(dim.get("label", k)), "old": before[k], "new": after[k], "unit": str(dim.get("unit", "")), "harder": harder}
+	return {}
+
+
+func _fill_context(first_run: bool) -> void:
+	## Facts the presentation shows on its instructions page; never answers.
+	var ctx = presentation.get("context")
+	if not (ctx is Dictionary):
+		return
+	var trn := spec.training()
+	var rounds := rounds_override if rounds_override > 0 else int(trn.get("rounds", 1))
+	if open_ended:
+		rounds = 1   # the page describes one round; the player then picks Another round or Done
+	var tpr := trials_override if trials_override > 0 else int(trn.get("trials_per_round", 0))
+	var trials := rounds * tpr
+	var practice := int(trn.get("practice_trials", 0)) if first_run and practice_allowed else 0
+	if mode == "assessment":
+		trials = assessment_trials(spec) if assessment_series.is_empty() else part_trials(spec)
+		practice = int(spec.data["assessment"].get("familiarization_trials", 0)) if first_run else 0
+		if not assessment_series.is_empty():
+			ctx["part"] = int(assessment_series.get("parts_done", 0)) + 1
+			ctx["parts"] = Profile.PARTS
+			ctx["series_kind"] = str(assessment_series.get("kind", "baseline"))
+	ctx["slot"] = slot
+	ctx["mode"] = mode
+	ctx["rounds"] = rounds
+	ctx["trials"] = trials
+	ctx["practice"] = practice
+	ctx["typical_trial_s"] = float(spec.data.get("metadata", {}).get("typical_trial_s", 2.0))
+
+
 func run() -> Dictionary:
 	add_to_group("task_runner")
 	run_id = Store.uuid()
 	started_at = Store.now()
 	rng.randomize()
+	conf_rng.randomize()
 	var run_seed := rng.seed
 	_generator = load("res://engine/generators/%s.gd" % spec.generator_type())
 	_scorer = load("res://engine/scorers/%s_scorer.gd" % str(spec.data["response"]["type"]))
@@ -104,12 +233,15 @@ func run() -> Dictionary:
 	var plays := Profile.run_count(spec.id)
 	var first_run := plays == 0
 	var full := plays < FULL_INSTRUCTIONS_PLAYS
-	var description := str(spec.data.get("description", ""))
-	await _step(presentation.show_instructions.bind(description if full else reminder_of(description), full))
+	_fill_context(first_run)
+	await _step(presentation.show_instructions.bind(instructions_text(spec, full), full))
 
 	if not aborted:
 		if mode == "assessment":
-			await _run_assessment(first_run)
+			if assessment_series.is_empty():
+				await _run_assessment(first_run)
+			else:
+				await _run_assessment_part(first_run)
 		else:
 			await _run_training(first_run)
 
@@ -128,8 +260,24 @@ func run() -> Dictionary:
 	})
 	if mode == "assessment" and not aborted and not assessment_result.is_empty():
 		_record_assessment(summary)
+	var in_series := not assessment_series.is_empty()
+	if in_series:
+		summary["series_kind"] = str(assessment_series.get("kind", "baseline"))
+		summary["series_parts_done"] = part_done
+		summary["series_complete"] = series_complete
+		if not aborted:
+			if series_complete:
+				Profile.end_series(spec.id)
+			else:
+				Profile.save_state()
 	if not aborted:
-		await _step(presentation.show_completion.bind(summary))
+		var shown := summary.duplicate()
+		shown["last_round"] = _last_round_info
+		if in_series and not series_complete:
+			var go_on = await _step(presentation.show_part_done.bind({"kind": summary["series_kind"], "parts_done": part_done, "parts": Profile.PARTS}))
+			summary["next_part_now"] = go_on == true
+		elif not open_ended:   # a replay ends on its round page (Done)
+			await _step(presentation.show_completion.bind(shown))
 	task_run_ended.emit(run_id, summary, aborted)
 	return summary
 
@@ -142,27 +290,51 @@ func _run_training(first_run: bool) -> void:
 		for i in int(tr.get("practice_trials", 0)):
 			if aborted:
 				break
-			await _trial(i, 0, true)
+			await _play_trial(i, 0, true)
 	var rounds := rounds_override if rounds_override > 0 else int(tr["rounds"])
+	if open_ended:
+		rounds = OPEN_ENDED_MAX_ROUNDS
 	var tpr := trials_override if trials_override > 0 else int(tr["trials_per_round"])
 	var idx := 0
 	for r in rounds:
 		if aborted:
 			break
+		var d_before := engine.d.duplicate()
 		round_started.emit(run_id, r, engine.d.duplicate())
 		var ok := 0
+		var outcomes: Array = []
+		var rts: Array = []
+		var ask_at := conf_rng.randi_range(0, tpr - 1) if bool(spec.training().get("confidence_overlay", false)) else -1
 		for t in tpr:
 			if aborted:
 				break
-			var m := await _trial(idx, r, false)
+			var m := await _play_trial(idx, r, false, t == ask_at)
 			idx += 1
+			if m.is_empty():
+				continue
 			if m.get("success", false):
 				ok += 1
+			outcomes.append(outcome_of(m))
+			if m.get("correct", false) and int(m.get("rt_ms", -1)) >= 0:
+				rts.append(int(m["rt_ms"]))
 		var acc := float(ok) / float(tpr)
 		var ch := engine.on_round(acc)
 		if not ch.is_empty():
 			difficulty_changed.emit(run_id, idx - 1, ch["dimension"], ch["old"], ch["new"], ch["reason"])
 		round_ended.emit(run_id, r, {"accuracy": acc, "difficulty": engine.d.duplicate()})
+		_last_round_info = {
+			"round_index": r, "rounds": 0 if open_ended else rounds, "accuracy": acc, "rt_median_ms": AbilityIndex.median(rts),
+			"outcomes": outcomes, "change": describe_change(spec, d_before, engine.d), "reach": spec.composite(engine.d),
+		}
+		if open_ended:
+			if aborted:
+				break
+			Profile.store_difficulty(spec, engine.d)   # finished rounds keep their difficulty even if X ends the replay later
+			var again = await _step(presentation.show_replay_round.bind(_last_round_info))
+			if again != true:
+				break
+		elif pause_between_rounds and r < rounds - 1 and not aborted:
+			await _step(presentation.show_round_break.bind(_last_round_info))
 
 
 # ---------------- assessment ----------------
@@ -185,7 +357,7 @@ func _run_assessment(first_run: bool) -> void:
 		for i in fam:
 			if aborted:
 				break
-			await _trial(i, 0, true)
+			await _play_trial(i, 0, true)
 	if str(a["type"]) == "ladder":
 		await _run_ladder(a)
 	else:
@@ -210,7 +382,7 @@ func _run_ladder(a: Dictionary) -> void:
 		for t in tpl:
 			if aborted:
 				break
-			var m := await _trial(idx, li, false)
+			var m := await _play_trial(idx, li, false)
 			idx += 1
 			if m.get("success", false):
 				ok += 1
@@ -244,7 +416,7 @@ func _run_fixed_block(a: Dictionary) -> void:
 	for i in n:
 		if aborted:
 			break
-		await _trial(i, 0, false)
+		await _play_trial(i, 0, false)
 	var sc := AbilityIndex.fixed_block_score(str(a["score"]), rows)
 	round_ended.emit(run_id, 0, {"accuracy": sc["details"]["accuracy"], "difficulty": engine.d.duplicate()})
 	assessment_result = {
@@ -253,13 +425,146 @@ func _run_fixed_block(a: Dictionary) -> void:
 	}
 
 
+func _run_assessment_part(first_run: bool) -> void:
+	## One part of a 3-part series (13 Dec): about a minute of trials. Ladders carry
+	## their climb across parts; a climb that ends closes the part and the next part
+	## starts a fresh climb (series score = mean of the climbs). Fixed blocks pool
+	## the trials of all parts. An interrupted part leaves the series unchanged.
+	var a: Dictionary = spec.data["assessment"]
+	var ladder := str(a["type"]) == "ladder"
+	var fam := int(a.get("familiarization_trials", 0))
+	if first_run and fam > 0:
+		engine.d = _typed_vector(a["levels"][0] if ladder else a["difficulty"])
+		for i in fam:
+			if aborted:
+				break
+			await _play_trial(i, 0, true)
+	var work: Dictionary = assessment_series.duplicate(true)
+	var n := trials_override if trials_override > 0 else part_trials(spec)
+	if ladder:
+		await _ladder_part(a, n, work)
+	else:
+		await _fixed_part(a, n)
+	if aborted:
+		return
+	work["parts_done"] = int(work.get("parts_done", 0)) + 1
+	(work["run_ids"] as Array).append(run_id)
+	var res := _series_result(a, work, ladder)
+	if int(work["parts_done"]) >= Profile.PARTS:
+		assessment_result = res
+		assessment_result["details"]["parts"] = Profile.PARTS
+		assessment_result["details"]["series_id"] = str(work.get("id", ""))
+		assessment_result["details"]["kind"] = str(work.get("kind", "baseline"))
+		series_complete = true
+	else:
+		work["provisional_raw"] = res["raw_score"]
+	for k in work:
+		assessment_series[k] = work[k]
+	part_done = int(work["parts_done"])
+
+
+func _fixed_part(a: Dictionary, n: int) -> void:
+	engine.d = _typed_vector(a["difficulty"])
+	round_started.emit(run_id, 0, engine.d.duplicate())
+	for i in n:
+		if aborted:
+			break
+		await _play_trial(i, 0, false)
+	var sc := AbilityIndex.fixed_block_score(str(a["score"]), rows)
+	round_ended.emit(run_id, 0, {"accuracy": sc["details"]["accuracy"], "difficulty": engine.d.duplicate()})
+
+
+func _ladder_part(a: Dictionary, n: int, work: Dictionary) -> void:
+	var levels: Array = a["levels"]
+	var tpl := int(a["trials_per_level"])
+	var stop_after := int(a["stop_after_failed_levels"])
+	var climb: Dictionary = work.get("climb", {})
+	if climb.is_empty():
+		climb = {"li": 0, "ok": 0, "t": 0, "highest": 0, "first_failed_partial": -1.0, "failed_streak": 0, "levels": []}
+	var done := 0
+	var idx := 0
+	while done < n and not aborted:
+		var li := int(climb["li"])
+		engine.d = _typed_vector(levels[li])
+		if int(climb["t"]) == 0:
+			round_started.emit(run_id, li, engine.d.duplicate())
+		var m := await _play_trial(idx, li, false)
+		idx += 1
+		done += 1
+		if aborted:
+			break
+		if m.get("success", false):
+			climb["ok"] = int(climb["ok"]) + 1
+		climb["t"] = int(climb["t"]) + 1
+		if int(climb["t"]) < tpl:
+			continue
+		var ok := int(climb["ok"])
+		var passed: bool
+		if a.has("pass_count"):
+			passed = ok >= int(a["pass_count"])
+		else:
+			passed = float(ok) / tpl >= float(a["pass_accuracy"])
+		(climb["levels"] as Array).append({"level": li + 1, "successes": ok, "passed": passed})
+		round_ended.emit(run_id, li, {"accuracy": float(ok) / tpl, "difficulty": engine.d.duplicate(), "passed": passed})
+		var ended := false
+		if passed:
+			climb["highest"] = li + 1
+			climb["failed_streak"] = 0
+		else:
+			climb["failed_streak"] = int(climb["failed_streak"]) + 1
+			if float(climb["first_failed_partial"]) < 0.0:
+				climb["first_failed_partial"] = float(ok) / tpl
+			if int(climb["failed_streak"]) >= stop_after:
+				ended = true
+		climb["li"] = li + 1
+		climb["ok"] = 0
+		climb["t"] = 0
+		if int(climb["li"]) >= levels.size():
+			ended = true
+		if ended:
+			(work["climbs"] as Array).append(climb_score(climb, levels.size(), tpl))
+			climb = {}
+			break   # the next part starts a fresh climb (13 Dec, E)
+	work["climb"] = climb
+
+
+func _series_result(a: Dictionary, work: Dictionary, ladder: bool) -> Dictionary:
+	if ladder:
+		## Mean of the finished climbs. A climb still open when the parts run out was
+		## cut short, so its score is only a floor: it counts when that floor already
+		## reaches the mean (it can only rise), or when no climb has finished.
+		var levels: Array = a["levels"]
+		var finished: Array = (work["climbs"] as Array).duplicate()
+		var scores: Array = finished.duplicate()
+		var open_score = null
+		if not (work["climb"] as Dictionary).is_empty():
+			open_score = climb_score(work["climb"], levels.size(), int(a["trials_per_level"]))
+			if finished.is_empty() or float(open_score) >= _mean(finished):
+				scores.append(open_score)
+		return {"score_type": "ladder_level", "raw_score": _mean(scores), "direction": "higher_better",
+			"details": {"climbs": finished, "open_climb": open_score, "open_counted": scores.size() > finished.size(), "max_level": levels.size()}}
+	var ids: Array = work["run_ids"]
+	var pooled := Store.read_all("trials").filter(func(r): return ids.has(str(r.get("task_run_id", ""))) and not r.get("practice", false))
+	var sc := AbilityIndex.fixed_block_score(str(a["score"]), pooled)
+	return {"score_type": str(a["score"]), "raw_score": sc["raw_score"], "direction": str(a["direction"]), "details": sc["details"]}
+
+
+static func _mean(xs: Array) -> float:
+	if xs.is_empty():
+		return 0.0
+	var s := 0.0
+	for x in xs:
+		s += float(x)
+	return s / xs.size()
+
+
 func _record_assessment(summary: Dictionary) -> void:
 	var prior := Store.read_all("assessments").filter(func(r): return str(r["task_id"]) == spec.id)
 	var row := {
 		"id": Store.uuid(), "player_id": Profile.player.get("id", ""), "task_id": spec.id,
 		"task_run_id": run_id, "spec_version": spec.version,
 		"score_type": assessment_result["score_type"], "raw_score": assessment_result["raw_score"],
-		"direction": assessment_result["direction"], "is_baseline": prior.size() < 2,
+		"direction": assessment_result["direction"], "is_baseline": prior.size() < 1,
 		"details": assessment_result["details"], "ts": Store.now(),
 	}
 	Store.append("assessments", row)
@@ -306,7 +611,23 @@ func _feedback_kind(sc: Dictionary) -> String:
 	return "correctness"
 
 
-func _trial(index: int, round_index: int, practice: bool) -> Dictionary:
+func _play_trial(index: int, round_index: int, practice: bool, ask_conf: bool = false) -> Dictionary:
+	## One trial that counts. A trial dropped by back (13 Dec) is not stored; once
+	## the player picks Keep playing, a new item takes its place. {} when aborted.
+	while not aborted:
+		if held:
+			await _released
+			continue
+		interrupted = false
+		_in_trial = true
+		var m := await _trial(index, round_index, practice, ask_conf)
+		_in_trial = false
+		if not m.get("void", false):
+			return m
+	return {}
+
+
+func _trial(index: int, round_index: int, practice: bool, ask_conf: bool = false) -> Dictionary:
 	var d := engine.d.duplicate()
 	var seed := rng.randi()
 	var trng := RandomNumberGenerator.new()
@@ -319,6 +640,8 @@ func _trial(index: int, round_index: int, practice: bool) -> Dictionary:
 	var onset_v = await _step(presentation.present.bind(stim, d))
 	if aborted:
 		return {}
+	if interrupted:
+		return {"void": true}
 	var onset_us: int = int(onset_v)
 	stimulus_shown.emit(run_id, index, onset_us)
 
@@ -333,6 +656,8 @@ func _trial(index: int, round_index: int, practice: bool) -> Dictionary:
 	var raw_v = await _step(presentation.open_input.bind(window))
 	if aborted:
 		return {}
+	if interrupted:
+		return {"void": true}
 	var raw: Dictionary = raw_v
 	var first_us := int(raw.get("first_input_us", 0))
 	var rt_ms := int((first_us - onset_us) / 1000) if first_us > 0 else -1
@@ -347,10 +672,12 @@ func _trial(index: int, round_index: int, practice: bool) -> Dictionary:
 	var success := _success(sc, rt_ms, d)
 	var kind := _feedback_kind(sc)
 	var confidence: Variant = null
-	if bool(spec.training().get("confidence_overlay", false)) and not practice:
+	if ask_conf and not practice and mode == "training":   # one random trial per round (13 Dec)
 		confidence = await _step(presentation.ask_confidence)
 		if aborted:
 			return {}
+	if interrupted:
+		return {"void": true}   # dropped before its answer was stored
 	var m := {
 		"task_run_id": run_id, "trial_index": index, "round_index": round_index, "practice": practice,
 		"mode": mode, "difficulty": d, "difficulty_index": spec.composite(d), "seed": seed,
@@ -368,7 +695,7 @@ func _trial(index: int, round_index: int, practice: bool) -> Dictionary:
 		rows.append(m)
 
 	# FEEDBACK
-	await _step(presentation.show_feedback.bind({"correct": sc["correct"], "credit": sc["credit"], "expected": stim["expected"], "response": m["response"], "kind": kind, "stimulus": stim}, mode))
+	await _step(presentation.show_feedback.bind({"correct": sc["correct"], "credit": sc["credit"], "expected": stim["expected"], "response": m["response"], "kind": kind, "stimulus": stim, "rt_ms": rt_ms, "error_type": sc["error_type"]}, mode))
 	if aborted:
 		return m
 	feedback_shown.emit(run_id, index, kind)

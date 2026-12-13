@@ -12,6 +12,8 @@ var _expected: Array = []
 var _onset := 0
 var instructions_shown := 0
 var completions := 0
+var replay_more := 0    # replay pages answered "Another round" before "Done"
+var replay_pages := 0
 
 
 func _init() -> void:
@@ -47,3 +49,15 @@ func open_input(_window: Dictionary) -> Dictionary:
 
 func show_completion(_summary: Dictionary) -> void:
 	completions += 1
+
+
+func show_part_done(_info: Dictionary) -> bool:
+	return false
+
+
+func show_replay_round(_info: Dictionary) -> bool:
+	replay_pages += 1
+	if replay_more > 0:
+		replay_more -= 1
+		return true
+	return false

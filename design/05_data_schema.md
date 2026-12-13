@@ -32,7 +32,7 @@ CREATE TABLE session (
   started_at         TEXT NOT NULL,
   ended_at           TEXT,
   planned_duration_s INTEGER NOT NULL,     -- user-selected (F4.2)
-  kind               TEXT NOT NULL,        -- 'training' | 'assessment' | 'mixed'
+  kind               TEXT NOT NULL,        -- 'training' | 'assessment' | 'mixed' | 'free_play' (a replay from Games: no check-in, not counted as a session)
   alertness          INTEGER,              -- 1..3 check-in (9.1), context only
   mood               INTEGER,              -- 1..3 check-in (4.7), context only
   plan_json          TEXT NOT NULL,        -- slots: warm_up / core / challenge / cool_down with task ids
@@ -47,7 +47,7 @@ CREATE TABLE task_run (
   task_id               TEXT NOT NULL,
   spec_version          INTEGER NOT NULL,
   mode                  TEXT NOT NULL,     -- 'training' | 'assessment'
-  slot                  TEXT,              -- 'warm_up' | 'core' | 'challenge' | 'cool_down' | NULL
+  slot                  TEXT,              -- 'warm_up' | 'core' | 'challenge' | 'cool_down' | 'free_play' | NULL
   presentation_id       TEXT NOT NULL,
   started_at            TEXT NOT NULL,
   ended_at              TEXT,
@@ -61,7 +61,7 @@ CREATE TABLE task_run (
 CREATE TABLE trial (
   id               INTEGER PRIMARY KEY AUTOINCREMENT,
   task_run_id      TEXT NOT NULL REFERENCES task_run(id),
-  trial_index      INTEGER NOT NULL,
+  trial_index      INTEGER NOT NULL,     -- contiguous: an item dropped by back during play (13 Dec) has no row; its replacement takes the index
   round_index      INTEGER NOT NULL,
   practice         INTEGER NOT NULL DEFAULT 0,
   difficulty_json  TEXT NOT NULL,          -- vector in force for this trial
@@ -111,7 +111,7 @@ CREATE TABLE ability (                         -- F7.2, F3.5
   assessment_id TEXT REFERENCES assessment(id),
   z             REAL NOT NULL,
   self_index    REAL NOT NULL,               -- 100 + 15 z, clamped
-  provisional   INTEGER NOT NULL DEFAULT 0,  -- baseline has one sample
+  provisional   INTEGER NOT NULL DEFAULT 0,  -- stored rows are final; a 3-part series in progress lives in the profile state (assessment_series) and is shown provisional
   ts            TEXT NOT NULL
 );
 

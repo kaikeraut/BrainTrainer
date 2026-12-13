@@ -1,9 +1,15 @@
 {
   "schema_version": 1,
   "id": "spatial_span",
-  "version": 1,
+  "version": 2,
   "name": "Spatial Span",
   "description": "A sequence of cells lights up on a grid; the player taps them back in the same order. Corsi block paradigm.",
+  "instructions": [
+    "Cells on the grid light up one after another.",
+    "Watch the order, then tap the same cells in the same order.",
+    "The sequence gets longer as you get it right."
+  ],
+  "reminder": "Tap the cells back in the same order.",
   "targets": { "primary": ["1.1.4.2"], "secondary": ["1.1.1.1"] },
   "pattern": "5.3",
   "generator": {
@@ -59,8 +65,8 @@
       { "span": 9,  "isi_ms": 800, "grid": 4 },
       { "span": 10, "isi_ms": 800, "grid": 4 }
     ],
-    "trials_per_level": 3,
-    "pass_count": 2,
+    "trials_per_level": 2,
+    "pass_count": 1,
     "stop_after_failed_levels": 1,
     "score": "ladder_level",
     "sigma_ref": 0.8,
@@ -75,7 +81,7 @@
     "min_run_s": 120,
     "tags": ["memory", "spatial", "sequence", "v1"],
     "paradigm": "Corsi block-tapping",
-    "unlock": { "always": true },
+    "unlock": { "level": 1 },
     "changelog": ["1: initial"]
   }
 }

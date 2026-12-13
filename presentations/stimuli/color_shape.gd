@@ -17,7 +17,7 @@ var _gen := 0
 func set_stimulus(stim: Dictionary) -> void:
 	cue = str(stim.get("cue", ""))
 	shape = str(stim.get("shape", "circle"))
-	color = COLORS.get(str(stim.get("color", "red")), Color.WHITE)
+	color = Settings.color_for(str(stim.get("color", "red")), COLORS.get(str(stim.get("color", "red")), Color.WHITE))
 	_gen += 1
 	var g := _gen
 	var lead := int(stim.get("pre_cue_ms", 0))

@@ -132,7 +132,7 @@ func _test_runner(spec: TaskSpec) -> void:
 	check(all_keys, "storage: trial rows carry every schema column and D in [0,1]")
 	check(rows[rows.size() - 1]["rt_ms"] == 600 and rows[rows.size() - 1]["latency_ms"] == 300, "storage: rt from onset (600 ms) and latency from input open (300 ms)")
 	var with_conf := rows.filter(func(r): return r["confidence"] != null)
-	check(with_conf.size() >= expected_trials, "storage: confidence overlay recorded on scored trials")
+	check(with_conf.size() == int(spec.training()["rounds"]), "storage: one confidence rating per round (%d)" % with_conf.size())
 	var runs := Store.read_all("task_runs")
 	check(runs.size() == 1 and runs[0]["task_id"] == "spatial_span" and not runs[0]["aborted"], "storage: task_run row written")
 	check(Profile.difficulty_state.has("spatial_span") and Profile.run_count("spatial_span") == 1, "profile: difficulty state and run count persisted")
@@ -150,6 +150,74 @@ func _test_runner(spec: TaskSpec) -> void:
 	check(int(s2["start_difficulty"]["span"]) == end_span - 1, "runner: second run starts one step below stored span")
 	check(int(s2["trials"]) == int(spec.training()["trials_per_round"]), "runner: rounds_override respected")
 	check(Store.read_all("trials").size() == expected_trials + practice + int(s2["trials"]), "runner: no practice on second run")
+
+	# replay from Games (13 Dec): a round at a time until Done, no task-complete page
+	var tpr := int(spec.training()["trials_per_round"])
+	var pres3 := SimPresentation.new()
+	pres3.replay_more = 2
+	add_child(pres3)
+	var runner3 := TaskRunner.new()
+	runner3.spec = spec
+	runner3.presentation = pres3
+	runner3.slot = "free_play"
+	runner3.open_ended = true
+	runner3.start_difficulty = Profile.start_difficulty(spec, 1)
+	add_child(runner3)
+	var plays_before := Profile.run_count("spatial_span")
+	var s3: Dictionary = await runner3.run()
+	check(pres3.replay_pages == 3 and int(s3["trials"]) == 3 * tpr, "replay: Another round twice, then Done, plays 3 rounds (%d trials)" % int(s3["trials"]))
+	check(pres3.completions == 0, "replay: ends on its round page, no task-complete page")
+	check(Profile.run_count("spatial_span") == plays_before + 1 and Profile.difficulty_state["spatial_span"]["state"] == s3["end_difficulty"], "replay: one run counted and its difficulty stored")
+	var conf3 := Store.read_all("trials").filter(func(r): return r["task_run_id"] == runner3.run_id and r["confidence"] != null)
+	check(conf3.size() == 3, "replay: one confidence rating per round (%d)" % conf3.size())
+	# X during round 2 keeps the difficulty reached in round 1
+	var pres4 := SimPresentation.new()
+	pres4.replay_more = 5
+	add_child(pres4)
+	var runner4 := TaskRunner.new()
+	runner4.spec = spec
+	runner4.presentation = pres4
+	runner4.slot = "free_play"
+	runner4.open_ended = true
+	runner4.start_difficulty = Profile.start_difficulty(spec, 1)
+	var ends4: Array = []
+	runner4.round_ended.connect(func(_r, _i, s): ends4.append(s["difficulty"]))
+	runner4.round_started.connect(func(_r, i, _d):
+		if i == 1: runner4.abort())
+	add_child(runner4)
+	var s4: Dictionary = await runner4.run()
+	check(s4["aborted"] and not ends4.is_empty() and Profile.difficulty_state["spatial_span"]["state"] == ends4[0], "replay: ended in round 2, round 1's difficulty is kept")
+
+	# back during play (13 Dec): hold() drops the trial on screen, release() goes on with a new item
+	var pres5 := SimPresentation.new()
+	add_child(pres5)
+	var runner5 := TaskRunner.new()
+	runner5.spec = spec
+	runner5.presentation = pres5
+	runner5.rounds_override = 1
+	runner5.practice_allowed = false
+	var seen := {"seed": 0, "void_seed": -1, "kept_seed": -1, "holds": 0}
+	runner5.trial_started.connect(func(_r, _i, _d, s): seen["seed"] = s)
+	runner5.trial_stimulus.connect(func(_r, i, _st):
+		if i == 2 and seen["holds"] == 0:
+			seen["holds"] = 1
+			seen["void_seed"] = seen["seed"]
+			runner5.hold()
+			runner5.release.call_deferred())
+	runner5.trial_scored.connect(func(_r, i, _m):
+		if i == 4 and seen["holds"] == 1:
+			seen["holds"] = 2
+			seen["kept_seed"] = seen["seed"]
+			runner5.hold()
+			runner5.release.call_deferred())
+	add_child(runner5)
+	var s5: Dictionary = await runner5.run()
+	var rows5 := Store.read_all("trials").filter(func(r): return r["task_run_id"] == runner5.run_id)
+	var idx5: Array = rows5.map(func(r): return int(r["trial_index"]))
+	check(seen["holds"] == 2 and int(s5["trials"]) == tpr and idx5 == range(tpr), "back: the dropped trial is replaced, %d trials stored with no gap" % rows5.size())
+	check(not rows5.any(func(r): return int(r["seed"]) == int(seen["void_seed"])), "back: the trial on screen when back came is not stored")
+	check(rows5.any(func(r): return int(r["seed"]) == int(seen["kept_seed"])), "back: a trial already answered when back came still counts")
+	check(not runner5.held and not s5["aborted"], "back: Keep playing runs on to the end")
 
 
 func _test_planner(spec: TaskSpec) -> void:

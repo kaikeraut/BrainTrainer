@@ -6,14 +6,13 @@ extends PresentationBase
 
 signal _input_done
 
-const NEUTRAL := Color(0.22, 0.25, 0.33)
-const PRESSED := Color(0.40, 0.62, 0.95)
-const GOOD := Color(0.30, 0.78, 0.42)
-const BAD := Color(0.86, 0.32, 0.32)
+const NEUTRAL := UIStyle.SURFACE_HI
+const PRESSED := Color("#2B4C7E")
 
 var params_: Dictionary = {}
 var view: StimulusView
 var status: Label
+var hint: Label
 var keys_box: HBoxContainer
 var buttons: Dictionary = {}
 var styles: Dictionary = {}
@@ -29,29 +28,43 @@ func setup(spec: TaskSpec, params: Dictionary) -> void:
 	super.setup(spec, params)
 	params_ = params
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var vbox := VBoxContainer.new()
+	var vbox := UI.vbox(10)
 	vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vbox.add_theme_constant_override("separation", 10)
 	add_child(vbox)
-	status = Label.new()
-	status.custom_minimum_size = Vector2(0, 70)
-	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint = make_hint()
+	vbox.add_child(hint)
+	var top := Control.new()
+	top.custom_minimum_size = Vector2(0, UIStyle.px(44))
+	vbox.add_child(top)
+	status = UI.label("", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER)
+	status.set_anchors_preset(Control.PRESET_FULL_RECT)
 	status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	status.add_theme_font_size_override("font_size", 24)
-	vbox.add_child(status)
+	top.add_child(status)
+	var chip_center := CenterContainer.new()
+	chip_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	chip_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip_center.add_child(make_feedback_chip())
+	top.add_child(chip_center)
 	view = StimulusView.new()
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	view.custom_minimum_size = Vector2(0, 520)
+	view.custom_minimum_size = Vector2(0, 460)
 	vbox.add_child(view)
+	vbox.add_child(make_trial_bar())
 	keys_box = HBoxContainer.new()
-	keys_box.add_theme_constant_override("separation", 16)
-	keys_box.custom_minimum_size = Vector2(0, 150)
+	keys_box.add_theme_constant_override("separation", UIStyle.px(12))
 	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 20)
-	margin.add_theme_constant_override("margin_right", 20)
-	margin.add_theme_constant_override("margin_bottom", 24)
+	margin.add_theme_constant_override("margin_left", UIStyle.px(16))
+	margin.add_theme_constant_override("margin_right", UIStyle.px(16))
+	margin.add_theme_constant_override("margin_top", UIStyle.px(8))
+	margin.add_theme_constant_override("margin_bottom", UIStyle.px(16))
 	margin.add_child(keys_box)
 	vbox.add_child(margin)
+
+
+func _set_key(id: String, bg: Color, border: Color) -> void:
+	var sb: StyleBoxFlat = styles[id]
+	sb.bg_color = bg
+	sb.border_color = border
 
 
 func _build_keys(options: Array) -> void:
@@ -66,24 +79,41 @@ func _build_keys(options: Array) -> void:
 		var id := str(o)
 		var b := Button.new()
 		b.text = str(params_.get("option_labels", {}).get(id, id.capitalize()))
-		b.custom_minimum_size = Vector2(0, 130)
+		b.custom_minimum_size = Vector2(0, UIStyle.px(96))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_font_size_override("font_size", 30)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = NEUTRAL
-		sb.set_corner_radius_all(18)
+		b.add_theme_font_override("font", UIStyle.bold_font())
+		b.add_theme_font_size_override("font_size", UIStyle.px(20))
+		var sb := tile_style(NEUTRAL)
+		sb.border_color = UIStyle.BORDER
+		sb.set_border_width_all(2)
+		sb.border_width_bottom = UIStyle.px(3)
 		for st in ["normal", "hover", "pressed", "focus", "disabled"]:
 			b.add_theme_stylebox_override(st, sb)
+		for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
+			b.add_theme_color_override(st, UIStyle.TEXT)
 		b.pressed.connect(_on_key.bind(id))
 		keys_box.add_child(b)
 		buttons[id] = b
 		styles[id] = sb
 
 
+func cancel_trial() -> void:
+	super.cancel_trial()
+	_hide_gen += 1
+	view.clear()
+	status.text = ""
+	for id in styles:
+		_set_key(id, NEUTRAL, UIStyle.BORDER)
+	if accepting:
+		accepting = false
+		_input_done.emit()
+
+
 func present(stimulus: Dictionary, _difficulty: Dictionary) -> int:
 	_hide_gen += 1
 	var hg := _hide_gen
+	hide_chip()
 	status.text = str(stimulus.get("status", ""))
 	var shown := stimulus.duplicate()
 	for k in params_.get("stimulus_overrides", {}):
@@ -99,7 +129,7 @@ func present(stimulus: Dictionary, _difficulty: Dictionary) -> int:
 func open_input(window: Dictionary) -> Dictionary:
 	_build_keys(window.get("options", []))
 	for id in styles:
-		styles[id].bg_color = NEUTRAL
+		_set_key(id, NEUTRAL, UIStyle.BORDER)
 	pressed_keys.clear()
 	first_us = 0
 	generation += 1
@@ -121,7 +151,7 @@ func _on_key(id: String) -> void:
 	if first_us == 0:
 		first_us = Time.get_ticks_usec()
 	pressed_keys.append(id)
-	styles[id].bg_color = PRESSED
+	_set_key(id, PRESSED, UIStyle.ACCENT)
 	if bool(params_.get("single_press_ends", false)) or pressed_keys.size() >= current_options.size():
 		accepting = false
 		_input_done.emit()
@@ -146,12 +176,15 @@ func show_feedback(result: Dictionary, _mode: String) -> void:
 		await wait(0.1)
 		return
 	var ok: bool = result["correct"]
+	var tg := _trial_gen
 	for id in result.get("response", []):
 		if styles.has(str(id)):
-			styles[str(id)].bg_color = GOOD if ok else BAD
-	if not ok and result.get("response", []).is_empty():
-		status.text = "Missed"
-	await wait(0.2)
-	status.text = ""
+			_set_key(str(id), Color("#0F2E26") if ok else UIStyle.ERROR_DIM, UIStyle.SUCCESS if ok else UIStyle.ERROR)
+	if not ok:
+		show_chip("slow" if result.get("response", []).is_empty() else "wrong", "Missed" if result.get("response", []).is_empty() else "Not quite")
+	await wait(0.25)
+	if tg != _trial_gen:
+		return   # cancel_trial() already reset the keys
+	hide_chip()
 	for id in styles:
-		styles[id].bg_color = NEUTRAL
+		_set_key(id, NEUTRAL, UIStyle.BORDER)

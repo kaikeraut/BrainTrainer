@@ -1,6 +1,6 @@
-# MemoryGame
+# Avadhan (project MemoryGame)
 
-A mental-performance training system built on the frozen GDD (`MemoryGame_GDD_Frozen_Framework_v1.0.docx`) and the scope in `MemoryGame_Scope_v1.0.md`. Design documents live in `design/`; this folder is also the Godot 4.6 project.
+Avadhan, "Tune your mind": a mental-performance training system built on the frozen GDD (`MemoryGame_GDD_Frozen_Framework_v1.0.docx`) and the scope in `MemoryGame_Scope_v1.0.md`. Design documents live in `design/`; this folder is also the Godot 4.6 project.
 
 ## Layout
 
@@ -9,7 +9,9 @@ A mental-performance training system built on the frozen GDD (`MemoryGame_GDD_Fr
 | `project.godot` | Godot 4.6 project (GL Compatibility renderer) |
 | `engine/` | TaskSpec loader, DifficultyEngine, TaskRunner, SessionPlanner, Store and Profile autoloads, generators, scorers |
 | `presentations/` | Presentation contract, generic `choice_card` and `keyset_stream`, `grid_classic`, and stimulus renderers under `stimuli/` |
-| `ui/` | Main menu, session host, summary, profile and assessments, reports, settings |
+| `ui/` | Launch, welcome, Home with the tab bar, session host and HUD, summary, profile, assessments, reports, settings |
+| `ui/kit/` | Avadhan theme (`ui_style.gd`, dark only, Godot's built-in font), component builders (`ui.gd`), tab bar, drawn icons, bars, dots, switch; `brand.gd` autoload applies the theme |
+| `ui/brand/` | Brain sunrise logo, `icon.svg` source art, Android launcher layers and boot splash (made by `tools/make_brand_svgs.py` and `tools/export_icons.gd`) |
 | `tasks/` | TaskSpec JSON files (validated by `tools/validate_taskspec.py`) |
 | `schema/`, `data/`, `design/`, `tools/` | Design-time files, ignored by Godot via `.gdignore` |
 | `tests/` | Headless test scenes |
@@ -25,11 +27,11 @@ D:\Vineet\RnD\Godot_v4.6.3-stable_win64.exe\Godot_v4.6.3-stable_win64.exe --path
 Android (debug APK, arm64; SDK in `D:\Android\sdk`, JDK 25, debug keystore in `%APPDATA%\Godot\keystores`):
 
 ```
-D:\Vineet\RnD\Godot_v4.6.3-stable_win64.exe\Godot_v4.6.3-stable_win64_console.exe --headless --path . --export-debug "Android" build/MemoryGame-debug.apk
-adb install -r build/MemoryGame-debug.apk
+D:\Vineet\RnD\Godot_v4.6.3-stable_win64.exe\Godot_v4.6.3-stable_win64_console.exe --headless --path . --export-debug "Android" build/Avadhan-debug.apk
+adb install -r build/Avadhan-debug.apk
 ```
 
-Pick a session length and a check-in, press Start. Trial data is written under `%APPDATA%\Godot\app_userdata\MemoryGame\data\` as JSON Lines (`trials.jsonl`, `task_runs.jsonl`, `sessions.jsonl`) plus `state.json`.
+The app opens on the launch screen, then Welcome on the first run, then Home. Pick a session length and a check-in, press Start session. Trial data is written under `%APPDATA%\Godot\app_userdata\Avadhan\data\` as JSON Lines (`trials.jsonl`, `task_runs.jsonl`, `sessions.jsonl`) plus `state.json`.
 
 ## Run the tests
 
@@ -39,12 +41,14 @@ powershell -File tools/run_tests.ps1
 
 | Test scene | Covers | Time |
 |---|---|---|
-| `tests/sim_test.tscn` | Scorer, DifficultyEngine worked example from design/04, TaskRunner with a simulated player, storage rows, profile persistence, SessionPlanner | seconds |
-| `tests/ui_smoke_test.tscn` | The real `grid_classic` presentation driven as a black box for one round | about 1 min |
-| `tests/session_flow_test.tscn` | Session scene end to end in four phases: normal session, End session mid-trial, time running out, reminder instructions on the fourth play. `MG_FLOW_START=D MG_FLOW_ONLY=1` runs one phase | about 4 min |
-| `tests/assessment_test.tscn` | Ability index math, ladder and fixed-block assessments, skill profile, reassessment status | about 1 min |
-| `tests/planner_test.tscn` | Multi-task planner: unlocks, budget fit, variety, challenge slot, presentation rotation, achievements | seconds |
-| `tests/task_conformance_test.tscn` | Every task in `tasks/manifest.json` with an oracle player: training, weak player, assessment, stored rows | about 2 min |
+| `tests/sim_test.tscn` | Scorer, DifficultyEngine worked example from design/04, TaskRunner with a simulated player (also a replay: rounds until Done, and an X in round 2), storage rows, profile persistence, SessionPlanner | seconds |
+| `tests/back_nav_test.tscn` | Android back and Esc through the real scenes: Home, Welcome and launch close the app, every other page goes one step back, back in a game opens "End session?" (clock stops, the item on screen is dropped and replaced after Keep playing), an assessment part says it won't count; leaving the app during a game (pause and focus-loss notifications) opens the same sheet, with no engine error | about 1 min |
+| `tests/touch_test.tscn` | Touch sent the way Android sends it: nothing on a scrolling page keeps a drag from it; a drag from any of 33 spots moves Games and Assessments; a drag that starts on Play moves the page and does not start the game; taps still press, also with a 6 px wobble; page-changing taps log no engine error; the instructions page before a game lets a drag through | about 1 min |
+| `tests/ui_smoke_test.tscn` | The real `grid_classic` presentation driven as a black box for one round; every screen builds; settings, colours, the 20-minute lock, locked tasks, the Games list, and Stroop's grey rule (card line, feedback, sample word) | about 1 min |
+| `tests/session_flow_test.tscn` | Session scene end to end in six phases: a new player's session opening with a baseline part, the remaining parts from Assessments, End session mid-trial, time running out, reminder instructions on the fourth play, a replay from Games (two rounds, then Done). `MG_FLOW_START=F MG_FLOW_ONLY=1` runs one phase | about 5 min |
+| `tests/assessment_test.tscn` | Ability index math, ladder and fixed-block assessments, the three 1-minute parts (climbs across parts, pooled blocks), skill profile, reassessment status | about 1 min |
+| `tests/planner_test.tscn` | Multi-task planner: unlocks by player level, budget fit, variety, challenge slot, presentation rotation, achievements | seconds |
+| `tests/task_conformance_test.tscn` | Every task in `tasks/manifest.json` with an oracle player: training, weak player, a three-part assessment, stored rows | about 3 min |
 | `tests/presentation_conformance_test.tscn` | Every presentation of every task driven in real time through its own input path | about 5 min |
 
 Set `MG_TASKS=id1,id2` to restrict the two conformance tests to some tasks.
@@ -54,10 +58,21 @@ Set `MG_TASKS=id1,id2` to restrict the two conformance tests to some tasks.
 `tests/screenshot_tool.tscn` renders screens to PNG files (run without `--headless`; it opens a window briefly):
 
 ```
-D:\Vineet\RnD\Godot_v4.6.3-stable_win64.exe\Godot_v4.6.3-stable_win64_console.exe --path . --resolution 450x800 res://tests/screenshot_tool.tscn
+D:\Vineet\RnD\Godot_v4.6.3-stable_win64.exe\Godot_v4.6.3-stable_win64_console.exe --path . --resolution 540x960 res://tests/screenshot_tool.tscn
 ```
 
-Default: the five UI screens. Set `MG_SHOTS=task:flanker_search,task:stroop_gonogo` to capture a task's instructions overlay and its first stimulus with options instead. Files go to `%APPDATA%\Godot\app_userdata\MemoryGame\shots\`.
+Default: a scripted 10-minute training session for a new player in a scratch data folder (`flow_part_*`: the opening baseline part and its "Part 1 of 3 done" page, answered with Later; then `flow_*`: instructions, stimulus, feedback, confidence sheet, between rounds, task complete), a Stroop replay from Games (`replay_*`: instructions with the grey sample word, a grey word, a colour tapped on grey, the End session? sheet that back opens, the round page with Another round / Done) and then every screen (launch, welcome, main, profile, assess, reports, settings, about, games, summary with sample data, `summary_free` after a replay). The script never presses "See summary" or "Done": that scene change would free the tool itself. Screens picked on their own, without `flow` or `replay` first, show your own data folder (read only). Set `MG_SHOTS=main,task:flanker_search` to pick; `task:<id>` captures a task's assessment instructions and first stimulus. Files go to `%APPDATA%\Godot\app_userdata\Avadhan\shots\`.
+
+Screens are mounted on the root window, not under the tool's own node: a plain Node parent stops Godot's theme inheritance, and the shots would show default styling.
+
+## Brand assets
+
+```
+python -X utf8 tools/make_brand_svgs.py
+D:\Vineet\RnD\Godot_v4.6.3-stable_win64.exe\Godot_v4.6.3-stable_win64_console.exe --headless --path . --script res://tools/export_icons.gd
+```
+
+The first writes the SVGs (logo, `icon.svg`, adaptive icon layers); the second rasterises the Android launcher PNGs (432 px layers, 192 px legacy) and the 256 px boot splash.
 
 ## Validate task specs
 

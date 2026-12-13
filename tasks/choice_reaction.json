@@ -4,6 +4,12 @@
   "version": 1,
   "name": "Choice Reaction",
   "description": "After a short pause a coloured circle appears. Tap the button of the same colour as quickly as you can. The pause varies, so stay ready.",
+  "instructions": [
+    "After a short pause a coloured circle appears.",
+    "Tap the button of the same colour as fast as you can.",
+    "The pause varies, so stay ready."
+  ],
+  "reminder": "Tap the button of the same colour as fast as you can.",
   "targets": {
     "primary": ["1.3.2.1", "1.3.1.4"],
     "secondary": ["1.2.1", "11.7"]
@@ -53,7 +59,7 @@
     "practice_trials": 6,
     "adaptation": { "scope": "trial", "harder_after": 3, "easier_after": 1, "min_trials_before_change": 2 },
     "feedback": { "immediate": true, "show_correct_answer": false, "sound": true, "end_of_round_summary": true },
-    "confidence_overlay": false
+    "confidence_overlay": true
   },
   "assessment": {
     "type": "fixed_block",
@@ -73,7 +79,7 @@
       "params": {
         "columns": 4,
         "option_labels": { "red": "RED", "green": "GREEN", "blue": "BLUE", "yellow": "YELLOW" },
-        "option_colors": { "red": "#b03a3a", "green": "#2f8a46", "blue": "#3a5fb0", "yellow": "#a8902a" }
+        "option_colors": { "red": "red", "green": "green", "blue": "blue", "yellow": "yellow" }
       }
     }
   ],
@@ -82,7 +88,7 @@
     "min_run_s": 120,
     "tags": ["speed", "reaction_time", "decision", "attention", "v1"],
     "paradigm": "Choice reaction time (Hick-Hyman) with variable foreperiod",
-    "unlock": { "after_task": "stroop_gonogo", "min_runs": 1 },
+    "unlock": { "level": 4 },
     "changelog": ["1: initial"]
   }
 }

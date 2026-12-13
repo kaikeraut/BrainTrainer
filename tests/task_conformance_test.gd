@@ -1,6 +1,6 @@
 extends Node
-## Every task in the manifest must pass this: assets exist, a training round and an
-## assessment both complete with the oracle player, rows are well formed, and the
+## Every task in the manifest must pass this: assets exist, a training round and a
+## three-part assessment both complete with the oracle player, rows are well formed, and the
 ## staircase moves. Run: godot --headless --path . res://tests/task_conformance_test.tscn
 
 var failures: Array[String] = []
@@ -94,20 +94,40 @@ func _test_task(spec: TaskSpec) -> void:
 	pres_w.queue_free()
 	rw.queue_free()
 
-	# assessment
-	var pres_a := GenericSimPresentation.new()
-	pres_a.p_correct = 0.85
-	add_child(pres_a)
-	var ra := TaskRunner.new()
-	ra.spec = spec
-	ra.presentation = pres_a
-	ra.mode = "assessment"
-	add_child(ra)
-	var sa: Dictionary = await ra.run()
+	# assessment: three parts of about a minute (13 Dec), the way the app runs it
+	var per_part := TaskRunner.part_trials(spec)
+	var part_s := per_part * float(spec.data["metadata"]["typical_trial_s"])
+	check(absf(part_s - 60.0) <= 8.0, "%s: a part is %d trials, about %.0f s" % [id, per_part, part_s])
+	var series := Profile.start_series(id)
+	var part_counts: Array = []
+	var sa: Dictionary = {}
+	for part in Profile.PARTS:
+		var pres_a := GenericSimPresentation.new()
+		pres_a.p_correct = 0.85
+		pres_a.rng.seed = 4242 + part   # a new player each part must not replay the same answers
+		add_child(pres_a)
+		var ra := TaskRunner.new()
+		ra.spec = spec
+		ra.presentation = pres_a
+		ra.mode = "assessment"
+		ra.assessment_series = series
+		add_child(ra)
+		sa = await ra.run()
+		part_counts.append(int(sa["trials"]))
+		pres_a.queue_free()
+		ra.queue_free()
+	check(part_counts.all(func(n): return n >= 1 and n <= per_part), "%s: each part ran 1 to %d trials (%s)" % [id, per_part, str(part_counts)])
+	check(sa.get("series_complete", false) and Profile.series(id).is_empty(), "%s: series complete after %d parts" % [id, Profile.PARTS])
 	check(sa.has("raw_score") and is_finite(float(sa["raw_score"])), "%s: assessment produced a finite raw score (%s = %.2f)" % [id, str(sa.get("score_type", "")), float(sa.get("raw_score", 0))])
 	var arow := Store.read_all("assessments").filter(func(r): return r["task_id"] == id)
-	check(arow.size() == 1 and arow[0]["is_baseline"], "%s: assessment row stored as baseline" % id)
+	check(arow.size() == 1 and arow[0]["is_baseline"] and int(arow[0]["details"].get("parts", 0)) == Profile.PARTS, "%s: one baseline row from the three parts" % id)
 	if str(spec.data["assessment"]["type"]) == "ladder":
-		check(int(sa["details"]["highest_passed"]) >= 1, "%s: 85%% player passes at least level 1" % id)
-	pres_a.queue_free()
-	ra.queue_free()
+		check(float(sa["raw_score"]) >= 1.0, "%s: 85%% player passes at least level 1 (%.2f)" % [id, float(sa["raw_score"])])
+		var lv: Array = spec.data["assessment"]["levels"]
+		var full_climb := lv.size() * int(spec.data["assessment"]["trials_per_level"])
+		check(full_climb <= Profile.PARTS * per_part, "%s: a full climb (%d trials) fits in three parts (%d)" % [id, full_climb, Profile.PARTS * per_part])
+	else:
+		var total := 0
+		for c in part_counts:
+			total += int(c)
+		check(int(sa["details"]["trials"]) == total, "%s: score pooled over all parts (%d trials)" % [id, total])

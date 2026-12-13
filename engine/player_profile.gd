@@ -11,6 +11,8 @@ var last_session_summary: Dictionary = {}
 var ability_cache: Dictionary = {}      # task_id -> latest task index (AbilityIndex.task_index)
 var assessment_meta: Dictionary = {}    # task_id -> {ts, sessions_count, count}
 var sessions_count := 0
+const PARTS := 3
+var assessment_series: Dictionary = {}  # task_id -> series in progress (13 Dec: 3 parts of about 1 min)
 
 const REASSESS_SESSIONS := 10
 const REASSESS_DAYS := 14
@@ -36,6 +38,7 @@ func load_state() -> void:
 		ability_cache = s.get("ability_cache", {})
 		assessment_meta = s.get("assessment_meta", {})
 		sessions_count = int(s.get("sessions_count", 0))
+		assessment_series = s.get("assessment_series", {})
 
 
 func save_state() -> void:
@@ -43,14 +46,23 @@ func save_state() -> void:
 		"player": player, "difficulty_state": difficulty_state,
 		"run_counts": run_counts, "progression": progression,
 		"ability_cache": ability_cache, "assessment_meta": assessment_meta,
-		"sessions_count": sessions_count,
+		"sessions_count": sessions_count, "assessment_series": assessment_series,
 	})
+
+
+func erase_all() -> void:
+	## Settings > Erase all data: removes every file in the data folder and starts
+	## a fresh profile (a new player id; the welcome screen shows again).
+	Store.erase_all()
+	reset_for_test()
+	Settings.load_state()
 
 
 func reset_for_test() -> void:
 	ability_cache = {}
 	assessment_meta = {}
 	sessions_count = 0
+	assessment_series = {}
 	load_state()
 
 
@@ -74,7 +86,7 @@ func assessment_status(task_id: String) -> String:
 	if not assessment_meta.has(task_id):
 		return "baseline"
 	var meta: Dictionary = assessment_meta[task_id]
-	if int(meta.get("count", 0)) < 2:
+	if int(meta.get("count", 0)) < 1:
 		return "baseline"
 	if sessions_count - int(meta.get("sessions_count", 0)) >= REASSESS_SESSIONS:
 		return "due"
@@ -82,6 +94,86 @@ func assessment_status(task_id: String) -> String:
 	if Time.get_unix_time_from_system() - then >= REASSESS_DAYS * 86400:
 		return "due"
 	return "ok"
+
+
+func series(task_id: String) -> Dictionary:
+	return assessment_series.get(task_id, {})
+
+
+func start_series(task_id: String) -> Dictionary:
+	## A baseline (no completed series yet) or a check-up: PARTS parts of about a
+	## minute; the session runs one part at a time.
+	var spec := Tasks.get_spec(task_id)
+	var a: Dictionary = spec.data["assessment"]
+	var ladder := str(a.get("type", "")) == "ladder"
+	var s := {
+		"id": Store.uuid(), "kind": "baseline" if assessment_status(task_id) == "baseline" else "checkup",
+		"parts_done": 0, "run_ids": [], "climb": {}, "climbs": [], "started_at": Store.now(),
+		"score_type": "ladder_level" if ladder else str(a.get("score", "accuracy")),
+		"direction": "higher_better" if ladder else str(a.get("direction", "higher_better")),
+		"provisional_raw": null,
+	}
+	assessment_series[task_id] = s
+	save_state()
+	return s
+
+
+func end_series(task_id: String) -> void:
+	assessment_series.erase(task_id)
+	save_state()
+
+
+func is_unlocked(task_id: String) -> bool:
+	var spec := Tasks.get_spec(task_id)
+	return spec != null and SessionPlanner.is_unlocked(spec, level())
+
+
+func task_state(task_id: String) -> String:
+	## For screens: locked, in_progress (a series with parts done), baseline, due, ok.
+	if not is_unlocked(task_id):
+		return "locked"
+	if int(series(task_id).get("parts_done", 0)) > 0:
+		return "in_progress"
+	return assessment_status(task_id)
+
+
+func next_auto_part() -> String:
+	## The one assessment part that opens the next training session (13 Dec, F and
+	## G): a series in progress first (oldest), else the first open task without a
+	## baseline, in unlock order. Due check-ups are offered on Home, not started here.
+	var best := ""
+	var best_ts := ""
+	for tid in assessment_series:
+		var s: Dictionary = assessment_series[tid]
+		if int(s.get("parts_done", 0)) > 0 and is_unlocked(str(tid)):
+			if best == "" or str(s.get("started_at", "")) < best_ts:
+				best = str(tid)
+				best_ts = str(s.get("started_at", ""))
+	if best != "":
+		return best
+	# unlock level, then manifest order (spatial_span, stroop_gonogo, number_sprint first)
+	var all := Tasks.all()
+	var open: Array = []
+	for i in all.size():
+		if SessionPlanner.is_unlocked(all[i], level()):
+			open.append([SessionPlanner.unlock_level(all[i]), i, all[i].id])
+	open.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+	for e in open:
+		if assessment_status(str(e[2])) == "baseline":
+			return str(e[2])
+	return ""
+
+
+func assessment_rows_with_partial() -> Array:
+	## Stored rows plus one provisional row per series in progress, so the profile
+	## shows an index from part 1 on (13 Dec decision).
+	var rows := Store.read_all("assessments")
+	for tid in assessment_series:
+		var s: Dictionary = assessment_series[tid]
+		if s.get("provisional_raw") != null and int(s.get("parts_done", 0)) > 0:
+			rows.append({"id": "partial-" + str(s["id"]), "task_id": str(tid), "raw_score": float(s["provisional_raw"]),
+				"direction": str(s["direction"]), "ts": Store.now(), "provisional": true})
+	return rows
 
 
 func run_count(task_id: String) -> int:
@@ -105,12 +197,16 @@ func start_difficulty(spec: TaskSpec, ease_steps: int) -> Dictionary:
 
 
 func planner_state() -> Dictionary:
-	return {"difficulty_state": difficulty_state, "run_counts": run_counts}
+	return {"difficulty_state": difficulty_state, "run_counts": run_counts, "level": level()}
+
+
+func level() -> int:
+	return int(progression.get("level", 1))
 
 
 func unlocked_ids() -> Array:
 	var out: Array = []
-	for s in SessionPlanner.unlocked(Tasks.all(), run_counts):
+	for s in SessionPlanner.unlocked(Tasks.all(), level()):
 		out.append(s.id)
 	return out
 

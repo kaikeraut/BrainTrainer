@@ -12,6 +12,8 @@
     "version": { "type": "integer", "minimum": 1 },
     "name": { "type": "string" },
     "description": { "type": "string" },
+    "instructions": {"type": "array", "minItems": 1, "maxItems": 5, "items": {"type": "string", "minLength": 1}, "description": "Player-facing rules, one short sentence each, shown on the first plays (Avadhan design, frame 04)"},
+    "reminder": {"type": "string", "minLength": 1, "description": "One-line rule shown on later plays and above the stimulus"},
 
     "targets": {
       "type": "object", "required": ["primary"], "additionalProperties": false,

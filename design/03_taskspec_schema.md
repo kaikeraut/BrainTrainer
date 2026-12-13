@@ -7,6 +7,7 @@ The blocks map one-to-one onto GDD Foundation 6.
 | Block | Foundation 6 item | Content |
 |---|---|---|
 | `id`, `version`, `name`, `description` | 6.1 Task identity | Stable snake_case id; version increments on any change that affects scoring or difficulty |
+| `instructions`, `reminder` (optional) | 6.1 Task identity | What the player reads: up to five short rules shown on the first three plays, then the one-line `reminder` (also shown above the stimulus). `description` stays the designer's text. Wording only: no version bump |
 | `targets`, `pattern` | 6.2 Cognitive targets | Canonical skill IDs from `data/skills.json` (primary weight 1.0, secondary 0.5) and one Foundation 5 pattern |
 | `generator`, `presentations` | 6.3 Game mechanic | The stimulus generator type and params; the list of Godot presentation scenes that can render it |
 | `difficulty` | 6.4 Difficulty parameters | Dimensions with easiest `min`, hardest `max`, `start`, signed `step`; adaptation `order` (repeats allowed); optional `weights` |
@@ -15,7 +16,7 @@ The blocks map one-to-one onto GDD Foundation 6.
 | `measures` | 6.7 Performance measures | Primary measure, secondary measures, allowed error types, success rule, anticipation threshold |
 | `training` | 6.8 Training configuration | Rounds, trials, practice, adaptation rule, feedback, confidence overlay |
 | `assessment` | 6.9 Assessment configuration | Either a `ladder` or a `fixed_block`, with score type, direction and `sigma_ref` |
-| `metadata` | 6.10 Task metadata | Timing for the SessionPlanner, tags, paradigm reference, unlock rule |
+| `metadata` | 6.10 Task metadata | Timing for the SessionPlanner, tags, paradigm reference, unlock rule: `"unlock": {"level": N}`, the player level that opens the task (13 Dec; three tasks at level 1, then one per level) |
 
 ## Value references
 

@@ -1,139 +1,146 @@
 extends Control
-## Main menu: duration, check-in, start.
+## Home (frame 03): greeting, streak, session length with what fits, the two
+## check-in questions, Start, and at most one banner. Bottom tab bar.
+## 13 Dec: 20 min stays locked until TASKS_FOR_LONG tasks are open (the planner
+## needs that many to fill it), and the plan says when a session starts with an
+## assessment part. A Games row opens the list for replaying one game (13 Dec).
+
+const LENGTHS := [5, 10, 20]
+const TASKS_FOR_LONG := 5
 
 var duration_s := 300
 var alertness := 2
 var mood := 2
-var dur_buttons: Array[Button] = []
-var alert_buttons: Array[Button] = []
-var mood_buttons: Array[Button] = []
-var info: Label
+var plan_label: Label
+var part_label: Label
+var long_ok := false
 
 
 func _ready() -> void:
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 18)
-	box.custom_minimum_size = Vector2(600, 0)
-	center.add_child(box)
+	long_ok = SessionPlanner.unlocked(Tasks.all(), Profile.level()).size() >= TASKS_FOR_LONG
+	var last := int(Profile.player.get("last_length_min", 5))
+	if not LENGTHS.has(last):
+		last = 5
+	if last == 20 and not long_ok:
+		last = 10
+	duration_s = last * 60
+	var col := UI.screen(self, "home", 30)
 
-	var title := Label.new()
-	title.text = "MemoryGame"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 40)
-	box.add_child(title)
+	var top := UI.hbox(12)
+	var g := UI.vbox(2)
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g.add_child(UI.label(_greeting(), "Title", true))
+	g.add_child(UI.label("Ready to train?", "Muted"))
+	top.add_child(g)
+	top.add_child(_streak_pill())
+	col.add_child(top)
 
-	box.add_child(_label("Session length"))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	for d in [5, 10, 20]:
-		var b := _toggle("%d min" % d, row)
-		b.pressed.connect(func(): duration_s = d * 60; _refresh())
-		dur_buttons.append(b)
-	box.add_child(row)
+	var c1 := UI.card(col)
+	c1.add_child(UI.label("Session length", "Subheading"))
+	c1.add_child(UI.segmented(["5 min", "10 min", "20 min"], LENGTHS.find(duration_s / 60), func(i): duration_s = LENGTHS[i] * 60; _refresh_plan(), 44, [] if long_ok else [2]))
+	if not long_ok:
+		var lk := UI.hbox(8)
+		lk.add_child(UI.icon("lock", UIStyle.FAINT, 16))
+		lk.add_child(UI.label("20 min unlocks with %d tasks." % TASKS_FOR_LONG, "Small", true))
+		c1.add_child(lk)
+	plan_label = UI.label("", "Muted", true)
+	c1.add_child(plan_label)
+	part_label = UI.label("", "Small", true)
+	part_label.add_theme_color_override("font_color", UIStyle.ACCENT)
+	c1.add_child(part_label)
 
-	box.add_child(_label("How alert do you feel?"))
-	var row2 := HBoxContainer.new()
-	row2.add_theme_constant_override("separation", 10)
-	var i := 1
-	for t in ["Tired", "OK", "Sharp"]:
-		var b := _toggle(t, row2)
-		var v := i
-		b.pressed.connect(func(): alertness = v; _refresh())
-		alert_buttons.append(b)
-		i += 1
-	box.add_child(row2)
+	var c2 := UI.card(col)
+	c2.add_child(UI.label("Quick check-in", "Subheading"))
+	c2.add_child(UI.label("How alert are you?", "Muted"))
+	c2.add_child(UI.segmented(["Tired", "OK", "Sharp"], alertness - 1, func(i): alertness = i + 1))
+	c2.add_child(UI.label("Mood right now?", "Muted"))
+	c2.add_child(UI.segmented(["Low", "Neutral", "Good"], mood - 1, func(i): mood = i + 1))
 
-	box.add_child(_label("Mood right now?"))
-	var row3 := HBoxContainer.new()
-	row3.add_theme_constant_override("separation", 10)
-	i = 1
-	for t in ["Low", "Neutral", "Good"]:
-		var b := _toggle(t, row3)
-		var v := i
-		b.pressed.connect(func(): mood = v; _refresh())
-		mood_buttons.append(b)
-		i += 1
-	box.add_child(row3)
-
-	var start := Button.new()
-	start.text = "Start session"
-	start.custom_minimum_size = Vector2(0, 64)
-	start.add_theme_font_size_override("font_size", 22)
-	start.pressed.connect(_start)
-	box.add_child(start)
-
-	var prof := Button.new()
-	prof.text = "Profile and assessments"
-	prof.custom_minimum_size = Vector2(0, 52)
-	prof.pressed.connect(func(): get_tree().change_scene_to_file("res://ui/profile.tscn"))
-	box.add_child(prof)
-
-	var row4 := HBoxContainer.new()
-	row4.add_theme_constant_override("separation", 10)
-	var rep := Button.new()
-	rep.text = "Reports"
-	rep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rep.custom_minimum_size = Vector2(0, 48)
-	rep.pressed.connect(func(): get_tree().change_scene_to_file("res://ui/reports.tscn"))
-	row4.add_child(rep)
-	var sett := Button.new()
-	sett.text = "Settings"
-	sett.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sett.custom_minimum_size = Vector2(0, 48)
-	sett.pressed.connect(func(): get_tree().change_scene_to_file("res://ui/settings.tscn"))
-	row4.add_child(sett)
-	box.add_child(row4)
-
-	info = Label.new()
-	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	info.add_theme_font_size_override("font_size", 14)
-	box.add_child(info)
-	_refresh()
-
-
-func _label(t: String) -> Label:
-	var l := Label.new()
-	l.text = t
-	l.add_theme_font_size_override("font_size", 18)
-	return l
-
-
-func _toggle(t: String, parent: Control) -> Button:
-	var b := Button.new()
-	b.text = t
-	b.toggle_mode = true
-	b.custom_minimum_size = Vector2(150, 44)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(b)
-	return b
-
-
-func _refresh() -> void:
-	var durs := [300, 600, 1200]
-	for i in dur_buttons.size():
-		dur_buttons[i].button_pressed = durs[i] == duration_s
-	for i in alert_buttons.size():
-		alert_buttons[i].button_pressed = i + 1 == alertness
-	for i in mood_buttons.size():
-		mood_buttons[i].button_pressed = i + 1 == mood
+	col.add_child(UI.spacer(2))
+	col.add_child(UI.primary("Start session", _start, "play"))
+	var gc := UI.card(col, "Card", 0)
+	gc.add_child(UI.nav_row("Games", "Play any open game, one round at a time.", func(): UI.go_to("res://ui/games.tscn")))
+	_banner(col)
 	var p: Dictionary = Profile.progression
-	var due := 0
+	col.add_child(UI.label("Level %d · %s XP" % [int(p.get("level", 1)), _thousands(int(p.get("xp", 0)))], "Small", false, HORIZONTAL_ALIGNMENT_CENTER))
+	_refresh_plan()
+
+
+func _greeting() -> String:
+	var h := int(Time.get_datetime_dict_from_system()["hour"])
+	var part := "Good morning" if h < 12 else ("Good afternoon" if h < 17 else "Good evening")
+	var n := str(Profile.player.get("display_name", "")).strip_edges()
+	return part + (", " + n if n != "" else "")
+
+
+func _streak_pill() -> Control:
+	var pill := PanelContainer.new()
+	pill.theme_type_variation = "Pill"
+	pill.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var row := UI.hbox(6)
+	pill.add_child(row)
+	var days := int(Profile.progression.get("streak_days", 0))
+	row.add_child(UI.icon("flame", UIStyle.PROGRESS if days > 0 else UIStyle.FAINT, 18))
+	row.add_child(UI.label("%d day streak" % days if days > 0 else "No streak yet", "Small"))
+	return pill
+
+
+func _refresh_plan() -> void:
+	var plan: Array = SessionPlanner.plan(duration_s, Tasks.all(), Profile.planner_state())
+	var counts := {}
+	for s in plan:
+		counts[str(s["slot"])] = int(counts.get(str(s["slot"]), 0)) + 1
+	var parts: Array = []
+	if counts.has("warm_up"):
+		parts.append("a warm-up")
+	var core := int(counts.get("core", 0)) + int(counts.get("challenge", 0))
+	if core > 0:
+		parts.append("%d main task%s" % [core, "s" if core != 1 else ""])
+	if counts.has("cool_down"):
+		parts.append("a cool-down")
+	var text := ""
+	for i in parts.size():
+		text += parts[i] + (", " if i < parts.size() - 2 else (" and " if i == parts.size() - 2 else ""))
+	plan_label.text = "Fits %s." % text if text != "" else ""
+	var tid := Profile.next_auto_part()
+	part_label.visible = tid != ""
+	if tid != "":
+		var s := Profile.series(tid)
+		var kind := "check-up" if str(s.get("kind", "baseline")) == "checkup" else "baseline"
+		part_label.text = "Starts with %s %s, part %d of %d (about 1 min)." % [Tasks.get_spec(tid).display_name, kind, int(s.get("parts_done", 0)) + 1, Profile.PARTS]
+
+
+func _banner(col: VBoxContainer) -> void:
 	var baseline := 0
-	for spec in Tasks.all():
+	var due := 0
+	for spec in SessionPlanner.unlocked(Tasks.all(), Profile.level()):
 		match Profile.assessment_status(spec.id):
 			"baseline": baseline += 1
 			"due": due += 1
-	var hint := ""
+	var go := func():
+		BackNav.assess_from = "res://ui/main.tscn"
+		UI.go_to("res://ui/assess.tscn")
 	if baseline > 0:
-		hint = "%d task%s need a baseline assessment (see Profile)." % [baseline, "s" if baseline > 1 else ""]
+		UI.banner(col, "target", "%d task%s still need a baseline assessment." % [baseline, "s" if baseline != 1 else ""], "Do it", go)
 	elif due > 0:
-		hint = "%d reassessment%s due (see Profile)." % [due, "s" if due > 1 else ""]
-	info.text = "XP %d   Level %d   Streak %d days\n%s" % [int(p.get("xp", 0)), int(p.get("level", 1)), int(p.get("streak_days", 0)), hint]
+		UI.banner(col, "clock", "%d check-up%s due." % [due, "s" if due != 1 else ""], "Do it", go)
+
+
+static func _thousands(n: int) -> String:
+	var s := str(n)
+	var out := ""
+	while s.length() > 3:
+		out = "," + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return s + out
+
+
+func go_back() -> void:
+	BackNav.quit_app()
 
 
 func _start() -> void:
+	Profile.player["last_length_min"] = duration_s / 60
+	Profile.save_state()
 	Profile.pending_session = {"duration_s": duration_s, "alertness": alertness, "mood": mood}
-	get_tree().change_scene_to_file("res://ui/session.tscn")
+	UI.go_to("res://ui/session.tscn")

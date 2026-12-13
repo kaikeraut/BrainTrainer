@@ -9,21 +9,20 @@ static func signed_score(row: Dictionary) -> float:
 
 
 static func history(spec: TaskSpec, rows: Array) -> Array:
-	## rows: this task's assessment rows in time order. Returns one entry per row
-	## with z, self_index, provisional (baseline has one sample) and mu.
+	## rows: this task's assessment rows in time order, one per completed 3-part
+	## series; a row flagged "provisional" is a series still in progress. The
+	## baseline mu is the first row's score: since 13 Dec three pooled parts replace
+	## the old average of two assessments (design/04 section 5).
 	var out: Array = []
 	if rows.is_empty():
 		return out
 	var sigma := float(spec.data["assessment"]["sigma_ref"])
-	var s0 := signed_score(rows[0])
-	var mu1 := s0
-	var mu2 := (s0 + signed_score(rows[1])) / 2.0 if rows.size() > 1 else s0
+	var mu := signed_score(rows[0])
 	for i in rows.size():
-		var mu := mu1 if rows.size() < 2 else mu2
 		var z := clampf((signed_score(rows[i]) - mu) / sigma, -3.0, 3.0)
 		out.append({
 			"task_id": spec.id, "assessment_id": rows[i].get("id", ""), "ts": rows[i]["ts"],
-			"z": z, "self_index": 100.0 + 15.0 * z, "provisional": rows.size() < 2, "mu": mu,
+			"z": z, "self_index": 100.0 + 15.0 * z, "provisional": bool(rows[i].get("provisional", false)), "mu": mu,
 			"raw_score": rows[i]["raw_score"], "n": i + 1,
 		})
 	return out

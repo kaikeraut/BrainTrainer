@@ -1,9 +1,15 @@
 {
   "schema_version": 1,
   "id": "matrix_completion",
-  "version": 1,
+  "version": 2,
   "name": "Matrix Completion",
   "description": "A 3 x 3 grid of small figures follows hidden rules across its rows and columns. The bottom-right cell is missing. Work out the rules and pick the candidate (A, B, C or D) that completes the pattern.",
+  "instructions": [
+    "A 3 x 3 grid of figures follows hidden rules along its rows and columns.",
+    "The bottom-right figure is missing.",
+    "Work out the rules and pick the figure, A to D, that completes the pattern."
+  ],
+  "reminder": "Pick the figure that completes the pattern.",
   "targets": { "primary": ["1.4.2", "1.4.7"] },
   "pattern": "5.7",
   "generator": {
@@ -46,7 +52,7 @@
     "practice_trials": 2,
     "adaptation": { "scope": "trial", "harder_after": 2, "easier_after": 1, "min_trials_before_change": 2 },
     "feedback": { "immediate": true, "show_correct_answer": true, "sound": true, "end_of_round_summary": true },
-    "confidence_overlay": false
+    "confidence_overlay": true
   },
   "assessment": {
     "type": "ladder",
@@ -58,8 +64,8 @@
       { "rule_count": 3, "response_window_ms": 10000, "distractor_similarity": 3 },
       { "rule_count": 3, "response_window_ms": 8000,  "distractor_similarity": 3 }
     ],
-    "trials_per_level": 4,
-    "pass_count": 3,
+    "trials_per_level": 2,
+    "pass_count": 2,
     "stop_after_failed_levels": 1,
     "score": "ladder_level",
     "sigma_ref": 0.8,
@@ -74,7 +80,7 @@
     "min_run_s": 120,
     "tags": ["reasoning", "inductive", "pattern", "v1"],
     "paradigm": "Raven-style matrix completion",
-    "unlock": { "after_task": "grid_recall", "min_runs": 1 },
+    "unlock": { "level": 9 },
     "changelog": ["1: initial"]
   }
 }

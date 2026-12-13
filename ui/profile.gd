@@ -1,97 +1,104 @@
 extends Control
-## Cognitive profile screen (F3.5, F7): per-skill self-index, trend and reach,
-## plus one assessment button per task with its baseline/due status.
+## Skill profile (frame 09; F3.5, F7): one card per skill group, each skill with
+## its self-index (100 = your own baseline), a trend in words and its training
+## reach. Assessments live one tap away. Never compares with other people.
 
 
 func _ready() -> void:
-	var scroll := ScrollContainer.new()
-	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(scroll)
-	var box := VBoxContainer.new()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_constant_override("separation", 12)
-	var margin := MarginContainer.new()
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for side in ["margin_left", "margin_right"]:
-		margin.add_theme_constant_override(side, 28)
-	scroll.add_child(margin)
-	margin.add_child(box)
-	box.add_child(_pad())
+	var col := UI.screen(self, "profile", 30)
+	var go := func():
+		BackNav.assess_from = "res://ui/profile.tscn"
+		UI.go_to("res://ui/assess.tscn")
+	var ab := UI.button("Assessments", "Chip", 40, go)
+	ab.custom_minimum_size.x = UIStyle.px(124)
+	col.add_child(UI.header_row("Your profile", ab))
+	col.add_child(UI.label("100 is your own baseline. 15 points is one typical day-to-day swing. Nothing here compares you with other people.", "Muted", true))
 
-	var title := Label.new()
-	title.text = "Your profile"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 36)
-	box.add_child(title)
-	var note := Label.new()
-	note.text = "Index 100 = your own baseline. Each 15 points is one typical session-to-session spread.\nReach = how far into a task's difficulty range you train."
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note.add_theme_font_size_override("font_size", 16)
-	box.add_child(note)
-
-	var rows := Store.read_all("assessments")
-	var profile := AbilityIndex.skill_profile(Tasks.all(), rows)
-	box.add_child(_header("Skills"))
+	var profile := AbilityIndex.skill_profile(Tasks.all(), Profile.assessment_rows_with_partial())
+	var groups := {}
+	var order: Array = []
 	for sk in Tasks.primary_skills():
-		var line := Label.new()
-		line.add_theme_font_size_override("font_size", 20)
-		var reach := 0.0
-		for spec in Tasks.all():
-			if spec.data["targets"]["primary"].has(sk) and Profile.difficulty_state.has(spec.id):
-				reach = maxf(reach, float(Profile.difficulty_state[spec.id]["reach"]))
-		var text := "%s\n    " % Tasks.skill_name(sk)
-		if profile.has(sk):
-			var p: Dictionary = profile[sk]
-			text += "Index %d%s" % [int(round(float(p["index"]))), " (provisional)" if p["provisional"] else ""]
-			if p["n_assessments"] >= 3:
-				var tr := float(p["trend_per_week"])
-				text += "   Trend %s%.1f / week" % ["+" if tr >= 0 else "", tr]
-		else:
-			text += "Not yet assessed"
-		text += "   Reach %d%%" % int(round(reach * 100))
-		line.text = text
-		box.add_child(line)
+		var parts := str(sk).split(".")
+		var g := "%s.%s" % [parts[0], parts[1]] if parts.size() >= 2 else str(sk)
+		if not groups.has(g):
+			groups[g] = []
+			order.append(g)
+		groups[g].append(sk)
+	order.sort_custom(func(a, b): return _key(a) < _key(b))
+	for g in order:
+		col.add_child(UI.label(Tasks.skill_name(g), "Eyebrow"))
+		var card := UI.card(col, "Card", 16)
+		var first := true
+		for sk in groups[g]:
+			if not first:
+				card.add_child(UI.divider())
+			first = false
+			card.add_child(_skill_row(sk, profile))
 
-	box.add_child(_header("Assessments"))
+
+func _skill_row(sk: String, profile: Dictionary) -> Control:
+	var lock_level := 999
 	for spec in Tasks.all():
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		var lbl := Label.new()
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lbl.add_theme_font_size_override("font_size", 18)
-		var st := Profile.assessment_status(spec.id)
-		var last := ""
-		if Profile.ability_cache.has(spec.id):
-			var c: Dictionary = Profile.ability_cache[spec.id]
-			last = "  last index %d" % int(round(float(c["self_index"])))
-		lbl.text = "%s\n    %s%s" % [spec.display_name, {"baseline": "Baseline needed", "due": "Reassessment due", "ok": "Up to date"}[st], last]
-		row.add_child(lbl)
-		var b := Button.new()
-		b.text = "Assess"
-		b.custom_minimum_size = Vector2(140, 56)
-		b.pressed.connect(func():
-			Profile.pending_session = {"mode": "assessment", "task_id": spec.id}
-			get_tree().change_scene_to_file("res://ui/session.tscn"))
-		row.add_child(b)
-		box.add_child(row)
+		if spec.data["targets"]["primary"].has(sk):
+			lock_level = mini(lock_level, SessionPlanner.unlock_level(spec))
+	var locked := Profile.level() < lock_level
+	var reach := 0.0
+	for spec in Tasks.all():
+		if spec.data["targets"]["primary"].has(sk) and Profile.difficulty_state.has(spec.id):
+			reach = maxf(reach, float(Profile.difficulty_state[spec.id]["reach"]))
+	var index := "—"
+	var trend := "baseline needed"
+	var tcol := UIStyle.PROGRESS
+	if profile.has(sk):
+		var p: Dictionary = profile[sk]
+		index = str(int(round(float(p["index"]))))
+		trend = "provisional"
+		tcol = UIStyle.MUTED
+		if int(p.get("n_assessments", 0)) >= 3:
+			var tr := float(p["trend_per_week"])
+			if absf(tr) < 0.5:
+				trend = "steady"
+			else:
+				trend = "%s%d / week" % ["+" if tr > 0 else "-", int(round(absf(tr)))]
+				tcol = UIStyle.ACCENT if tr > 0 else UIStyle.MUTED
+		elif not p.get("provisional", true):
+			trend = "steady"
+	elif locked:
+		trend = "unlocks at Level %d" % lock_level
+		tcol = UIStyle.FAINT
+	var row := UI.hbox(14)
+	var big := UI.vbox(0)
+	big.custom_minimum_size.x = UIStyle.px(64)
+	big.add_child(UI.label(index, "StatValue", false, HORIZONTAL_ALIGNMENT_CENTER))
+	big.add_child(UI.label("index", "Tiny", false, HORIZONTAL_ALIGNMENT_CENTER))
+	row.add_child(big)
+	var v := UI.vbox(4)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var top := UI.hbox(8)
+	top.add_child(UI.label(Tasks.skill_name(sk), "Subheading", true))
+	var tl := UI.label(trend, "Small")
+	tl.add_theme_color_override("font_color", tcol)
+	top.add_child(tl)
+	v.add_child(top)
+	var br := UI.hbox(10)
+	var b := UI.bar(reach, UIStyle.ACCENT, 6)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	br.add_child(b)
+	br.add_child(UI.label("reach %d%%" % int(round(reach * 100.0)), "Small"))
+	v.add_child(br)
+	row.add_child(v)
+	if locked and not profile.has(sk):
+		row.modulate = Color(1, 1, 1, 0.55)
+	return row
 
-	var back := Button.new()
-	back.text = "Back"
-	back.custom_minimum_size = Vector2(0, 56)
-	back.pressed.connect(func(): get_tree().change_scene_to_file("res://ui/main.tscn"))
-	box.add_child(back)
-	box.add_child(_pad())
+
+static func _key(id: String) -> String:
+	var out := ""
+	for p in id.split("."):
+		out += p.pad_zeros(3) + "."
+	return out
 
 
-func _header(t: String) -> Label:
-	var l := Label.new()
-	l.text = t
-	l.add_theme_font_size_override("font_size", 26)
-	return l
-
-
-func _pad() -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(0, 24)
-	return c
+func go_back() -> void:
+	UI.go_to("res://ui/main.tscn")

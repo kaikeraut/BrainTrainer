@@ -4,6 +4,12 @@
   "version": 1,
   "name": "Flanker Search",
   "description": "A row of arrows appears. Tap the direction of the MIDDLE arrow only; the arrows beside it may point the same way or the opposite way. Answer as fast as you can.",
+  "instructions": [
+    "A row of arrows appears.",
+    "Tap the direction of the middle arrow only.",
+    "The arrows beside it may point the other way. Answer as fast as you can."
+  ],
+  "reminder": "Tap the direction of the middle arrow only.",
   "targets": {
     "primary": ["1.2.2"],
     "secondary": ["1.3.1.1"]
@@ -51,7 +57,7 @@
     "practice_trials": 8,
     "adaptation": { "scope": "trial", "harder_after": 3, "easier_after": 1, "min_trials_before_change": 2 },
     "feedback": { "immediate": true, "show_correct_answer": false, "sound": true, "end_of_round_summary": true },
-    "confidence_overlay": false
+    "confidence_overlay": true
   },
   "assessment": {
     "type": "fixed_block",
@@ -89,7 +95,7 @@
     "min_run_s": 120,
     "tags": ["attention", "selective", "executive", "speed", "v1"],
     "paradigm": "Eriksen flanker task (arrow version)",
-    "unlock": { "always": true },
+    "unlock": { "level": 2 },
     "changelog": ["1: initial"]
   }
 }

@@ -4,6 +4,12 @@
   "version": 1,
   "name": "Mental Rotation",
   "description": "Two block figures appear side by side. The right one is the left one turned by some angle, or its mirror image turned. Decide: same shape or mirror image?",
+  "instructions": [
+    "Two block figures appear side by side.",
+    "The right one is the left one turned, or its mirror image turned.",
+    "Decide: same shape or mirror image?"
+  ],
+  "reminder": "Same shape or mirror image?",
   "targets": {
     "primary": ["1.8.3"],
     "secondary": ["1.8.4"]
@@ -49,7 +55,7 @@
     "practice_trials": 4,
     "adaptation": { "scope": "trial", "harder_after": 2, "easier_after": 1, "min_trials_before_change": 2 },
     "feedback": { "immediate": true, "show_correct_answer": true, "sound": true, "end_of_round_summary": true },
-    "confidence_overlay": false
+    "confidence_overlay": true
   },
   "assessment": {
     "type": "ladder",
@@ -85,7 +91,7 @@
     "min_run_s": 120,
     "tags": ["spatial", "rotation", "visualization", "v1"],
     "paradigm": "Shepard-Metzler style same/mirror mental rotation (2-D polyominoes)",
-    "unlock": { "after_task": "spatial_span", "min_runs": 2 },
+    "unlock": { "level": 5 },
     "changelog": ["1: initial"]
   }
 }

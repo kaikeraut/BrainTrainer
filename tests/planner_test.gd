@@ -24,12 +24,24 @@ func _run() -> void:
 	var by_id := {}
 	for s in specs:
 		by_id[s.id] = s
-	var always := SessionPlanner.unlocked(specs, {})
-	check(always.size() >= 3 and always.size() < specs.size() or specs.size() < 6, "unlock: %d of %d tasks unlocked for a new player" % [always.size(), specs.size()])
-	check(not SessionPlanner.is_unlocked(by_id["dual_nback"], {}) and SessionPlanner.is_unlocked(by_id["dual_nback"], {"spatial_span": 1}), "unlock: dual_nback gated on one spatial_span run")
+	# 13 Dec: three tasks at level 1, then one task per player level in the agreed order
+	var start: Array = SessionPlanner.unlocked(specs, 1).map(func(s): return s.id)
+	start.sort()
+	check(start == ["number_sprint", "spatial_span", "stroop_gonogo"], "unlock: a new player has spatial_span, stroop_gonogo and number_sprint (%s)" % str(start))
+	var order := ["flanker_search", "pair_association", "choice_reaction", "mental_rotation", "grid_recall", "symbol_coding", "vigilance_stream", "matrix_completion", "rule_switch", "dual_nback", "dual_task"]
+	var in_order := true
+	for i in order.size():
+		if SessionPlanner.unlock_level(by_id[order[i]]) != i + 2:
+			in_order = false
+	check(in_order and order.size() + 3 == specs.size(), "unlock: one task per level from level 2 to 12, in the agreed order")
+	check(not SessionPlanner.is_unlocked(by_id["dual_nback"], 10) and SessionPlanner.is_unlocked(by_id["dual_nback"], 11), "unlock: dual_nback opens at level 11")
+	check(SessionPlanner.unlocked(specs, 12).size() == specs.size(), "unlock: every task open at level 12")
+	for dur in [300, 600]:
+		var p1 := SessionPlanner.plan(dur, specs, {"level": 1})
+		check(p1.all(func(s): return start.has(s["task_id"])), "plan %ds at level 1: only the three starting tasks" % dur)
 
 	for dur in [300, 600, 1200]:
-		var plan := SessionPlanner.plan(dur, specs, {"run_counts": {"spatial_span": 3, "stroop_gonogo": 1}, "difficulty_state": {"spatial_span": {"reach": 0.6}}})
+		var plan := SessionPlanner.plan(dur, specs, {"run_counts": {"spatial_span": 3, "stroop_gonogo": 1}, "difficulty_state": {"spatial_span": {"reach": 0.6}}, "level": 12})
 		var total := SessionPlanner.total_estimate_s(plan, by_id)
 		check(total <= dur and total >= dur * 0.5, "plan %ds: estimate %.0fs fits and fills" % [dur, total])
 		check(plan[0]["slot"] == "warm_up" and plan[plan.size() - 1]["slot"] == "cool_down", "plan %ds: warm-up first, cool-down last" % dur)
@@ -41,7 +53,7 @@ func _run() -> void:
 		var ids := {}
 		for s in plan:
 			ids[s["task_id"]] = true
-			check(SessionPlanner.is_unlocked(by_id[s["task_id"]], {"spatial_span": 3, "stroop_gonogo": 1}), "plan %ds: %s is unlocked" % [dur, s["task_id"]])
+			check(SessionPlanner.is_unlocked(by_id[s["task_id"]], 12), "plan %ds: %s is unlocked" % [dur, s["task_id"]])
 		if dur >= 1200:
 			check(ids.size() >= 3, "plan %ds: covers %d tasks" % [dur, ids.size()])
 			check(plan.filter(func(s): return s["slot"] == "challenge").size() == 1, "plan %ds: one challenge slot" % dur)

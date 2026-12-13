@@ -4,6 +4,12 @@
   "version": 1,
   "name": "Vigilance Stream",
   "description": "Letters appear one after another. Tap only when the target letter X appears, and never for anything else. Targets are rare, so stay alert.",
+  "instructions": [
+    "Letters appear one after another.",
+    "Tap only when the letter X appears, never for anything else.",
+    "X is rare, so stay alert."
+  ],
+  "reminder": "Tap only for X.",
   "targets": { "primary": ["1.2.1", "1.2.7"], "secondary": ["1.5.1.1"] },
   "pattern": "5.4",
   "generator": {
@@ -47,7 +53,7 @@
     "practice_trials": 10,
     "adaptation": { "scope": "round", "round_harder_accuracy": 0.92, "round_easier_accuracy": 0.75 },
     "feedback": { "immediate": true, "show_correct_answer": false, "sound": true, "end_of_round_summary": true },
-    "confidence_overlay": false
+    "confidence_overlay": true
   },
   "assessment": {
     "type": "fixed_block",
@@ -67,7 +73,7 @@
     "min_run_s": 120,
     "tags": ["attention", "vigilance", "sustained", "v1"],
     "paradigm": "Continuous performance task (single-target CPT)",
-    "unlock": { "always": true },
+    "unlock": { "level": 8 },
     "changelog": ["1: initial"]
   }
 }

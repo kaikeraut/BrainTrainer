@@ -15,17 +15,18 @@ static func estimate_s(spec: TaskSpec, rounds: int) -> float:
 	return rounds * int(tr["trials_per_round"]) * per_trial + INSTRUCTIONS_S
 
 
-static func is_unlocked(spec: TaskSpec, run_counts: Dictionary) -> bool:
-	var rule: Dictionary = spec.data["metadata"].get("unlock", {"always": true})
-	if rule.get("always", false):
-		return true
-	if rule.has("after_task"):
-		return int(run_counts.get(str(rule["after_task"]), 0)) >= int(rule.get("min_runs", 1))
-	return true
+static func unlock_level(spec: TaskSpec) -> int:
+	## Player level that opens the task (metadata.unlock.level; 13 Dec decision:
+	## three tasks at level 1, then one task per level in a fixed order).
+	return int(spec.data["metadata"].get("unlock", {}).get("level", 1))
 
 
-static func unlocked(specs: Array, run_counts: Dictionary) -> Array:
-	return specs.filter(func(s): return is_unlocked(s, run_counts))
+static func is_unlocked(spec: TaskSpec, level: int) -> bool:
+	return level >= unlock_level(spec)
+
+
+static func unlocked(specs: Array, level: int) -> Array:
+	return specs.filter(func(s): return is_unlocked(s, level))
 
 
 static func _priority(spec: TaskSpec, state: Dictionary, recent: Array) -> float:
@@ -53,7 +54,7 @@ static func _presentation_for(spec: TaskSpec, state: Dictionary) -> String:
 
 static func plan(duration_s: int, specs: Array, state: Dictionary = {}) -> Array:
 	var slots: Array = []
-	var avail := unlocked(specs, state.get("run_counts", {}))
+	var avail := unlocked(specs, int(state.get("level", 1)))
 	if avail.is_empty():
 		return slots
 	var recent: Array = []

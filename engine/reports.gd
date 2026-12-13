@@ -74,8 +74,9 @@ static func calibration(trials: Array) -> Dictionary:
 	return out
 
 
-static func weekly_minutes(sessions: Array) -> Array:
-	## Minutes trained per ISO week, last 8 weeks, oldest first: [{week, minutes}].
+static func weekly_minutes(sessions: Array, max_weeks: int = 8) -> Array:
+	## Minutes trained per week (unix week number), the last max_weeks weeks that
+	## have sessions (0 = all), oldest first: [{week, minutes}].
 	var by_week := {}
 	for s in sessions:
 		var ts := str(s.get("ended_at", s.get("started_at", "")))
@@ -92,6 +93,6 @@ static func weekly_minutes(sessions: Array) -> Array:
 	var weeks := by_week.keys()
 	weeks.sort()
 	var out: Array = []
-	for w in weeks.slice(maxi(0, weeks.size() - 8)):
+	for w in weeks.slice(maxi(0, weeks.size() - max_weeks) if max_weeks > 0 else 0):
 		out.append({"week": w, "minutes": by_week[w]})
 	return out

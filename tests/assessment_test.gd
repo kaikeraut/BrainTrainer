@@ -1,6 +1,6 @@
 extends Node
 ## Phase 3 headless test: ladder and fixed-block assessments, ability index math,
-## skill profile, reassessment status.
+## skill profile, reassessment status, and (13 Dec) the three 1-minute parts.
 ## Run: godot --headless --path . res://tests/assessment_test.tscn
 
 var failures: Array[String] = []
@@ -25,6 +25,7 @@ func _run() -> void:
 	await _test_ladder()
 	await _test_fixed_block()
 	_test_profile()
+	await _test_parts()
 	print("")
 	if failures.is_empty():
 		print("ALL PASSED")
@@ -45,10 +46,12 @@ func _test_math() -> void:
 		{"id": "c", "task_id": "spatial_span", "raw_score": 5.67, "direction": "higher_better", "ts": "2026-12-15 10:00:00"},
 	]
 	var h := AbilityIndex.history(span, rows)
-	check(h.size() == 3 and absf(float(h[2]["mu"]) - 4.5) < 1e-6, "index: baseline mu is mean of first two")
-	check(int(round(float(h[2]["self_index"]))) == 122 and not h[2]["provisional"], "index: worked example gives 122")
+	check(h.size() == 3 and absf(float(h[2]["mu"]) - 4.33) < 1e-6, "index: baseline mu is the first completed series")
+	check(int(round(float(h[2]["self_index"]))) == 125 and not h[2]["provisional"], "index: worked example gives 125")
 	var one := AbilityIndex.history(span, [rows[0]])
-	check(one[0]["provisional"] and absf(float(one[0]["self_index"]) - 100.0) < 1e-6, "index: single assessment is provisional at 100")
+	check(not one[0]["provisional"] and absf(float(one[0]["self_index"]) - 100.0) < 1e-6, "index: a finished baseline alone is 100, not provisional")
+	var part := AbilityIndex.history(span, [{"id": "p", "raw_score": 4.0, "direction": "higher_better", "ts": "2026-12-01 10:00:00", "provisional": true}])
+	check(part[0]["provisional"], "index: a series in progress is provisional")
 	var stroop := Tasks.get_spec("stroop_gonogo")
 	var lrows := [
 		{"id": "d", "task_id": "stroop_gonogo", "raw_score": 600.0, "direction": "lower_better", "ts": "2026-12-01 10:00:00"},
@@ -56,9 +59,9 @@ func _test_math() -> void:
 		{"id": "f", "task_id": "stroop_gonogo", "raw_score": 520.0, "direction": "lower_better", "ts": "2026-12-09 10:00:00"},
 	]
 	var lh := AbilityIndex.history(stroop, lrows)
-	check(absf(float(lh[2]["self_index"]) - 117.5) < 0.01, "index: lower-better direction flips sign (117.5)")
+	check(absf(float(lh[2]["self_index"]) - 120.0) < 0.01, "index: lower-better direction flips sign (120)")
 	var prof := AbilityIndex.skill_profile([span, stroop], rows + lrows)
-	check(prof.has("1.1.4.2") and int(round(float(prof["1.1.4.2"]["index"]))) == 122, "profile: primary skill carries task index")
+	check(prof.has("1.1.4.2") and int(round(float(prof["1.1.4.2"]["index"]))) == 125, "profile: primary skill carries task index")
 	check(prof.has("1.1.1.1") and prof["1.1.1.1"]["tasks"] == ["spatial_span"], "profile: secondary skill listed")
 	check(prof.has("1.5.1.1") and float(prof["1.5.1.1"]["trend_per_week"]) > 0.0, "profile: trend positive for improving stroop")
 	var fb := AbilityIndex.fixed_block_score("ies", [
@@ -86,13 +89,13 @@ func _test_ladder() -> void:
 		runner.feedback_shown.connect(func(_r, _t, kind): if kind != "none": fb["n"] += 1)
 		var s: Dictionary = await runner.run()
 		check(s["mode"] == "assessment" and s.has("raw_score"), "ladder %d: assessment summary carries raw score (%.2f)" % [i + 1, float(s["raw_score"])])
-		check(float(s["raw_score"]) >= 2.0 and float(s["raw_score"]) <= 4.5, "ladder %d: capacity-5 player scores between levels 2 and 4.5" % (i + 1))
+		check(float(s["raw_score"]) >= 2.0 and float(s["raw_score"]) <= 5.5, "ladder %d: capacity-5 player scores between levels 2 and 5.5" % (i + 1))
 		check(fb["n"] == 0, "ladder %d: no per-trial feedback in assessment" % (i + 1))
 		check(s["details"]["highest_passed"] >= 2, "ladder %d: highest passed level >= 2" % (i + 1))
 	var arows := Store.read_all("assessments").filter(func(r): return r["task_id"] == "spatial_span")
-	check(arows.size() == 2 and arows[0]["is_baseline"] and arows[1]["is_baseline"], "ladder: two baseline assessment rows stored")
+	check(arows.size() == 2 and arows[0]["is_baseline"] and not arows[1]["is_baseline"], "ladder: the first row is the baseline, the second a check-up")
 	var ability := Store.read_all("ability")
-	check(ability.size() == 2 and not ability[1]["provisional"] and ability[0]["provisional"], "ladder: ability rows, second no longer provisional")
+	check(ability.size() == 2 and not ability[0]["provisional"] and not ability[1]["provisional"], "ladder: ability rows of finished assessments are final")
 	check(Profile.ability_cache.has("spatial_span") and Profile.assessment_status("spatial_span") == "ok", "ladder: profile cache and status up to date")
 	var trials := Store.read_all("trials").filter(func(r): return r["mode"] == "assessment")
 	var fam := trials.filter(func(r): return r["practice"])
@@ -139,3 +142,85 @@ func _test_profile() -> void:
 	Profile.assessment_meta["spatial_span"]["ts"] = "2026-01-01 00:00:00"
 	check(Profile.assessment_status("spatial_span") == "due", "status: due after 14 days")
 	check(Profile.assessment_status("dual_nback") == "baseline", "status: unassessed task needs baseline")
+
+
+func _run_part(spec: TaskSpec, series: Dictionary, pres: PresentationBase) -> Dictionary:
+	add_child(pres)
+	var runner := TaskRunner.new()
+	runner.spec = spec
+	runner.presentation = pres
+	runner.mode = "assessment"
+	runner.assessment_series = series
+	add_child(runner)
+	var s: Dictionary = await runner.run()
+	pres.queue_free()
+	runner.queue_free()
+	return s
+
+
+func _test_parts() -> void:
+	## 13 Dec: a baseline or check-up is three parts of about a minute. A ladder's
+	## climb carries over between parts; a finished climb ends its part and the
+	## next part climbs again; the score is the mean of the climbs.
+	Store.set_base_dir("user://test_assess_parts_%d" % int(Time.get_unix_time_from_system()))
+	Profile.reset_for_test()
+	var span := Tasks.get_spec("spatial_span")
+	var per_part := TaskRunner.part_trials(span)
+	check(per_part == 8, "parts: a spatial_span part is %d trials, about a minute at 8 s" % per_part)
+	var series := Profile.start_series("spatial_span")
+	check(str(series["kind"]) == "baseline" and Profile.next_auto_part() == "spatial_span", "parts: a new player's first baseline is spatial_span")
+	var counts: Array = []
+	var last := {}
+	for part in Profile.PARTS:
+		var pres := SimPresentation.new()
+		pres.capacity = 99
+		pres.p_hit = 1.0
+		last = await _run_part(span, series, pres)
+		counts.append(int(last["trials"]))
+		if part == 0:
+			check(int(Profile.series("spatial_span").get("parts_done", 0)) == 1 and Store.read_all("assessments").is_empty(), "parts: after part 1 the series is saved and nothing is final")
+			var partial := Profile.assessment_rows_with_partial()
+			check(partial.size() == 1 and partial[0]["provisional"], "parts: part 1 already gives a provisional index")
+			check(Profile.task_state("spatial_span") == "in_progress" and Profile.next_auto_part() == "spatial_span", "parts: the series in progress opens the next session")
+			check(not last.get("series_complete", true) and int(last["series_parts_done"]) == 1, "parts: summary says part 1 of 3")
+	var fam := Store.read_all("trials").filter(func(r): return r["practice"])
+	check(fam.size() == int(span.data["assessment"]["familiarization_trials"]), "parts: familiarization only before part 1 (%d)" % fam.size())
+	check(counts == [per_part, per_part, per_part], "parts: each part ran %d trials (%s)" % [per_part, str(counts)])
+	check(last.get("series_complete", false) and Profile.series("spatial_span").is_empty(), "parts: series complete after part 3")
+	var rows := Store.read_all("assessments")
+	check(rows.size() == 1 and rows[0]["is_baseline"] and int(rows[0]["details"]["parts"]) == 3, "parts: one baseline row from three parts")
+	if rows.size() == 1:
+		var d: Dictionary = rows[0]["details"]
+		check(absf(float(rows[0]["raw_score"]) - 8.0) < 1e-6 and (d["climbs"] as Array).size() == 1 and not d["open_counted"], "parts: the climb ran on across parts to the top; the cut-short third climb is not counted (%.2f)" % float(rows[0]["raw_score"]))
+	check(Profile.assessment_status("spatial_span") == "ok" and not Profile.ability_cache["spatial_span"]["provisional"], "parts: index final after part 3")
+	check(Profile.next_auto_part() == "stroop_gonogo", "parts: the next baseline follows the agreed order")
+
+	# a check-up with a player who always recalls 4 and never 5: every climb ends at
+	# level 3 (span 5) after 6 trials, which ends its part; three climbs, mean 2.0
+	var check_series := Profile.start_series("spatial_span")
+	check(str(check_series["kind"]) == "checkup", "parts: a second series is a check-up")
+	var cc: Array = []
+	for part in Profile.PARTS:
+		var pres := SimPresentation.new()
+		pres.capacity = 4
+		pres.p_hit = 1.0
+		pres.p_miss = 0.0
+		last = await _run_part(span, check_series, pres)
+		cc.append(int(last["trials"]))
+	check(cc == [6, 6, 6], "parts: a finished climb ends its part early (%s trials)" % str(cc))
+	rows = Store.read_all("assessments")
+	check(rows.size() == 2 and not rows[1]["is_baseline"], "parts: the check-up row is not a baseline")
+	if rows.size() == 2:
+		var climbs: Array = rows[1]["details"]["climbs"]
+		check(climbs == [2.0, 2.0, 2.0] and absf(float(rows[1]["raw_score"]) - 2.0) < 1e-6, "parts: three climbs averaged (%s -> %.2f)" % [str(climbs), float(rows[1]["raw_score"])])
+
+	# fixed block: the score pools every part's trials
+	var stroop := Tasks.get_spec("stroop_gonogo")
+	var sseries := Profile.start_series("stroop_gonogo")
+	var n := 0
+	for part in Profile.PARTS:
+		last = await _run_part(stroop, sseries, SimChoicePresentation.new())
+		n += int(last["trials"])
+	check(n == 3 * TaskRunner.part_trials(stroop), "parts: stroop ran 3 x %d trials" % TaskRunner.part_trials(stroop))
+	check(last.has("details") and int(last["details"]["trials"]) == n, "parts: fixed-block score pooled over all three parts")
+	check(float(last.get("raw_score", 0.0)) > 450.0 and float(last.get("raw_score", 0.0)) < 700.0, "parts: pooled ies near 500/0.9 (got %.0f)" % float(last.get("raw_score", 0.0)))

@@ -1,9 +1,15 @@
 extends Node
-## Headless end-to-end flow through the real session scene, in four phases:
-##   A  normal 5-minute session -> summary (plan, rows, achievements, progression)
+## Headless end-to-end flow through the real session scene, in five phases:
+##   A  new player's 5-minute session: baseline part 1 of spatial_span first, "Later",
+##      then training -> summary (plan, rows, achievements, progression)
+##   E  Assessments: parts 2 and 3 back to back ("Next part now") -> baseline final
 ##   B  End session pressed while a trial waits for input -> summary at once, partial results
 ##   C  1-second session -> time runs out, current run finishes, session ends
-##   D  task played 3 times -> one-line reminder with a "Go" button (first plays show "Start")
+##   D  task played 3 times -> one-line reminder with a "Go" button (first plays show "Start");
+##      ending there leaves the new check-up at 0 parts
+##   F  free play from Games (13 Dec): Stroop, "Another round" once, then "Done" -> summary;
+##      XP and difficulty saved, no session count or streak, summary's Done opens Games
+## Assessment parts run 4 trials here (runner.trials_override) to keep the test short.
 ## The driver lives under the root so it survives scene changes; it answers through the
 ## runner's trial_stimulus hook and the presentation's sim_respond.
 ## Run: godot --headless --path . res://tests/session_flow_test.tscn
@@ -31,6 +37,9 @@ class SessionDriver extends Node:
 	var end_pressed_at := 0.0
 	var end_pressed := false
 	var _last_debug_s := -1
+	var before := {}
+	var titles := {}
+	var clock_seen := false
 
 	func check(cond: bool, msg: String) -> void:
 		if not cond:
@@ -42,7 +51,6 @@ class SessionDriver extends Node:
 	func _ready() -> void:
 		Store.set_base_dir("user://test_flow_%d" % int(Time.get_unix_time_from_system()))
 		Profile.reset_for_test()
-		Profile.run_counts = {"spatial_span": 1}   # unlocks dual_nback for variety
 		Profile.save_state()
 		var first := OS.get_environment("MG_FLOW_START")
 		_start(first if first != "" else "A")
@@ -60,12 +68,28 @@ class SessionDriver extends Node:
 		runs_before = Store.read_all("task_runs").size()
 		match p:
 			"A": Profile.pending_session = {"duration_s": 300, "alertness": 3, "mood": 2}
-			"B": Profile.pending_session = {"duration_s": 1200, "alertness": 2, "mood": 2}
+			"E": Profile.pending_session = {"mode": "assessment", "task_id": "spatial_span"}
+			"B":
+				# every baseline done and no series waiting, so B and C are pure training
+				# (A's perfect play reaches Level 3, which opens two more tasks)
+				for spec in Tasks.all():
+					if not Profile.assessment_meta.has(spec.id):
+						Profile.assessment_meta[spec.id] = {"count": 1, "ts": Store.now(), "sessions_count": Profile.sessions_count}
+				Profile.assessment_series = {}
+				Profile.save_state()
+				Profile.pending_session = {"duration_s": 1200, "alertness": 2, "mood": 2}
 			"C": Profile.pending_session = {"duration_s": 1, "alertness": 2, "mood": 2}
 			"D":
 				Profile.run_counts["spatial_span"] = 3
 				Profile.save_state()
 				Profile.pending_session = {"mode": "assessment", "task_id": "spatial_span"}
+			"F":
+				before = {"sessions": Profile.sessions_count, "streak": int(Profile.progression.get("streak_days", 0)),
+					"xp": int(Profile.progression.get("xp", 0)), "runs": Profile.run_count("stroop_gonogo"),
+					"updated": str(Profile.difficulty_state.get("stroop_gonogo", {}).get("updated_at", ""))}
+				titles = {}
+				clock_seen = false
+				Profile.pending_session = {"mode": "free_play", "task_id": "stroop_gonogo"}
 		started_at = Time.get_unix_time_from_system()
 		print("--- phase " + p)
 		get_tree().change_scene_to_file("res://ui/session.tscn")
@@ -73,10 +97,13 @@ class SessionDriver extends Node:
 
 	func _process(_dt: float) -> void:
 		var cs := get_tree().current_scene
-		if cs and (cs.name == "Summary" or cs.name == "ProfileScreen"):
+		if cs and (cs.name == "Summary" or cs.name == "ProfileScreen" or cs.name == "Assessments" or cs.name == "Games"):
 			set_process(false)
 			_phase_done(cs.name)
 			return
+		if phase == "F" and cs and cs.name == "Session":
+			titles[cs.title_label.text] = true
+			clock_seen = clock_seen or cs.time_pill.visible
 		var elapsed := Time.get_unix_time_from_system() - started_at
 		if int(elapsed) % 10 == 0 and int(elapsed) != _last_debug_s and elapsed > 9.0:
 			_last_debug_s = int(elapsed)
@@ -92,6 +119,8 @@ class SessionDriver extends Node:
 			pres = r.presentation
 			tasks_seen[r.spec.id] = true
 			have_expected = false
+			if r.mode == "assessment":
+				r.trials_override = 4
 			r.trial_stimulus.connect(func(_id, _i, stim): pending_expected = stim["expected"]; have_expected = true)
 		if pres == null or not is_instance_valid(pres) or busy:
 			return
@@ -101,7 +130,11 @@ class SessionDriver extends Node:
 		elif pres.overlay and pres.overlay.visible:
 			busy = true
 			overlay_texts.append(pres.overlay_button.text)
-			if phase == "D":
+			if pres.overlay_alt_button.visible and phase == "A":
+				_press(pres.overlay_alt_button)   # "Later" after part 1
+			elif pres.overlay_alt_button.visible and phase == "F" and overlay_texts.count("Another round") >= 2:
+				_press(pres.overlay_alt_button)   # "Done" after the second round
+			elif phase == "D":
 				_end_session()
 			else:
 				_press(pres.overlay_button)
@@ -113,8 +146,13 @@ class SessionDriver extends Node:
 			else:
 				_answer()
 
+	# The helpers below wait before acting. Each one stops if a new phase started in
+	# the meantime: a late End from phase D once ended phase F's session.
 	func _end_session() -> void:
+		var my_phase := phase
 		await get_tree().create_timer(0.2).timeout
+		if phase != my_phase:
+			return
 		var cs := get_tree().current_scene
 		if cs and cs.name == "Session" and not end_pressed:
 			end_pressed = true
@@ -123,14 +161,21 @@ class SessionDriver extends Node:
 		busy = false
 
 	func _press(b: Button) -> void:
+		var my_phase := phase
 		await get_tree().create_timer(0.15).timeout
+		if phase != my_phase:
+			return
 		if is_instance_valid(b) and b.is_visible_in_tree():
 			b.pressed.emit()
 		await get_tree().create_timer(0.15).timeout
-		busy = false
+		if phase == my_phase:
+			busy = false
 
 	func _answer() -> void:
+		var my_phase := phase
 		await get_tree().create_timer(0.3).timeout
+		if phase != my_phase:
+			return
 		var e = pending_expected
 		var items: Array = []
 		if typeof(e) == TYPE_ARRAY:
@@ -144,7 +189,8 @@ class SessionDriver extends Node:
 		if is_instance_valid(pres) and pres.is_accepting():
 			pres.sim_respond(items)
 		await get_tree().create_timer(0.1).timeout
-		busy = false
+		if phase == my_phase:
+			busy = false
 
 	func _phase_done(scene_name: String) -> void:
 		var sessions := Store.read_all("sessions")
@@ -165,10 +211,25 @@ class SessionDriver extends Node:
 					check(int(s["summary"]["trials"]) > 0 and not s["aborted"] and not s["summary"]["time_up"], "flow A: session completed with %d trials" % int(s["summary"]["trials"]))
 					check(float(s["summary"]["accuracy"]) >= 0.9, "flow A: driver accuracy %.2f" % float(s["summary"]["accuracy"]))
 					check(s["summary"].has("new_achievements") and s["summary"]["new_achievements"].has("first_session"), "flow A: first_session achievement awarded")
-					check(new_runs.size() == s["plan"].size(), "flow A: one task_run row per planned slot (%d)" % new_runs.size())
+					check(new_runs.size() == s["plan"].size() + 1, "flow A: one task_run row per planned slot plus the baseline part (%d)" % new_runs.size())
+					check(not new_runs.is_empty() and new_runs[0]["mode"] == "assessment" and new_runs[0]["task_id"] == "spatial_span", "flow A: the session opened with the spatial_span baseline part")
+					var notes: Array = s["summary"].get("assessment_parts", [])
+					check(notes.size() == 1 and int(notes[0]["parts_done"]) == 1 and not notes[0]["complete"], "flow A: summary notes part 1 of 3 done")
+					check(s["plan"].all(func(sl): return ["spatial_span", "stroop_gonogo", "number_sprint"].has(sl["task_id"])), "flow A: level 1 plan uses only the three starting tasks")
+				check(int(Profile.series("spatial_span").get("parts_done", 0)) == 1, "flow A: series saved at part 1 of 3")
+				check(overlay_texts.has("Next part now"), "flow A: part-done page offered Next part now / Later")
 				check(tasks_seen.size() >= 2, "flow A: session used %d different tasks" % tasks_seen.size())
 				check(int(Profile.progression["xp"]) > 0 and int(Profile.progression["streak_days"]) == 1, "flow A: points and streak written to progression only")
 				check(not overlay_texts.is_empty() and overlay_texts[0] == "Start", "flow A: first play shows full instructions with Start (%s)" % str(overlay_texts))
+				if OS.get_environment("MG_FLOW_ONLY") != "": _finish()
+				else: _start("E")
+			"E":
+				check(scene_name == "Assessments", "flow E: assessment session returns to Assessments")
+				check(new_sessions.is_empty() and new_runs.size() == 2, "flow E: parts 2 and 3 ran, no training session row (%d runs)" % new_runs.size())
+				check(overlay_texts.count("Next part now") == 1 and overlay_texts.has("Continue"), "flow E: Next part now after part 2, Continue after part 3 (%s)" % str(overlay_texts))
+				var rows := Store.read_all("assessments").filter(func(r): return r["task_id"] == "spatial_span")
+				check(rows.size() == 1 and rows[0]["is_baseline"] and int(rows[0]["details"]["parts"]) == 3, "flow E: baseline row written after part 3")
+				check(Profile.series("spatial_span").is_empty() and Profile.assessment_status("spatial_span") == "ok", "flow E: series closed, status up to date")
 				if OS.get_environment("MG_FLOW_ONLY") != "": _finish()
 				else: _start("B")
 			"B":
@@ -189,12 +250,42 @@ class SessionDriver extends Node:
 				if OS.get_environment("MG_FLOW_ONLY") != "": _finish()
 				else: _start("D")
 			"D":
-				check(scene_name == "ProfileScreen", "flow D: ended assessment returns to the profile")
+				check(scene_name == "Assessments", "flow D: ended assessment returns to Assessments")
+				check(int(Profile.series("spatial_span").get("parts_done", -1)) == 0, "flow D: an interrupted part leaves the check-up at 0 parts")
 				check(overlay_texts.size() >= 1 and overlay_texts[0] == "Go", "flow D: fourth play shows the reminder with Go (%s)" % str(overlay_texts))
 				check(new_runs.size() == 1 and new_runs[0]["aborted"] and int(new_runs[0]["summary"]["trials"]) == 0, "flow D: End during instructions writes an aborted run with no trials")
+				if OS.get_environment("MG_FLOW_ONLY") != "": _finish()
+				else: _start("F")
+			"F":
+				var tpr := int(Tasks.get_spec("stroop_gonogo").training()["trials_per_round"])
+				check(scene_name == "Summary", "flow F: a replay ends on the summary")
+				check(new_sessions.size() == 1 and new_sessions[0]["kind"] == "free_play" and not new_sessions[0]["aborted"] and not new_sessions[0].has("alertness"), "flow F: one free_play row, no check-in stored")
+				check(new_runs.size() == 1 and new_runs[0]["task_id"] == "stroop_gonogo" and new_runs[0]["slot"] == "free_play" and new_runs[0]["mode"] == "training" and not new_runs[0]["aborted"], "flow F: one training run of the chosen game")
+				check(not new_runs.is_empty() and int(new_runs[0]["summary"]["trials"]) == 2 * tpr, "flow F: Another round once, then Done: two rounds (%d trials)" % (int(new_runs[0]["summary"]["trials"]) if not new_runs.is_empty() else -1))
+				check(overlay_texts.count("Another round") == 2, "flow F: every round ends on Another round / Done (%s)" % str(overlay_texts))
+				check(Profile.sessions_count == int(before["sessions"]) and int(Profile.progression.get("streak_days", 0)) == int(before["streak"]), "flow F: not a session: session count and streak unchanged")
+				check(int(Profile.progression.get("xp", 0)) > int(before["xp"]), "flow F: XP earned (%d -> %d)" % [int(before["xp"]), int(Profile.progression.get("xp", 0))])
+				check(Profile.run_count("stroop_gonogo") == int(before["runs"]) + 1 and str(Profile.difficulty_state.get("stroop_gonogo", {}).get("updated_at", "")) != str(before["updated"]), "flow F: difficulty carried on and saved")
+				check(titles.has("Stroop Go/No-Go · Round 2") and not clock_seen, "flow F: header shows the game and round, no clock (%s)" % str(titles.keys()))
+				check(str(Profile.last_session_summary.get("mode", "")) == "free_play", "flow F: summary marked free play")
+				var done := _find_button(get_tree().current_scene, "Done")
+				if done:
+					done.pressed.emit()
+				await get_tree().create_timer(0.5).timeout
+				var cs2 := get_tree().current_scene
+				check(cs2 != null and cs2.name == "Games", "flow F: the summary's Done goes back to Games")
 				_finish()
 			_:
 				_finish()
+
+	func _find_button(n: Node, text: String) -> Button:
+		if n is Button and (n as Button).text == text:
+			return n
+		for c in n.get_children():
+			var b := _find_button(c, text)
+			if b != null:
+				return b
+		return null
 
 	func _finish() -> void:
 		print("")

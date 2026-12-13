@@ -4,6 +4,12 @@
   "version": 1,
   "name": "Stroop Go/No-Go",
   "description": "A color word appears in a colored ink. The player taps the INK color, ignoring the word. When the word is shown in grey the player must withhold any response.",
+  "instructions": [
+    "Tap the ink colour, not the word.",
+    "If the word is grey, do not tap anything.",
+    "Be quick: each word stays only briefly."
+  ],
+  "reminder": "Tap the ink colour, not the word. Grey means wait.",
   "targets": {
     "primary": [
       "1.5.1",
@@ -135,7 +141,7 @@
       "sound": true,
       "end_of_round_summary": true
     },
-    "confidence_overlay": false
+    "confidence_overlay": true
   },
   "assessment": {
     "type": "fixed_block",
@@ -165,10 +171,16 @@
           "yellow": "YELLOW"
         },
         "option_colors": {
-          "red": "#b03a3a",
-          "green": "#2f8a46",
-          "blue": "#3a5fb0",
-          "yellow": "#a8902a"
+          "red": "red",
+          "green": "green",
+          "blue": "blue",
+          "yellow": "yellow"
+        },
+        "commission_text": "Grey: don't tap",
+        "example": {
+          "text": "BLUE",
+          "color": "grey",
+          "caption": "Grey: don't tap"
         }
       }
     }
@@ -184,9 +196,7 @@
       "v1"
     ],
     "paradigm": "Stroop color-word with embedded go/no-go",
-    "unlock": {
-      "always": true
-    },
+    "unlock": { "level": 1 },
     "changelog": [
       "1: initial"
     ]

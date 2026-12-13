@@ -44,3 +44,15 @@ func open_input(window: Dictionary) -> Dictionary:
 
 func show_completion(_s: Dictionary) -> void:
 	pass
+
+
+func ask_confidence() -> int:
+	return 3
+
+
+func show_part_done(_info: Dictionary) -> bool:
+	return false
+
+
+func show_replay_round(_info: Dictionary) -> bool:
+	return false

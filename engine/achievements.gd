@@ -29,7 +29,7 @@ static func evaluate(profile: Node, tasks: Node) -> Array[String]:
 	for t in profile.difficulty_state:
 		max_reach = maxf(max_reach, float(profile.difficulty_state[t]["reach"]))
 	var specs: Array = tasks.all()
-	var unlocked_n := SessionPlanner.unlocked(specs, profile.run_counts).size()
+	var unlocked_n := SessionPlanner.unlocked(specs, int(profile.progression.get("level", 1))).size()
 	var assessed := 0
 	for s in specs:
 		if profile.assessment_meta.has(s.id):

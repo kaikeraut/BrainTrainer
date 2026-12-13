@@ -10,10 +10,17 @@ config_version=5
 
 [application]
 
-config/name="MemoryGame"
-run/main_scene="res://ui/main.tscn"
+config/name="Avadhan"
+config/description="Avadhan: tune your mind. Short daily brain training, measured against yourself."
+config/version="0.2.0"
+config/quit_on_go_back=false
+run/main_scene="res://ui/launch.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0.054902, 0.0745098, 0.12549, 1)
+boot_splash/image="res://ui/brand/splash_256.png"
+boot_splash/fullsize=false
+boot_splash/use_filter=true
 
 [autoload]
 
@@ -21,6 +28,9 @@ Store="*res://engine/storage.gd"
 Profile="*res://engine/player_profile.gd"
 Tasks="*res://engine/task_library.gd"
 Settings="*res://engine/settings.gd"
+Brand="*res://ui/kit/brand.gd"
+BackNav="*res://ui/kit/back_nav.gd"
+TouchScroll="*res://ui/kit/touch_scroll.gd"
 
 [display]
 
@@ -41,3 +51,4 @@ pointing/emulate_touch_from_mouse=true
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.054902, 0.0745098, 0.12549, 1)

@@ -1,94 +1,120 @@
 extends Control
-## Session summary (F4.7, F8.5): per-run results, points, unlocks and achievements.
-## Wording stays motivation-safe (F8.9): no negative judgements.
+## Session summary (frame 08; F4.7, F8.5): what was measured first (trials,
+## accuracy), then the game layer (points, level, XP), the runs with their reach,
+## and anything unlocked. Wording stays motivation-safe (F8.9).
+## A replay from Games (13 Dec, mode "free_play") ends here too; Done goes back to Games.
+
+var done_target := "res://ui/main.tscn"
 
 
 func _ready() -> void:
 	var s: Dictionary = Profile.last_session_summary
-	var scroll := ScrollContainer.new()
-	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(scroll)
-	var box := VBoxContainer.new()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_constant_override("separation", 14)
-	var margin := MarginContainer.new()
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for side in ["margin_left", "margin_right"]:
-		margin.add_theme_constant_override(side, 28)
-	scroll.add_child(margin)
-	margin.add_child(box)
-	box.add_child(_pad())
-	var title := Label.new()
-	title.text = "Session complete" if not s.get("stopped_early", false) else "Session ended early"
-	if s.get("time_up", false) and int(s.get("runs", 0)) < int(s.get("runs_planned", 0)):
-		title.text = "Time is up"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 34)
-	box.add_child(title)
+	var free := str(s.get("mode", "")) == "free_play"
+	var col := UI.screen(self, "", 36)
+	var eyebrow := "Session complete"
+	if free:
+		eyebrow = "Free play ended early" if s.get("stopped_early", false) else "Free play"
+	elif s.get("time_up", false) and int(s.get("runs", 0)) < int(s.get("runs_planned", 0)):
+		eyebrow = "Time is up"
+	elif s.get("stopped_early", false):
+		eyebrow = "Session ended early"
+	col.add_child(UI.label(eyebrow, "Eyebrow"))
+	var mins := _minutes(s)
+	col.add_child(UI.label("%d minute%s well spent" % [mins, "s" if mins != 1 else ""], "Title", true))
+	if s.get("stopped_early", false):
+		col.add_child(UI.label("Every finished trial is saved.", "Muted", true))
 
-	var head := Label.new()
-	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	head.add_theme_font_size_override("font_size", 20)
-	head.text = "Trials %d   Accuracy %d%%   Points +%d\nXP %d   Level %d   Streak %d day%s" % [
-		int(s.get("trials", 0)), int(round(float(s.get("accuracy", 0.0)) * 100)), int(s.get("points", 0)),
-		int(Profile.progression.get("xp", 0)), int(Profile.progression.get("level", 1)),
-		int(Profile.progression.get("streak_days", 0)), "s" if int(Profile.progression.get("streak_days", 0)) != 1 else ""]
-	box.add_child(head)
+	var tiles := UI.hbox(10)
+	tiles.add_child(UI.stat_tile(str(int(s.get("trials", 0))), "trials"))
+	tiles.add_child(UI.stat_tile("%d%%" % int(round(float(s.get("accuracy", 0.0)) * 100.0)), "accuracy"))
+	tiles.add_child(UI.stat_tile("+%d" % int(s.get("points", 0)), "points", UIStyle.PROGRESS))
+	col.add_child(tiles)
 
-	box.add_child(_header("Runs"))
-	for r in s.get("run_summaries", []):
-		var spec := Tasks.get_spec(str(r["task_id"]))
-		var l := Label.new()
-		l.add_theme_font_size_override("font_size", 18)
-		l.text = "%s  (%s)\n    accuracy %d%%   reach %d%%" % [spec.display_name if spec else r["task_id"], str(r["slot"]).capitalize(),
-			int(round(float(r["accuracy"]) * 100)), int(round(float(r["reach"]) * 100))]
-		box.add_child(l)
+	var xp := int(Profile.progression.get("xp", 0))
+	var level := int(Profile.progression.get("level", 1))
+	var lc := UI.card(col, "Card", 10)
+	var lr := UI.hbox(10)
+	lr.add_child(UI.icon("star", UIStyle.PROGRESS, 20))
+	var ll := UI.label("Level %d" % level, "Subheading")
+	ll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lr.add_child(ll)
+	lr.add_child(UI.label("%s / %s XP" % [_n(xp), _n(level * 500)], "Small"))
+	lc.add_child(lr)
+	lc.add_child(UI.bar(float(xp - (level - 1) * 500) / 500.0, UIStyle.PROGRESS, 8))
 
-	if not s.get("new_unlocks", []).is_empty():
-		box.add_child(_header("Unlocked"))
-		for id in s["new_unlocks"]:
-			var spec := Tasks.get_spec(str(id))
-			box.add_child(_line("New task: %s" % (spec.display_name if spec else id)))
-	if not s.get("new_achievements", []).is_empty():
-		box.add_child(_header("Achievements"))
-		for id in s["new_achievements"]:
-			box.add_child(_line(str(Achievements.RULES.get(id, id))))
+	var runs: Array = s.get("run_summaries", [])
+	if not runs.is_empty():
+		var rc := UI.card(col, "Card", 14)
+		rc.add_child(UI.label("Runs", "Subheading"))
+		for r in runs:
+			var spec := Tasks.get_spec(str(r["task_id"]))
+			var row := UI.vbox(6)
+			var top := UI.hbox(8)
+			var nm := UI.label(spec.display_name if spec else str(r["task_id"]), "Body", true)
+			top.add_child(nm)
+			top.add_child(_slot_chip(str(r.get("slot", ""))))
+			top.add_child(UI.label("%d%%" % int(round(float(r.get("accuracy", 0.0)) * 100.0)), "Subheading"))
+			row.add_child(top)
+			var br := UI.hbox(10)
+			var b := UI.bar(float(r.get("reach", 0.0)), UIStyle.ACCENT, 6)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			br.add_child(b)
+			br.add_child(UI.label("reach %d%%" % int(round(float(r.get("reach", 0.0)) * 100.0)), "Small"))
+			row.add_child(br)
+			rc.add_child(row)
 
-	var hint := Label.new()
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", 16)
-	hint.text = "Points and levels are game progress. Your cognitive profile only changes through assessments."
-	box.add_child(hint)
+	for id in s.get("new_unlocks", []):
+		var spec := Tasks.get_spec(str(id))
+		if spec == null:
+			continue
+		var prim: Array = spec.data.get("targets", {}).get("primary", [])
+		var skill := Tasks.skill_name(str(prim[0])) if not prim.is_empty() else ""
+		UI.banner(col, "sparkle", "Unlocked: %s\n%s. It joins your next session." % [spec.display_name, skill], "", Callable(), false)
+	for n in s.get("assessment_parts", []):
+		var pspec := Tasks.get_spec(str(n.get("task_id", "")))
+		if pspec == null:
+			continue
+		var kind := "check-up" if str(n.get("kind", "baseline")) == "checkup" else "baseline"
+		var line := "%s %s complete. Your index is on your profile." % [pspec.display_name, kind]
+		if not n.get("complete", false):
+			line = "%s %s: part %d of %d done. The next part starts your next session." % [pspec.display_name, kind, int(n.get("parts_done", 1)), Profile.PARTS]
+		UI.banner(col, "target", line, "", Callable(), false)
+	for id in s.get("new_achievements", []):
+		UI.banner(col, "star", str(Achievements.RULES.get(id, id)), "", Callable(), true)
 
-	var again := Button.new()
-	again.text = "Another session"
-	again.custom_minimum_size = Vector2(0, 56)
-	again.pressed.connect(func(): get_tree().change_scene_to_file("res://ui/main.tscn"))
-	box.add_child(again)
-	var prof := Button.new()
-	prof.text = "Profile"
-	prof.custom_minimum_size = Vector2(0, 48)
-	prof.pressed.connect(func(): get_tree().change_scene_to_file("res://ui/profile.tscn"))
-	box.add_child(prof)
-	box.add_child(_pad())
-
-
-func _header(t: String) -> Label:
-	var l := Label.new()
-	l.text = t
-	l.add_theme_font_size_override("font_size", 24)
-	return l
-
-
-func _line(t: String) -> Label:
-	var l := Label.new()
-	l.text = t
-	l.add_theme_font_size_override("font_size", 18)
-	return l
+	col.add_child(UI.label("Points and levels are game progress. Your skill profile only changes through assessments.", "Small", true, HORIZONTAL_ALIGNMENT_CENTER))
+	done_target = "res://ui/games.tscn" if free else "res://ui/main.tscn"
+	col.add_child(UI.primary("Done", go_back))
+	var see := UI.button("See profile", "GhostButton", 52, func(): UI.go_to("res://ui/profile.tscn"))
+	see.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(see)
 
 
-func _pad() -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(0, 24)
-	return c
+static func _minutes(s: Dictionary) -> int:
+	var a := Time.get_unix_time_from_datetime_string(str(s.get("started_at", "")))
+	var b := Time.get_unix_time_from_datetime_string(str(s.get("ended_at", "")))
+	var secs: float = float(b - a) if a > 0 and b >= a else float(s.get("duration_planned_s", 60))
+	return maxi(1, int(round(secs / 60.0)))
+
+
+static func _slot_chip(slot: String) -> Control:
+	var p := PanelContainer.new()
+	p.theme_type_variation = "ChipPanel"
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.add_child(UI.label(PresentationBase.SLOT_NAMES.get(slot, slot.capitalize()), "Tiny"))
+	return p
+
+
+static func _n(v: int) -> String:
+	var s := str(v)
+	var out := ""
+	while s.length() > 3:
+		out = "," + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return s + out
+
+
+func go_back() -> void:
+	## Same as Done: Home, or Games after a replay (13 Dec).
+	UI.go_to(done_target)

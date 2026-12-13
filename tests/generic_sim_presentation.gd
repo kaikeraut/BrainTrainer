@@ -73,3 +73,11 @@ func open_input(window: Dictionary) -> Dictionary:
 			items = [expected] if ok else [float(expected) + 1.0]
 	var first := _onset + rt_us if not items.is_empty() else 0
 	return {"items": items, "timed_out": items.is_empty(), "first_input_us": first, "opened_us": _onset, "complete_us": _onset + rt_us}
+
+
+func show_part_done(_info: Dictionary) -> bool:
+	return false
+
+
+func show_replay_round(_info: Dictionary) -> bool:
+	return false

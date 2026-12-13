@@ -4,6 +4,12 @@
   "version": 1,
   "name": "Pair Association",
   "description": "Study a short list of symbol-word pairs. Then each symbol comes back on its own: pick the word that went with it from four choices. A new list is studied once every pair has been probed.",
+  "instructions": [
+    "Study a short list of symbol and word pairs.",
+    "Then each symbol comes back alone: pick the word that went with it.",
+    "A new list starts once every pair has been asked."
+  ],
+  "reminder": "Pick the word that went with the symbol.",
   "targets": { "primary": ["1.1.3.1"], "secondary": ["1.1.3.2"] },
   "pattern": "5.2",
   "generator": {
@@ -45,7 +51,7 @@
     "practice_trials": 2,
     "adaptation": { "scope": "trial", "harder_after": 2, "easier_after": 1, "min_trials_before_change": 2 },
     "feedback": { "immediate": true, "show_correct_answer": true, "sound": true, "end_of_round_summary": true },
-    "confidence_overlay": false
+    "confidence_overlay": true
   },
   "assessment": {
     "type": "ladder",
@@ -74,7 +80,7 @@
     "min_run_s": 120,
     "tags": ["memory", "associative", "verbal", "v1"],
     "paradigm": "Paired-associate learning (symbol-word, cued recognition)",
-    "unlock": { "always": true },
+    "unlock": { "level": 3 },
     "changelog": ["1: initial"]
   }
 }

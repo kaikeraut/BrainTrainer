@@ -82,7 +82,9 @@ Raw score:
 
     s = index of highest passed level + (successes at the first failed level / trials_per_level)
 
-Index starts at 0 for "no level passed". Higher is better. A player who passes all levels scores m.
+Index starts at 0 for "no level passed". Higher is better. A player who passes all levels scores m. One run up the ladder is a **climb**.
+
+Since 13 Dec the span, recall and matrix ladders use 2 trials per level (Spatial Span and Grid Recall pass at 1 of 2, the usual rule for span tests; Matrix Completion passes at 2 of 2) and Dual N-Back uses 14 trials per level, so a full climb fits in three parts (4.3).
 
 ### 4.2 Fixed block
 
@@ -97,11 +99,20 @@ For speed and detection tasks. One fixed difficulty vector, `trials` trials. Raw
 
 Trials flagged `anticipation` are excluded from RT statistics and counted as errors.
 
-### 4.3 Cadence
+### 4.3 Parts (decided 13 Dec)
 
-- Baseline: the player's first assessment of a task, prompted during onboarding for the first three tasks and on first unlock for the others.
-- Reassessment: after every 10 training sessions or 14 days, whichever comes first, and on demand from the profile screen. At most one assessment per task per day is counted.
-- Familiarization: a player who has never run a task gets 2 unscored trials before the assessment starts.
+Every baseline and every check-up is a **series of three parts of about one minute**. A part runs `max(4, round(60 / metadata.typical_trial_s))` scored trials. After each part the player picks "Next part now" or "Later". A part left for later opens the player's next training session, before the warm-up and outside the session clock.
+
+- **Ladder.** The climb carries over from one part to the next. A climb that ends (a failed level, or the top level passed) also ends its part, and the next part starts a fresh climb from level 1. The series score is the mean of the finished climbs. A climb still open after part 3 was cut short, so its score is only a floor: it counts when it already reaches the mean of the finished climbs (it could only rise), or when no climb has finished.
+- **Fixed block.** The score is computed over the trials of all three parts pooled. The spec's `trials` is the length of a single-sitting block and is used only by test tools.
+- **Interrupted part.** It changes nothing: the series stays where it was.
+- **Provisional.** After parts 1 and 2 the profile shows an index from the parts so far, marked provisional. The index is final after part 3.
+
+### 4.4 Cadence
+
+- Baseline: the first series of a task. Part 1 opens the next training session on its own for the three starting tasks (in manifest order: Spatial Span, Stroop Go/No-Go, Number Sprint) and for each task when it unlocks. One part per session, oldest series first.
+- Check-up: after every 10 training sessions or 14 days, whichever comes first, offered on Home and the Assessments screen; it is started there, and its later parts open the next sessions. It can also be redone on demand.
+- Familiarization: a player who has never run a task gets 2 unscored trials before part 1.
 
 ## 5. Ability index (self-referenced)
 
@@ -116,9 +127,9 @@ Let s_t be the raw score of assessment t of a task, with sign flipped where dire
 
 Baseline mean:
 
-    mu = mean(s'_1, s'_2)   once two assessments exist; mu = s'_1 before that, flagged provisional
+    mu = s'_1   the score of the first finished series
 
-Two assessments are averaged because the first exposure carries a novelty penalty.
+Until 13 Dec the baseline was the mean of the first two assessments, because the first exposure carries a novelty penalty. A series now spreads that penalty over three short parts, usually in different sessions, so its score is the baseline.
 
 Reference spread sigma_ref is a per-task constant from the spec (`assessment.sigma_ref`), expressed in raw-score units. It is a design estimate of the typical within-person session-to-session spread and is revisited in v2 once data exists.
 
@@ -164,4 +175,4 @@ Dimensions: span (2 to 12, start 3, step +1), isi_ms (1000 to 400, start 800, st
 Training, first run: d = (3, 800, 3), D = (0.1 + 0.33 + 0) / 3 = 0.14.
 Trials 1 and 2 succeed: span -> 4, S = [span]. Trials 3 and 4 succeed: span -> 5, S = [span, span]. Trial 5 fails: pop span -> 4. Trials 6 and 7 succeed: pointer is at isi_ms -> 700, S = [span, isi_ms]. The run ends at (4, 700, 3); stored. Next run starts at (3, 700, 3).
 
-Assessment ladder: levels span 3, 4, 5, 6, 7, 8, 9, 10 at isi 800 and grid 3 (grid 4 from span 7). Three trials per level, pass at 2. The player passes levels 1 to 4 (span 6), gets 1 of 3 at span 7, so s = 4 + 1/3 = 4.33. sigma_ref = 0.8 levels. Second assessment s = 4.67, so mu = 4.5. Third assessment two weeks later s = 5.67: z = (5.67 - 4.5) / 0.8 = 1.46, I = 122.
+Assessment ladder: levels span 3, 4, 5, 6, 7, 8, 9, 10 at isi 800 and grid 3 (grid 4 from span 7). Two trials per level, pass at 1. A part is round(60 / 8) = 8 trials. Baseline series: climb 1 passes levels 1 to 4 (span 6) and fails both trials at span 7, so it scores 4 and ends in part 2; climb 2 also scores 4; climb 3 in part 3 passes span 7 and fails span 8, scoring 5. s = (4 + 4 + 5) / 3 = 4.33 = mu. sigma_ref = 0.8 levels. A check-up two weeks later scores 5.67: z = (5.67 - 4.33) / 0.8 = 1.68, I = 125.

@@ -4,6 +4,12 @@
   "version": 1,
   "name": "Rule Switch",
   "description": "A coloured shape appears under a cue: SHAPE? means tap its shape, COLOUR? means tap its colour. The cue changes without warning, so follow the question, not your habit.",
+  "instructions": [
+    "A coloured shape appears under a question.",
+    "SHAPE? means tap its shape. COLOUR? means tap its colour.",
+    "The question changes without warning, so read it every time."
+  ],
+  "reminder": "Follow the question: SHAPE? or COLOUR?",
   "targets": {
     "primary": ["1.5.4", "1.5.2"],
     "secondary": ["1.2.4"]
@@ -52,7 +58,7 @@
     "practice_trials": 8,
     "adaptation": { "scope": "trial", "harder_after": 3, "easier_after": 1, "min_trials_before_change": 2 },
     "feedback": { "immediate": true, "show_correct_answer": false, "sound": true, "end_of_round_summary": true },
-    "confidence_overlay": false
+    "confidence_overlay": true
   },
   "assessment": {
     "type": "fixed_block",
@@ -72,7 +78,7 @@
       "params": {
         "columns": 2,
         "option_labels": { "circle": "Circle", "square": "Square", "red": "Red", "blue": "Blue" },
-        "option_colors": { "red": "#b03a3a", "blue": "#3a5fb0" }
+        "option_colors": { "red": "red", "blue": "blue" }
       }
     }
   ],
@@ -81,7 +87,7 @@
     "min_run_s": 120,
     "tags": ["executive", "switching", "flexibility", "attention", "speed", "v1"],
     "paradigm": "Cued task switching (shape / colour classification)",
-    "unlock": { "after_task": "stroop_gonogo", "min_runs": 2 },
+    "unlock": { "level": 10 },
     "changelog": ["1: initial"]
   }
 }

@@ -1,9 +1,15 @@
 {
   "schema_version": 1,
   "id": "grid_recall",
-  "version": 1,
+  "version": 2,
   "name": "Grid Recall",
   "description": "Several cells light up at the same time. Memorise the pattern, then tap every cell that was lit. Order does not matter.",
+  "instructions": [
+    "Several cells light up at the same time.",
+    "Memorise the pattern, then tap every cell that was lit.",
+    "Order does not matter."
+  ],
+  "reminder": "Tap every cell that was lit, in any order.",
   "targets": { "primary": ["1.1.4.1"], "secondary": ["1.1.1.1"] },
   "pattern": "5.1",
   "generator": { "type": "grid_pattern", "params": {} },
@@ -58,8 +64,8 @@
       { "cells": 11, "exposure_ms": 1500, "grid": 6 },
       { "cells": 12, "exposure_ms": 1500, "grid": 6 }
     ],
-    "trials_per_level": 3,
-    "pass_count": 2,
+    "trials_per_level": 2,
+    "pass_count": 1,
     "stop_after_failed_levels": 1,
     "score": "ladder_level",
     "sigma_ref": 0.9,
@@ -74,7 +80,7 @@
     "min_run_s": 120,
     "tags": ["memory", "visual", "pattern", "v1"],
     "paradigm": "Visual pattern span",
-    "unlock": { "always": true },
+    "unlock": { "level": 6 },
     "changelog": ["1: initial"]
   }
 }

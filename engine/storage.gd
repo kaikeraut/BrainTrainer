@@ -54,6 +54,16 @@ func read_all(table: String) -> Array:
 	return out
 
 
+func erase_all() -> void:
+	## Settings > Erase all data: deletes every table and state file in base_dir.
+	var d := DirAccess.open(base_dir)
+	if d == null:
+		return
+	for f in d.get_files():
+		if f.ends_with(".jsonl") or f.ends_with(".json"):
+			d.remove(f)
+
+
 func save_json(name: String, value: Dictionary) -> void:
 	var f := FileAccess.open("%s/%s.json" % [base_dir, name], FileAccess.WRITE)
 	if f:

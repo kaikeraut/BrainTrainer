@@ -4,6 +4,12 @@
   "version": 1,
   "name": "Symbol Coding",
   "description": "A key at the top pairs each symbol with a digit. A large symbol appears in the middle: tap its digit as quickly as you can. The key stays the same for the whole run, so you can learn it.",
+  "instructions": [
+    "A key at the top pairs each symbol with a digit.",
+    "A large symbol appears in the middle: tap its digit.",
+    "The key stays the same for the whole run, so you can learn it."
+  ],
+  "reminder": "Tap the digit for the symbol.",
   "targets": {
     "primary": ["1.3.1.1"],
     "secondary": ["1.1.3.1"]
@@ -51,7 +57,7 @@
     "practice_trials": 6,
     "adaptation": { "scope": "trial", "harder_after": 3, "easier_after": 1, "min_trials_before_change": 2 },
     "feedback": { "immediate": true, "show_correct_answer": true, "sound": true, "end_of_round_summary": true },
-    "confidence_overlay": false
+    "confidence_overlay": true
   },
   "assessment": {
     "type": "fixed_block",
@@ -78,7 +84,7 @@
     "min_run_s": 120,
     "tags": ["speed", "perceptual_speed", "associative", "coding", "v1"],
     "paradigm": "Symbol-digit coding (digit symbol substitution / SDMT style)",
-    "unlock": { "after_task": "flanker_search", "min_runs": 1 },
+    "unlock": { "level": 7 },
     "changelog": ["1: initial"]
   }
 }

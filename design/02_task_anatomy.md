@@ -47,9 +47,9 @@ Trial:     STIMULUS -> INTERACTION -> RESPONSE -> MEASUREMENT -> FEEDBACK -> [AD
 | Difficulty | Adaptive per trial or per round | Fixed ladder or fixed block, never adapts |
 | Feedback per trial | Per spec, usually immediate | None. Summary only at completion |
 | Practice trials | First run or on request | Never, except a 2-trial familiarization if the player has never run the task |
-| Confidence overlay | Per spec flag | Per spec flag; default on, to keep calibration data comparable |
+| Confidence overlay | One random trial per round, every task (13 Dec) | Never (13 Dec) |
 | Game score and XP | Earned | Never earned. Assessment is not a game |
-| Trial budget | `training.rounds * training.trials_per_round` | Defined by the ladder or fixed block |
+| Trial budget | `training.rounds * training.trials_per_round` | Three parts of about a minute each (design/04 section 4.3) |
 | Abort | Allowed, run marked aborted, difficulty state kept | Allowed, run marked aborted, no score written |
 
 ## 4. Engine components
@@ -74,6 +74,7 @@ Trial:     STIMULUS -> INTERACTION -> RESPONSE -> MEASUREMENT -> FEEDBACK -> [AD
 - Later training runs: the stored difficulty state for that task, with the lead dimension eased by one step so the run begins slightly below the last level reached.
 - Assessment: the ladder's first level, or the fixed block's difficulty, always.
 - Warm-up slot in a session: two steps below stored state on the lead dimension; cool-down slot: stored state minus one step with feedback on.
+- Replay from the Games list (13 Dec, session mode `free_play`): stored state minus one step, like a core slot. Rounds continue one at a time until the player picks Done; each finished round stores its difficulty.
 
 ## 6. Presentation contract
 
@@ -87,6 +88,10 @@ show_feedback(result: Dictionary, mode: String)           # FEEDBACK
 show_completion(summary: Dictionary)                      # COMPLETION
 teardown()
 ```
+
+Shared pages come from `PresentationBase`: instructions (with an optional `instruction_extra()` example under the rules; Stroop shows a grey sample word, 13 Dec), between rounds, task complete, `show_part_done(info) -> bool` (Next part now or Later) and `show_replay_round(info) -> bool` (13 Dec: after each round of a replay, Another round or Done).
+
+Back during play (13 Dec): the session calls `TaskRunner.hold()` while its "End session?" sheet is open and `release()` on Keep playing (End session aborts, as X does). `hold()` calls the presentation's `cancel_trial()`, which ends a pending answer or confidence question at once and clears the stimulus; steps of the dropped trial stop at their next pause. A trial dropped before its answer is stored leaves no row, and after Keep playing a new item (new seed) takes the same trial index. A trial already stored when back came still counts. A page between trials (instructions, round page) just waits under the sheet. Leaving the app during a game (Home, app switch, screen off, a call, the notification shade) holds the runner the same way: the session opens the sheet just after Android's pause or focus-loss notification (Godot cannot add the sheet while a notification goes through the tree), and coming back finds it open.
 
 Rules: a presentation receives the stimulus but never the expected answer until `show_feedback`. A task with two presentations must produce identical `trial` rows for identical seeds and inputs; this is the test that proves the task-versus-mechanic split.
 

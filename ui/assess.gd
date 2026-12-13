@@ -1,0 +1,90 @@
+extends Control
+## Assessments (frame 10). Since 13 Dec a baseline or a check-up is three parts of
+## about a minute, done now or one per session; tasks open by player level and
+## locked ones say when. Not a game: no adaptation, no points.
+
+const DUE_BLUE := Color("#8AB4F8")
+const RANK := {"in_progress": 0, "baseline": 1, "due": 2, "ok": 3, "locked": 4}
+
+
+func _ready() -> void:
+	var col := UI.screen(self, "", 30)
+	col.add_child(UI.header_row("Assessments", null, go_back))
+	col.add_child(UI.label("A baseline is %d parts of about a minute each. A check-up repeats it every %d sessions or %d days. It is not a game: difficulty does not adapt and there are no points." % [Profile.PARTS, Profile.REASSESS_SESSIONS, Profile.REASSESS_DAYS], "Muted", true))
+	var items: Array = []
+	var missing := 0
+	for spec in Tasks.all():
+		var st := Profile.task_state(spec.id)
+		if st == "baseline" or (st == "in_progress" and str(Profile.series(spec.id).get("kind", "")) == "baseline"):
+			missing += 1
+		items.append({"spec": spec, "state": st})
+	items.sort_custom(func(a, b):
+		var ra: int = RANK[a["state"]]
+		var rb: int = RANK[b["state"]]
+		if ra != rb:
+			return ra < rb
+		if a["state"] == "locked":
+			return SessionPlanner.unlock_level(a["spec"]) < SessionPlanner.unlock_level(b["spec"])
+		return a["spec"].display_name < b["spec"].display_name)
+	if missing > 0:
+		UI.banner(col, "target", "%d baseline%s to do. Each session starts with the next part until they are done." % [missing, "s" if missing != 1 else ""])
+	var card := UI.card(col, "Card", 14)
+	var first := true
+	for it in items:
+		if not first:
+			card.add_child(UI.divider())
+		first = false
+		card.add_child(_row(it["spec"], it["state"]))
+
+
+func _row(spec: TaskSpec, st: String) -> Control:
+	var text := ""
+	var c := UIStyle.MUTED
+	var btn := "Redo"
+	var variation := "PrimaryButton"
+	match st:
+		"in_progress":
+			var s := Profile.series(spec.id)
+			var kind := "Check-up" if str(s.get("kind", "")) == "checkup" else "Baseline"
+			text = "%s · part %d of %d next" % [kind, int(s.get("parts_done", 0)) + 1, Profile.PARTS]
+			c = UIStyle.ACCENT
+			btn = "Continue"
+		"baseline":
+			text = "Baseline needed · %d parts of about 1 min" % Profile.PARTS
+			c = UIStyle.PROGRESS
+			btn = "Start"
+		"due":
+			text = "Check-up due"
+			if Profile.ability_cache.has(spec.id):
+				text += " · last index %d" % int(round(float(Profile.ability_cache[spec.id].get("self_index", 100.0))))
+			c = DUE_BLUE
+			btn = "Check-up"
+		"locked":
+			text = "Unlocks at Level %d" % SessionPlanner.unlock_level(spec)
+			c = UIStyle.FAINT
+		_:
+			var meta: Dictionary = Profile.assessment_meta.get(spec.id, {})
+			var left := Profile.REASSESS_SESSIONS - (Profile.sessions_count - int(meta.get("sessions_count", 0)))
+			text = "Up to date · next in %d session%s" % [left, "s" if left != 1 else ""]
+			variation = "GhostButton"
+	var trailing: Control
+	if st == "locked":
+		trailing = UI.icon("lock", UIStyle.FAINT, 20)
+	else:
+		var b := UI.button(btn, variation, 44, func():
+			Profile.pending_session = {"mode": "assessment", "task_id": spec.id}
+			UI.go_to("res://ui/session.tscn"))
+		b.custom_minimum_size.x = UIStyle.px(104)
+		trailing = b
+	var row := UI.list_row(spec.display_name, "", trailing)
+	var sub := UI.label(text, "Small", true)
+	sub.add_theme_color_override("font_color", c)
+	(row.get_child(0) as VBoxContainer).add_child(sub)
+	if st == "locked":
+		row.modulate = Color(1, 1, 1, 0.55)
+	return row
+
+
+func go_back() -> void:
+	## Back and the arrow return to where Assessments was opened from (13 Dec).
+	UI.go_to(BackNav.assess_from)

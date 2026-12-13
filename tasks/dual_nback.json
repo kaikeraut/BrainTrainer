@@ -1,9 +1,15 @@
 {
   "schema_version": 1,
   "id": "dual_nback",
-  "version": 1,
+  "version": 2,
   "name": "Dual N-Back",
   "description": "A square appears at one of nine positions in one of several colors. The player presses Position when the position matches the one N steps back, and Color when the color matches. Both modalities are visual in v1; the audio layer arrives in v2.",
+  "instructions": [
+    "A square appears in one of nine places, in one of several colours.",
+    "Tap Position when its place matches the square N steps back, and Colour when its colour does.",
+    "A turn can match on place, colour, both or neither."
+  ],
+  "reminder": "Tap Position or Colour when it matches N steps back.",
   "targets": {
     "primary": [
       "1.1.1.2"
@@ -125,7 +131,7 @@
       "sound": true,
       "end_of_round_summary": true
     },
-    "confidence_overlay": false
+    "confidence_overlay": true
   },
   "assessment": {
     "type": "ladder",
@@ -156,7 +162,7 @@
         "modalities_count": 2
       }
     ],
-    "trials_per_level": 20,
+    "trials_per_level": 14,
     "pass_accuracy": 0.75,
     "stop_after_failed_levels": 1,
     "score": "ladder_level",
@@ -187,10 +193,7 @@
       "v1"
     ],
     "paradigm": "Dual n-back (Jaeggi style, visual-visual variant)",
-    "unlock": {
-      "after_task": "spatial_span",
-      "min_runs": 1
-    },
+    "unlock": { "level": 11 },
     "changelog": [
       "1: initial"
     ]

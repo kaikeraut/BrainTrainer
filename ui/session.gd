@@ -1,44 +1,131 @@
 extends Control
-## Hosts one session: plans slots, runs each TaskRun with its presentation,
-## keeps the HUD and the game-layer points (kept apart from ability data).
+## Hosts one session (frames 04 to 07): plans slots and runs each TaskRun with its
+## presentation under the HUD (exit, task and round, time left, task strip, trial
+## dots). Rounds wait for a tap between them (decided 12 Dec). Points are the game
+## layer and are kept apart from ability data.
+## Modes (Profile.pending_session.mode): "training" (default, planned and timed),
+## "assessment" (parts of one task's series) and "free_play" (13 Dec: one game from
+## the Games list, a round at a time until Done; XP and difficulty count as in
+## training, but no check-in, clock, assessment part, session count or streak).
 
-var hud: Label
+const FREE_PLAY_EASE := 1   # a replay re-enters one step easier, like a core slot
+
 var end_button: Button
 var host: Control
+var title_label: Label
+var time_label: Label
+var time_icon: UIIcon
+var time_pill: PanelContainer
+var task_strip: HBoxContainer
+var dots: UIDots
+var progress: UIBar
 var session_id := ""
 var started_at := ""
 var points := 0
+var points_run := 0
+var points_round := 0
 var streak := 0
 var trials_total := 0
 var correct_total := 0
 var run_summaries: Array = []
 var current: TaskRunner
+var current_pres: Node
 var stop_requested := false
 var time_left_s := 0.0
 var time_up := false
+var clock_started := false   # starts at the first training trial (13 Dec decision)
 var timed := false
 var slot_index := 0
 var slot_count := 0
-var status_line := ""
+var round_index := -1
+var round_count := 0
+var round_trials := 0
+var round_outcomes: Array = []
+var assess_done := 0
+var assess_total := 0
+var session_mode := "training"
+var current_mode := "training"
+var part_title := "Assessment"   # "Baseline · Part 1 of 3", set before the part starts
+var part_summaries: Array = []
+var part_notes: Array = []
+var free_name := ""   # free play: the game's name for the HUD title
+var back_sheet: Control   # "End session?" (13 Dec: back during a game asks first)
+var sheet_text: Label
+var sheet_open := false
 
 
 func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	var bg := PanelContainer.new()
+	bg.theme_type_variation = "Screen"
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var col := UI.vbox(0)
+	bg.add_child(col)
+	col.add_child(_build_hud())
 	host = Control.new()
-	host.set_anchors_preset(Control.PRESET_FULL_RECT)
-	host.offset_top = 52   # keep presentations clear of the HUD line
-	add_child(host)
-	hud = Label.new()
-	hud.position = Vector2(16, 8)
-	hud.add_theme_font_size_override("font_size", 16)
-	add_child(hud)
-	end_button = Button.new()
-	end_button.text = "End session"
-	end_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	end_button.position = Vector2(-150, 12)
-	end_button.custom_minimum_size = Vector2(134, 36)
-	end_button.pressed.connect(_on_end)
-	add_child(end_button)
+	host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(host)
 	_run_session.call_deferred()
+
+
+func _build_hud() -> Control:
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", UIStyle.px(16))
+	m.add_theme_constant_override("margin_right", UIStyle.px(16))
+	m.add_theme_constant_override("margin_top", UIStyle.px(16))
+	m.add_theme_constant_override("margin_bottom", UIStyle.px(8))
+	var v := UI.vbox(8)
+	m.add_child(v)
+	var row := UI.hbox(8)
+	v.add_child(row)
+	var left := Control.new()
+	left.custom_minimum_size = Vector2(UIStyle.px(76), UIStyle.px(44))
+	row.add_child(left)
+	end_button = Button.new()
+	end_button.focus_mode = Control.FOCUS_NONE
+	end_button.tooltip_text = "End session"
+	end_button.custom_minimum_size = Vector2(UIStyle.px(44), UIStyle.px(44))
+	end_button.size = end_button.custom_minimum_size
+	var sb := UIStyle.box(UIStyle.SURFACE, 12, UIStyle.BORDER, 2)
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+		end_button.add_theme_stylebox_override(st, sb)
+	end_button.add_child(UI.centered_icon("close", UIStyle.MUTED, 18))
+	end_button.pressed.connect(_on_end)
+	left.add_child(end_button)
+	var center := UI.vbox(5)
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.alignment = BoxContainer.ALIGNMENT_CENTER
+	title_label = UI.label("", "Small", false, HORIZONTAL_ALIGNMENT_CENTER)
+	title_label.add_theme_font_override("font", UIStyle.bold_font())
+	center.add_child(title_label)
+	task_strip = UI.hbox(4)
+	task_strip.alignment = BoxContainer.ALIGNMENT_CENTER
+	center.add_child(task_strip)
+	row.add_child(center)
+	var right := HBoxContainer.new()
+	right.alignment = BoxContainer.ALIGNMENT_END
+	right.custom_minimum_size = Vector2(UIStyle.px(76), 0)
+	time_pill = PanelContainer.new()
+	time_pill.add_theme_stylebox_override("panel", UIStyle.box(UIStyle.SURFACE, 999, UIStyle.BORDER, 2, 12, 7))
+	time_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var tp := UI.hbox(6)
+	time_icon = UIIcon.new("clock", UIStyle.MUTED, UIStyle.px(14))
+	time_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tp.add_child(time_icon)
+	time_label = UI.label("", "Body")
+	time_label.add_theme_font_override("font", UIStyle.bold_font())
+	time_label.add_theme_font_size_override("font_size", UIStyle.px(14))
+	tp.add_child(time_label)
+	time_pill.add_child(tp)
+	right.add_child(time_pill)
+	row.add_child(right)
+	dots = UIDots.new()
+	v.add_child(dots)
+	progress = UIBar.new(0.0, UIStyle.ACCENT, 4)
+	progress.visible = false
+	v.add_child(progress)
+	return m
 
 
 func _on_end() -> void:
@@ -52,14 +139,95 @@ func _on_end() -> void:
 		current.abort()
 
 
+func _notification(what: int) -> void:
+	## Leaving the app during a game (13 Dec decision): the Home button, switching apps,
+	## the screen going off, a call or the notification shade pause it as back does.
+	## "End session?" opens, the clock stops and the item on screen is dropped (its
+	## answer time would include the time away). Coming back finds the sheet open.
+	if (what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT) and BackNav.pause_on_leave:
+		_pause_on_leave.call_deferred()   # not while the notification goes through the tree: the sheet cannot be added then
+
+
+func _pause_on_leave() -> void:
+	if is_inside_tree() and not sheet_open and not stop_requested:
+		_ask_end()
+
+
+func go_back() -> void:
+	## Android back or Esc (13 Dec): ask before ending. The game pauses: the item on
+	## screen is dropped and a new one follows Keep playing. Back again = Keep playing.
+	if sheet_open:
+		_keep_playing()
+	elif not stop_requested:
+		_ask_end()
+
+
+func _ask_end() -> void:
+	sheet_open = true
+	if back_sheet == null:
+		_build_back_sheet()
+	sheet_text.text = "This part won't count. You can do it again later." if current_mode == "assessment" else "Your finished answers are saved."
+	move_child(back_sheet, get_child_count() - 1)
+	back_sheet.visible = true
+	if current:
+		current.hold()
+
+
+func _keep_playing() -> void:
+	sheet_open = false
+	back_sheet.visible = false
+	if current:
+		current.release()
+
+
+func _end_from_sheet() -> void:
+	sheet_open = false
+	back_sheet.visible = false
+	_on_end()
+
+
+func _build_back_sheet() -> void:
+	back_sheet = Control.new()
+	back_sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back_sheet.mouse_filter = Control.MOUSE_FILTER_STOP   # nothing under the sheet can be tapped
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.6)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	back_sheet.add_child(dim)
+	var sheet := PanelContainer.new()
+	sheet.theme_type_variation = "Sheet"
+	sheet.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	sheet.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	back_sheet.add_child(sheet)
+	var box := UI.vbox(12)
+	sheet.add_child(box)
+	var handle := ColorRect.new()
+	handle.color = UIStyle.BORDER
+	handle.custom_minimum_size = Vector2(UIStyle.px(40), UIStyle.px(4))
+	handle.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(handle)
+	box.add_child(UI.label("End session?", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER))
+	sheet_text = UI.label("", "Muted", true, HORIZONTAL_ALIGNMENT_CENTER)
+	box.add_child(sheet_text)
+	box.add_child(UI.primary("Keep playing", _keep_playing))
+	var end := UI.button("End session", "GhostButton", 52, _end_from_sheet)
+	end.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(end)
+	add_child(back_sheet)
+	back_sheet.visible = false
+
+
 func _process(dt: float) -> void:
-	if not timed or time_up or stop_requested:
+	if not timed or time_up or stop_requested or not clock_started or sheet_open:   # the sheet pauses the clock
 		return
 	time_left_s -= dt
 	if time_left_s <= 0.0:
 		time_left_s = 0.0
 		time_up = true   # the current run finishes, then the session ends
-	_hud("")
+		if current_pres and current_pres.get("context") is Dictionary:
+			current_pres.context["next_label"] = "See summary"
+	_hud()
 
 
 func _run_session() -> void:
@@ -67,87 +235,176 @@ func _run_session() -> void:
 	if cfg.is_empty():
 		cfg = {"duration_s": 300, "alertness": 2, "mood": 2}
 	var specs: Array = Tasks.all()
-	var mode := str(cfg.get("mode", "training"))
-	var plan: Array
-	if mode == "assessment":
-		plan = [{"task_id": cfg["task_id"], "slot": "assessment", "rounds": 0, "ease_steps": 0}]
-	else:
+	session_mode = str(cfg.get("mode", "training"))
+	var plan: Array = []
+	if session_mode == "training":
 		plan = SessionPlanner.plan(int(cfg["duration_s"]), specs, Profile.planner_state())
 		Profile.touch_streak()
 		Profile.bump_session()
 		time_left_s = float(cfg["duration_s"])
 		timed = true
+	time_pill.visible = timed
 	slot_count = plan.size()
 	var unlocked_before := Profile.unlocked_ids()
 	session_id = Store.uuid()
 	started_at = Store.now()
 
-	for i in plan.size():
-		if stop_requested or time_up:
-			break
-		slot_index = i + 1
-		var slot: Dictionary = plan[i]
-		var spec: TaskSpec = Tasks.get_spec(str(slot["task_id"]))
-		var pres_def: Dictionary = spec.default_presentation()
-		if slot.has("presentation_id"):
-			for pd in spec.data["presentations"]:
-				if str(pd["id"]) == str(slot["presentation_id"]):
-					pres_def = pd
-		var pres: Node = load(str(pres_def["scene"])).instantiate()
-		host.add_child(pres)
-		var runner := TaskRunner.new()
-		runner.spec = spec
-		runner.presentation = pres
-		runner.presentation_id = str(pres_def["id"])
-		runner.mode = mode
-		runner.slot = str(slot["slot"])
-		runner.session_id = session_id
-		runner.rounds_override = int(slot["rounds"])
-		if mode == "training":
-			runner.start_difficulty = Profile.start_difficulty(spec, int(slot["ease_steps"]))
-		runner.trial_scored.connect(_on_trial_scored)
-		runner.round_ended.connect(func(_r, ri, rs): _hud("Round %d: %d%%" % [ri + 1, int(round(float(rs["accuracy"]) * 100))]))
-		runner.difficulty_changed.connect(func(_r, _t, dim, old, new, _why): _hud("%s %s -> %s" % [dim, str(old), str(new)]))
-		add_child(runner)
-		current = runner
-		_hud("")
-		var summary: Dictionary = await runner.run()
-		run_summaries.append(summary)
-		current = null
-		runner.queue_free()
-		pres.queue_free()
-		await get_tree().process_frame
+	# Assessment parts (13 Dec): the task picked on Assessments, or the one waiting
+	# part that opens a training session. Parts sit outside the session clock.
+	var part_task := ""
+	if session_mode == "assessment":
+		part_task = str(cfg.get("task_id", ""))
+	elif session_mode == "training":
+		part_task = Profile.next_auto_part()
+	if part_task != "":
+		await _run_parts(part_task)
 
-	if mode == "assessment":
-		Profile.last_session_summary = {"mode": "assessment", "runs": run_summaries}
-		get_tree().change_scene_to_file("res://ui/profile.tscn")
+	if session_mode == "free_play":
+		var fspec := Tasks.get_spec(str(cfg.get("task_id", "")))
+		if fspec == null or not Profile.is_unlocked(fspec.id):
+			UI.go_to("res://ui/games.tscn")   # only open games can be played
+			return
+		var pid := SessionPlanner._presentation_for(fspec, Profile.planner_state())
+		plan = [{"task_id": fspec.id, "slot": "free_play", "ease_steps": FREE_PLAY_EASE, "presentation_id": pid}]
+		free_name = fspec.display_name
+		run_summaries.append(await _run_one(fspec, "training", "free_play", 0,
+			Profile.start_difficulty(fspec, FREE_PLAY_EASE), pid, {}, false, true))
+
+	if session_mode == "training":
+		for i in plan.size():
+			if stop_requested or time_up:
+				break
+			slot_index = i + 1
+			var slot: Dictionary = plan[i]
+			var spec: TaskSpec = Tasks.get_spec(str(slot["task_id"]))
+			var summary := await _run_one(spec, "training", str(slot["slot"]), int(slot["rounds"]),
+				Profile.start_difficulty(spec, int(slot["ease_steps"])), str(slot.get("presentation_id", "")), {}, i < plan.size() - 1)
+			run_summaries.append(summary)
+
+	if session_mode == "assessment":
+		Profile.last_session_summary = {"mode": "assessment", "runs": part_summaries, "assessment_parts": part_notes}
+		UI.go_to("res://ui/assess.tscn")
 		return
 	Profile.add_points(points)
 	var new_unlocks: Array = Profile.unlocked_ids().filter(func(id): return not unlocked_before.has(id))
 	var new_achievements := Achievements.evaluate(Profile, Tasks)
 	Profile.save_state()
 	var summary := {
-		"session_id": session_id, "duration_planned_s": int(cfg["duration_s"]),
+		"session_id": session_id, "mode": session_mode, "duration_planned_s": int(cfg.get("duration_s", 0)),
 		"started_at": started_at, "ended_at": Store.now(),
 		"runs": run_summaries.size(), "trials": trials_total,
 		"accuracy": float(correct_total) / trials_total if trials_total > 0 else 0.0,
 		"points": points, "stopped_early": stop_requested, "time_up": time_up,
 		"runs_planned": plan.size(),
 		"new_unlocks": new_unlocks, "new_achievements": new_achievements,
-		"run_summaries": run_summaries,
+		"run_summaries": run_summaries, "assessment_parts": part_notes,
 	}
-	Store.append("sessions", {
+	var row := {
 		"id": session_id, "player_id": Profile.player.get("id", ""), "started_at": started_at,
-		"ended_at": summary["ended_at"], "planned_duration_s": int(cfg["duration_s"]), "kind": "training",
-		"alertness": int(cfg["alertness"]), "mood": int(cfg["mood"]), "plan": plan,
-		"summary": summary, "aborted": stop_requested,
-	})
+		"ended_at": summary["ended_at"], "planned_duration_s": int(cfg.get("duration_s", 0)), "kind": session_mode,
+		"plan": plan, "summary": summary, "aborted": stop_requested,
+	}
+	if session_mode == "training":   # free play has no check-in
+		row["alertness"] = int(cfg["alertness"])
+		row["mood"] = int(cfg["mood"])
+	Store.append("sessions", row)
 	Profile.last_session_summary = summary
-	get_tree().change_scene_to_file("res://ui/summary.tscn")
+	UI.go_to("res://ui/summary.tscn")
+
+
+func _run_parts(task_id: String) -> void:
+	## Runs parts of one series until it completes, the player picks Later, or the
+	## session ends (13 Dec: "Next part now" or "Later" after each part).
+	var spec := Tasks.get_spec(task_id)
+	if spec == null or not Profile.is_unlocked(task_id):
+		return
+	time_pill.visible = false
+	while not stop_requested:
+		var series := Profile.series(task_id)
+		if series.is_empty():
+			series = Profile.start_series(task_id)
+		var s := await _run_one(spec, "assessment", "assessment", 0, {}, "", series, false)
+		part_summaries.append(s)
+		if s.get("aborted", false):
+			break
+		part_notes = part_notes.filter(func(n): return n["task_id"] != task_id)
+		part_notes.append({"task_id": task_id, "kind": str(s.get("series_kind", "baseline")),
+			"parts_done": int(s.get("series_parts_done", 0)), "complete": bool(s.get("series_complete", false))})
+		if s.get("series_complete", false) or not s.get("next_part_now", false):
+			break
+	time_pill.visible = timed
+
+
+func _run_one(spec: TaskSpec, mode: String, slot_name: String, rounds: int, start_d: Dictionary, presentation_id: String, series: Dictionary, has_next: bool, open_ended: bool = false) -> Dictionary:
+	var pres_def: Dictionary = spec.default_presentation()
+	if presentation_id != "":
+		for pd in spec.data["presentations"]:
+			if str(pd["id"]) == presentation_id:
+				pres_def = pd
+	var pres: Node = load(str(pres_def["scene"])).instantiate()
+	host.add_child(pres)
+	var runner := TaskRunner.new()
+	runner.spec = spec
+	runner.presentation = pres
+	runner.presentation_id = str(pres_def["id"])
+	runner.mode = mode
+	runner.slot = slot_name
+	runner.session_id = session_id
+	runner.rounds_override = rounds
+	runner.pause_between_rounds = mode == "training"
+	runner.open_ended = open_ended
+	runner.assessment_series = series
+	part_title = "Assessment"
+	if mode == "assessment" and not series.is_empty():
+		part_title = "%s · Part %d of %d" % [PresentationBase.KIND_NAMES.get(str(series.get("kind", "")), "Assessment"), int(series.get("parts_done", 0)) + 1, Profile.PARTS]
+	if mode == "training":
+		runner.start_difficulty = start_d
+		runner.trial_started.connect(func(_r, _i, _d, _s): clock_started = true)
+	var trn := spec.training()
+	round_count = rounds if rounds > 0 else int(trn.get("rounds", 1))
+	round_trials = int(trn.get("trials_per_round", 0))
+	round_index = -1
+	round_outcomes = []
+	points_run = 0
+	points_round = 0
+	assess_done = 0
+	current_mode = mode
+	if pres.get("context") is Dictionary:
+		pres.context["next_label"] = "Next task" if has_next and not time_up else "See summary"
+		pres.context["points_round"] = 0
+		pres.context["points_run"] = 0
+	runner.trial_scored.connect(_on_trial_scored)
+	runner.round_started.connect(_on_round_started)
+	add_child(runner)
+	current = runner
+	current_pres = pres
+	if sheet_open:
+		runner.hold()   # a new task under an open sheet waits too
+	_hud()
+	var summary: Dictionary = await runner.run()
+	current = null
+	current_pres = null
+	runner.queue_free()
+	pres.queue_free()
+	await get_tree().process_frame
+	return summary
+
+
+func _on_round_started(_run_id: String, ri: int, _d: Dictionary) -> void:
+	round_index = ri
+	round_outcomes = []
+	points_round = 0
+	if current_pres and current_pres.get("context") is Dictionary:
+		current_pres.context["points_round"] = 0
+	_hud()
 
 
 func _on_trial_scored(_run_id: String, _index: int, m: Dictionary) -> void:
-	if m.get("practice", false) or m.get("mode", "training") == "assessment":
+	if m.get("practice", false):
+		return
+	if m.get("mode", "training") == "assessment":
+		assess_done += 1
+		_hud()
 		return
 	trials_total += 1
 	if m["correct"]:
@@ -156,23 +413,64 @@ func _on_trial_scored(_run_id: String, _index: int, m: Dictionary) -> void:
 	else:
 		streak = 0
 	var mult := minf(1.0 + 0.1 * (streak - 1), 2.0) if streak > 0 else 1.0
-	points += int(round(10.0 * (1.0 + float(m["difficulty_index"])) * float(m["credit"]) * mult))
-	_hud("")
+	var p := int(round(10.0 * (1.0 + float(m["difficulty_index"])) * float(m["credit"]) * mult))
+	points += p
+	points_run += p
+	points_round += p
+	if current_pres and current_pres.get("context") is Dictionary:
+		current_pres.context["points_round"] = points_round
+		current_pres.context["points_run"] = points_run
+	round_outcomes.append(TaskRunner.outcome_of(m))
+	_hud()
 
 
-func _hud(extra: String) -> void:
-	if extra != "":
-		status_line = extra
-	var line1 := ""
-	if timed:
-		var m := int(time_left_s) / 60
-		var s := int(time_left_s) % 60
-		line1 = "Task %d of %d   %d:%02d left" % [slot_index, slot_count, m, s]
-		if time_up:
-			line1 = "Task %d of %d   last task, time is up" % [slot_index, slot_count]
+func _hud() -> void:
+	task_strip.visible = current_mode != "assessment" and session_mode != "free_play"   # a part or a replay is not one of the session's tasks
+	if current_mode == "assessment":
+		title_label.text = part_title
+		var total := 0
+		if current_pres and current_pres.get("context") is Dictionary:
+			total = int(current_pres.context.get("trials", 0))
+		progress.visible = total > 0
+		progress.set_value(float(assess_done) / float(total) if total > 0 else 0.0)
+		dots.visible = false
 	else:
-		line1 = "Assessment"
-	var line2 := "Points %d   Trials %d" % [points, trials_total]
-	if status_line != "":
-		line2 += "   " + status_line
-	hud.text = line1 + "\n" + line2
+		progress.visible = false
+		dots.visible = true
+		var t := ""
+		if session_mode == "free_play":
+			t = free_name
+			if round_index >= 0:
+				t += " · Round %d" % (round_index + 1)
+		else:
+			t = "Task %d of %d" % [slot_index, slot_count]
+			if round_index >= 0:
+				t += " · Round %d of %d" % [round_index + 1, round_count]
+		title_label.text = t
+		var cols: Array = []
+		if round_index >= 0:
+			for i in round_trials:
+				if i < round_outcomes.size():
+					var o: String = round_outcomes[i]
+					cols.append(UIStyle.ACCENT if o == "correct" else (UIStyle.PROGRESS if o == "slow" else UIStyle.ERROR))
+				elif i == round_outcomes.size():
+					cols.append(UIStyle.TEXT)
+				else:
+					cols.append(UIStyle.BORDER)
+		dots.set_colors(cols)
+	if task_strip.get_child_count() != slot_count:
+		for c in task_strip.get_children():
+			task_strip.remove_child(c)
+			c.queue_free()
+		for i in slot_count:
+			var seg := ColorRect.new()
+			seg.custom_minimum_size = Vector2(UIStyle.px(28), UIStyle.px(4))
+			task_strip.add_child(seg)
+	for i in task_strip.get_child_count():
+		(task_strip.get_child(i) as ColorRect).color = UIStyle.ACCENT if i < slot_index else UIStyle.BORDER
+	if timed:
+		var m := int(ceil(time_left_s)) / 60
+		var s := int(ceil(time_left_s)) % 60
+		time_label.text = "%d:%02d" % [m, s]
+		var c := UIStyle.PROGRESS if time_up else UIStyle.TEXT
+		time_label.add_theme_color_override("font_color", c)

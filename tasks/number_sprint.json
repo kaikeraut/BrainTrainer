@@ -4,6 +4,12 @@
   "version": 1,
   "name": "Number Sprint",
   "description": "A sum appears: tap the correct answer among four before time runs out. Now and then two numbers appear instead: tap the larger one.",
+  "instructions": [
+    "A sum appears: tap the correct answer among four.",
+    "Now and then two numbers appear instead: tap the larger one.",
+    "Answer before time runs out."
+  ],
+  "reminder": "Tap the answer, or the larger number.",
   "targets": {
     "primary": ["1.9.3", "1.9.2"],
     "secondary": ["1.3.3.4", "1.9.5"]
@@ -48,7 +54,7 @@
     "practice_trials": 4,
     "adaptation": { "scope": "trial", "harder_after": 3, "easier_after": 1, "min_trials_before_change": 2 },
     "feedback": { "immediate": true, "show_correct_answer": true, "sound": true, "end_of_round_summary": true },
-    "confidence_overlay": false
+    "confidence_overlay": true
   },
   "assessment": {
     "type": "fixed_block",
@@ -73,7 +79,7 @@
     "min_run_s": 120,
     "tags": ["numeric", "arithmetic", "speed", "fluency", "v1"],
     "paradigm": "Timed mental arithmetic with numerical comparison catch trials",
-    "unlock": { "always": true },
+    "unlock": { "level": 1 },
     "changelog": ["1: initial"]
   }
 }

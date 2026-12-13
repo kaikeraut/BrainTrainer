@@ -39,7 +39,7 @@ The id must already be listed in `tasks/manifest.json`.
 
 ## Presentations you can reuse
 
-- **`presentations/choice_card.tscn`**: stimulus in the middle, option buttons below. Params: `columns`, `option_labels`, `option_colors` (hex), `fast_feedback`. Supports a per-trial study phase when the stimulus has `study: [[a, b], ...]` and `study_ms`.
+- **`presentations/choice_card.tscn`**: stimulus in the middle, option buttons below. Params: `columns`, `option_labels`, `option_colors` (a colour id such as `red`, or hex), `fast_feedback`, `commission_text` (the feedback chip after a response on a no-go trial; Stroop: "Grey: don't tap") and `example` (`{text, color, caption}`: a sample stimulus under the rules on the instructions pages). Supports a per-trial study phase when the stimulus has `study: [[a, b], ...]` and `study_ms`.
 - **`presentations/keyset_stream.tscn`**: for streams; the input window stays open for `input.timeout_ms`, keys may be pressed in any combination. Params: `option_labels`, `single_press_ends`.
 - **`presentations/spatial_span/grid_classic.tscn`**: n x n grid; `sequence` (one at a time) or `cells` (all at once). Param `theme`: `classic` or `constellation`. Second presentations are cheap: same scene, different `params`.
 
