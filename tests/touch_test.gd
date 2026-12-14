@@ -143,7 +143,7 @@ class TouchDriver extends Node:
 		errlog.take()
 
 		# every page: nothing keeps a drag from the page; a small wobble stays a tap
-		for page in ["main", "games", "assess", "profile", "reports", "settings", "about", "welcome"]:
+		for page in ["main", "games", "assess", "profile", "reports", "settings", "about", "welcome", "who", "passcode", "people", "person"]:
 			var root := await _go("res://ui/%s.tscn" % page)
 			var s := _scroll(root)
 			var blockers := _blockers(s)

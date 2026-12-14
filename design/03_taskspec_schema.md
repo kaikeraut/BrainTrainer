@@ -16,6 +16,7 @@ The blocks map one-to-one onto GDD Foundation 6.
 | `measures` | 6.7 Performance measures | Primary measure, secondary measures, allowed error types, success rule, anticipation threshold |
 | `training` | 6.8 Training configuration | Rounds, trials, practice, adaptation rule, feedback, confidence overlay |
 | `assessment` | 6.9 Assessment configuration | Either a `ladder` or a `fixed_block`, with score type, direction and `sigma_ref` |
+| `age_bands` (optional) | 10.8 Age adaptation (13 Dec, user decision) | Bands by age, each with `id`, `min_age`, `max_age` and optional changes: `dimensions` (a dimension's `min`, `max`, `start`), `generator_params`, `typical_trial_s`, and `assessment` (`difficulty`, `sigma_ref`). Exactly one band is `default`: the spec as written, used when no age is known; assessment rows from before bands belong to it. The engine serves the copy for the age of the person playing (`Tasks.set_age`, `TaskSpec.with_band`); the id stays, so progress stays per task, and a new band starts a new baseline. Only Number Sprint has bands so far |
 | `metadata` | 6.10 Task metadata | Timing for the SessionPlanner, tags, paradigm reference, unlock rule: `"unlock": {"level": N}`, the player level that opens the task (13 Dec; three tasks at level 1, then one per level) |
 
 ## Value references
@@ -36,6 +37,7 @@ Some timing fields accept a reference instead of a number:
 7. `adaptation.scope == trial` requires `harder_after` and `easier_after`; `round` requires both accuracy thresholds with easier < harder.
 8. Exactly one presentation has `default: true`.
 9. `pattern` is one of 5.1 to 5.16.
+10. `age_bands` (13 Dec): exactly one band is `default` and it changes nothing; band ids are unique; ages neither overlap nor leave a gap; each band's dimensions, merged with the spec's, pass rule 3; its generator params exist in `generator.params`; its `assessment.difficulty` needs a `fixed_block`, names every dimension and lies inside the band's limits.
 
 ## Minimal example
 

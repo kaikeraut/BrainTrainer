@@ -1,9 +1,15 @@
 extends Node
 ## Autoload "Tasks". Loads every TaskSpec listed in tasks/manifest.json.
 ## A listed task whose file does not exist yet is skipped with a warning.
+## 13 Dec: a task with age_bands (Number Sprint) is served as the copy for the age
+## of the person playing (set_age, from People). Age -1 (nobody, tests) or an age
+## outside every band gets the default band, which is the spec as written.
 
 var specs: Dictionary = {}     # id -> TaskSpec
 var order: Array[String] = []  # manifest order
+var age := -1
+var _banded: Dictionary = {}   # id -> TaskSpec for the current age band
+var _band: Dictionary = {}     # id -> current band id (tasks with age_bands only)
 
 
 func _ready() -> void:
@@ -29,17 +35,77 @@ func reload() -> void:
 			order.append(s.id)
 	if not missing.is_empty():
 		print("Tasks: %d loaded; not yet available: %s" % [specs.size(), ", ".join(missing)])
+	_apply_age()
 
 
 func all() -> Array:
 	var out: Array = []
 	for id in order:
-		out.append(specs[id])
+		out.append(_banded.get(id, specs[id]))
 	return out
 
 
 func get_spec(id: String) -> TaskSpec:
+	return _banded.get(id, specs.get(id))
+
+
+func base_spec(id: String) -> TaskSpec:
+	## The spec as written, whatever the age.
 	return specs.get(id)
+
+
+func set_age(a: int) -> void:
+	age = a
+	_apply_age()
+
+
+func _apply_age() -> void:
+	_banded.clear()
+	_band.clear()
+	for id in order:
+		var s: TaskSpec = specs[id]
+		if (s.data.get("age_bands", []) as Array).is_empty():
+			continue
+		var b := band_for(s, age)
+		_band[id] = str(b.get("id", ""))
+		if not bool(b.get("default", false)):
+			_banded[id] = s.with_band(b)
+
+
+static func band_for(s: TaskSpec, a: int) -> Dictionary:
+	## The band whose ages include a, else the default band.
+	var fallback := {}
+	for b in s.data.get("age_bands", []):
+		if bool(b.get("default", false)):
+			fallback = b
+		if a >= int(b["min_age"]) and a <= int(b["max_age"]):
+			return b
+	return fallback
+
+
+func band_of(id: String) -> String:
+	## The current age band of a task with age_bands; "" for every other task.
+	return str(_band.get(id, ""))
+
+
+func default_band(id: String) -> String:
+	var s: TaskSpec = specs.get(id)
+	if s == null:
+		return ""
+	for b in s.data.get("age_bands", []):
+		if bool(b.get("default", false)):
+			return str(b["id"])
+	return ""
+
+
+func rows_in_band(rows: Array) -> Array:
+	## Assessment rows that count now. For a task with age bands only the current
+	## band's rows count (13 Dec: a new band starts a new baseline); rows from before
+	## 13 Dec carry no band and belong to the default band.
+	return rows.filter(func(r):
+		var tid := str(r.get("task_id", ""))
+		var cur := band_of(tid)
+		return cur == "" or str(r.get("band", default_band(tid))) == cur)
 
 
 func skill_name(skill_id: String) -> String:

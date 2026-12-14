@@ -8,7 +8,9 @@ extends Node
 ## stimulus, feedback, confidence, round break, task complete), "replay" (Stroop
 ## played from Games: instructions with the grey sample, a grey word, a tap on grey,
 ## the round page with Another round / Done, and the End session? sheet that back
-## opens during a game)
+## opens during a game), "people" (13 Dec: Who's playing, the passcode page, People,
+## Add person, a person's page opened by the owner, the one-time questions after
+## the update and About you, for three sample people in a scratch folder)
 ## and/or task:<task_id> entries, which start an assessment of that task and capture
 ## the instructions overlay and the first stimulus with its options. Default: all.
 
@@ -20,7 +22,7 @@ func _ready() -> void:
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://shots"))
 	var which := OS.get_environment("MG_SHOTS")
-	var names: Array = ["flow", "replay", "launch", "welcome", "main", "profile", "assess", "reports", "settings", "about", "games", "summary", "summary_free"] if which == "" else Array(which.split(","))
+	var names: Array = ["flow", "replay", "people", "launch", "welcome", "main", "profile", "assess", "reports", "settings", "about", "games", "summary", "summary_free"] if which == "" else Array(which.split(","))
 	for n in names:
 		if str(n).begins_with("task:"):
 			await _task_shots(str(n).substr(5))
@@ -30,6 +32,9 @@ func _run() -> void:
 			continue
 		if n == "replay":
 			await _replay_shots()
+			continue
+		if n == "people":
+			await _people_shots()
 			continue
 		if n == "summary" and Profile.last_session_summary.is_empty():
 			Profile.last_session_summary = _sample_summary()
@@ -214,6 +219,53 @@ func _once(got: Dictionary, name: String, delay: float) -> void:
 	got[name] = true
 	await get_tree().create_timer(delay).timeout
 	_save(name)
+
+
+func _people_shots() -> void:
+	## Three sample people in a scratch people root; the real people are left alone.
+	var root_before := People.root
+	var base_before := Store.base_dir
+	People.deactivate()
+	People.set_root("user://shots_people")
+	People.erase_all()
+	var v := People.add("Vineet", 38, "1234")
+	var a := People.add("Asha", 8, "")
+	var k := People.add("Kabir", 12, "2222")
+	People.activate(a)
+	Profile.add_points(500)
+	People.activate(v)
+	Profile.add_points(2100)
+	People.deactivate()
+	await _people_shot("people_who", "res://ui/who.tscn")
+	People.pass_request = {"id": v, "purpose": "choose", "back": "res://ui/who.tscn"}
+	await _people_shot("people_passcode", "res://ui/passcode.tscn")
+	People.activate(v)
+	await _people_shot("people_list", "res://ui/people.tscn")
+	People.form = {"mode": "add", "back": "res://ui/people.tscn"}
+	await _people_shot("people_add", "res://ui/person.tscn")
+	People.form = {"mode": "edit", "id": k, "back": "res://ui/people.tscn", "opened_by": v}
+	await _people_shot("people_edit", "res://ui/person.tscn")
+	await _people_shot("people_profile", "res://ui/profile.tscn")
+	People.find(v)["age"] = -1
+	People.form = {"mode": "update", "id": v}
+	await _people_shot("people_after_update", "res://ui/person.tscn")
+	People.find(v)["age"] = 38
+	People.deactivate()
+	People.form = {"mode": "first", "back": "res://ui/welcome.tscn"}
+	await _people_shot("people_about_you", "res://ui/person.tscn")
+	People.erase_all()
+	People.set_root(root_before)
+	Store.set_base_dir(base_before)
+	Profile.reset_for_test()
+
+
+func _people_shot(name: String, path: String) -> void:
+	var scene: Node = load(path).instantiate()
+	get_tree().root.add_child(scene)
+	await _settle()
+	_save(name)
+	scene.queue_free()
+	await get_tree().process_frame
 
 
 func _sample_summary() -> Dictionary:

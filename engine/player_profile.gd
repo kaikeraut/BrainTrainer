@@ -1,6 +1,8 @@
 extends Node
 ## Autoload "Profile". Player id, difficulty state per task, run counts and the
 ## game-layer progression. Ability data is NOT here (design/05 rules).
+## 13 Dec: this is the person playing (People.activate loads their folder). With
+## nobody chosen it holds an empty player and writes nothing.
 
 var player: Dictionary = {}
 var difficulty_state: Dictionary = {}   # task_id -> {state, reach, updated_at}
@@ -13,6 +15,7 @@ var assessment_meta: Dictionary = {}    # task_id -> {ts, sessions_count, count}
 var sessions_count := 0
 const PARTS := 3
 var assessment_series: Dictionary = {}  # task_id -> series in progress (13 Dec: 3 parts of about 1 min)
+var task_bands: Dictionary = {}         # task_id -> age band its baseline belongs to (13 Dec: Number Sprint)
 
 const REASSESS_SESSIONS := 10
 const REASSESS_DAYS := 14
@@ -29,7 +32,8 @@ func load_state() -> void:
 		difficulty_state = {}
 		run_counts = {}
 		progression = {"xp": 0, "level": 1, "streak_days": 0, "last_session_day": "", "unlocks": [], "achievements": []}
-		save_state()
+		if Store.base_dir != "":
+			save_state()
 	else:
 		player = s.get("player", {})
 		difficulty_state = s.get("difficulty_state", {})
@@ -39,6 +43,7 @@ func load_state() -> void:
 		assessment_meta = s.get("assessment_meta", {})
 		sessions_count = int(s.get("sessions_count", 0))
 		assessment_series = s.get("assessment_series", {})
+		task_bands = s.get("task_bands", {})
 
 
 func save_state() -> void:
@@ -47,15 +52,8 @@ func save_state() -> void:
 		"run_counts": run_counts, "progression": progression,
 		"ability_cache": ability_cache, "assessment_meta": assessment_meta,
 		"sessions_count": sessions_count, "assessment_series": assessment_series,
+		"task_bands": task_bands,
 	})
-
-
-func erase_all() -> void:
-	## Settings > Erase all data: removes every file in the data folder and starts
-	## a fresh profile (a new player id; the welcome screen shows again).
-	Store.erase_all()
-	reset_for_test()
-	Settings.load_state()
 
 
 func reset_for_test() -> void:
@@ -63,7 +61,42 @@ func reset_for_test() -> void:
 	assessment_meta = {}
 	sessions_count = 0
 	assessment_series = {}
+	task_bands = {}
 	load_state()
+
+
+func reload() -> void:
+	## Another person (People.activate) or nobody: forget everything held in memory.
+	pending_session = {}
+	last_session_summary = {}
+	reset_for_test()
+
+
+func check_age_bands() -> void:
+	## 13 Dec decision: a task whose age band changed (a birthday, an edited age) is
+	## a different task, so its baseline starts again. Its old assessments stay
+	## stored but no longer count (Tasks.rows_in_band), a series in progress is
+	## dropped, and the training difficulty is kept where the new band allows.
+	if Store.base_dir == "":
+		return
+	var changed := false
+	for spec in Tasks.all():
+		var band := Tasks.band_of(spec.id)
+		if band == "":
+			continue
+		var before := str(task_bands.get(spec.id, Tasks.default_band(spec.id)))
+		if before != band:
+			assessment_meta.erase(spec.id)
+			ability_cache.erase(spec.id)
+			assessment_series.erase(spec.id)
+			if difficulty_state.has(spec.id):
+				var d := start_difficulty(spec, 0)
+				difficulty_state[spec.id] = {"state": d, "reach": spec.composite(d), "updated_at": Store.now()}
+		if before != band or not task_bands.has(spec.id):
+			task_bands[spec.id] = band
+			changed = true
+	if changed:
+		save_state()
 
 
 func record_assessment(task_id: String, idx: Dictionary) -> void:
@@ -167,7 +200,7 @@ func next_auto_part() -> String:
 func assessment_rows_with_partial() -> Array:
 	## Stored rows plus one provisional row per series in progress, so the profile
 	## shows an index from part 1 on (13 Dec decision).
-	var rows := Store.read_all("assessments")
+	var rows := Tasks.rows_in_band(Store.read_all("assessments"))
 	for tid in assessment_series:
 		var s: Dictionary = assessment_series[tid]
 		if s.get("provisional_raw") != null and int(s.get("parts_done", 0)) > 0:
@@ -187,11 +220,15 @@ func bump_run(task_id: String) -> void:
 
 func start_difficulty(spec: TaskSpec, ease_steps: int) -> Dictionary:
 	## Stored state eased on the lead dimension, or the spec start on a first run.
+	## Kept inside the spec's limits: an age band can move them (13 Dec).
 	if difficulty_state.has(spec.id):
 		var st: Dictionary = difficulty_state[spec.id]["state"]
 		var typed := {}
 		for k in spec.dims():
-			typed[k] = spec.typed(k, st.get(k, spec.dims()[k]["start"]))
+			var dim: Dictionary = spec.dims()[k]
+			var lo := minf(float(dim["min"]), float(dim["max"]))
+			var hi := maxf(float(dim["min"]), float(dim["max"]))
+			typed[k] = spec.typed(k, clampf(float(st.get(k, dim["start"])), lo, hi))
 		return DifficultyEngine.eased(spec, typed, ease_steps)
 	return spec.start_difficulty()
 

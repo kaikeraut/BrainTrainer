@@ -5,6 +5,7 @@ extends RefCounted
 
 var data: Dictionary = {}
 var path: String = ""
+var band: String = ""   # the age band this copy was made for (with_band); "" for the spec as written
 
 
 static func load_from(p: String) -> TaskSpec:
@@ -30,6 +31,30 @@ var version: int:
 
 var display_name: String:
 	get: return str(data.get("name", id))
+
+
+func with_band(b: Dictionary) -> TaskSpec:
+	## A copy of this spec for one age band (age_bands, design/03, 13 Dec): the
+	## band's dimension limits, generator params, trial time and assessment settings
+	## replace the spec's own. The id stays the same: progress is kept per task.
+	var s := TaskSpec.new()
+	s.data = data.duplicate(true)
+	s.path = path
+	s.band = str(b.get("id", ""))
+	var dm: Dictionary = s.data["difficulty"]["dimensions"]
+	var bd: Dictionary = b.get("dimensions", {})
+	for k in bd:
+		for f in bd[k]:
+			dm[k][f] = bd[k][f]
+	var gp: Dictionary = b.get("generator_params", {})
+	for k in gp:
+		s.data["generator"]["params"][k] = gp[k]
+	if b.has("typical_trial_s"):
+		s.data["metadata"]["typical_trial_s"] = b["typical_trial_s"]
+	var ba: Dictionary = b.get("assessment", {})
+	for k in ba:
+		s.data["assessment"][k] = ba[k]
+	return s
 
 
 func dims() -> Dictionary:

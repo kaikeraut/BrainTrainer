@@ -2,6 +2,8 @@ extends Control
 ## Skill profile (frame 09; F3.5, F7): one card per skill group, each skill with
 ## its self-index (100 = your own baseline), a trend in words and its training
 ## reach. Assessments live one tap away. Never compares with other people.
+## 13 Dec (people on one phone): the person playing heads the page, with Switch
+## person next to Assessments.
 
 
 func _ready() -> void:
@@ -9,9 +11,25 @@ func _ready() -> void:
 	var go := func():
 		BackNav.assess_from = "res://ui/profile.tscn"
 		UI.go_to("res://ui/assess.tscn")
+	var me := People.current_id
+	var nm := People.name_of(me) if me != "" else str(Profile.player.get("display_name", "")).strip_edges()
+	var head := UI.hbox(14)
+	head.add_child(UI.avatar(nm, People.color_of(me), 56))
+	var tv := UI.vbox(2)
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tv.add_child(UI.label(nm if nm != "" else "Your profile", "Title", true))
+	tv.add_child(UI.label(("Owner · " if People.is_owner(me) else "") + "Level %d" % Profile.level(), "Small"))
+	head.add_child(tv)
+	col.add_child(head)
+	var chips := UI.hbox(10)
+	var sw := UI.button("Switch person", "Chip", 40, func(): UI.go_to(PeopleFlow.WHO))
+	sw.custom_minimum_size.x = UIStyle.px(140)
+	chips.add_child(sw)
 	var ab := UI.button("Assessments", "Chip", 40, go)
 	ab.custom_minimum_size.x = UIStyle.px(124)
-	col.add_child(UI.header_row("Your profile", ab))
+	chips.add_child(ab)
+	col.add_child(chips)
 	col.add_child(UI.label("100 is your own baseline. 15 points is one typical day-to-day swing. Nothing here compares you with other people.", "Muted", true))
 
 	var profile := AbilityIndex.skill_profile(Tasks.all(), Profile.assessment_rows_with_partial())

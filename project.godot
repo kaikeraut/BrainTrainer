@@ -25,6 +25,7 @@ boot_splash/use_filter=true
 [autoload]
 
 Store="*res://engine/storage.gd"
+People="*res://engine/people.gd"
 Profile="*res://engine/player_profile.gd"
 Tasks="*res://engine/task_library.gd"
 Settings="*res://engine/settings.gd"

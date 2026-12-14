@@ -559,7 +559,7 @@ static func _mean(xs: Array) -> float:
 
 
 func _record_assessment(summary: Dictionary) -> void:
-	var prior := Store.read_all("assessments").filter(func(r): return str(r["task_id"]) == spec.id)
+	var prior := Tasks.rows_in_band(Store.read_all("assessments")).filter(func(r): return str(r["task_id"]) == spec.id)
 	var row := {
 		"id": Store.uuid(), "player_id": Profile.player.get("id", ""), "task_id": spec.id,
 		"task_run_id": run_id, "spec_version": spec.version,
@@ -567,6 +567,8 @@ func _record_assessment(summary: Dictionary) -> void:
 		"direction": assessment_result["direction"], "is_baseline": prior.size() < 1,
 		"details": assessment_result["details"], "ts": Store.now(),
 	}
+	if Tasks.band_of(spec.id) != "":
+		row["band"] = Tasks.band_of(spec.id)   # 13 Dec: the age band it was measured in
 	Store.append("assessments", row)
 	prior.append(row)
 	prior.sort_custom(func(x, y): return str(x["ts"]) < str(y["ts"]))

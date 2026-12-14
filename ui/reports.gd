@@ -22,7 +22,7 @@ func _build() -> void:
 
 	var sessions := Store.read_all("sessions")
 	var runs := _recent(Store.read_all("task_runs"), "ended_at")
-	var assessments := Store.read_all("assessments")   # all rows: the index needs the baseline
+	var assessments := Tasks.rows_in_band(Store.read_all("assessments"))   # all rows of the current age band: the index needs the baseline
 	var run_ids := {}
 	for r in runs:
 		run_ids[r["id"]] = r["task_id"]

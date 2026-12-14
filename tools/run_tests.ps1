@@ -5,7 +5,7 @@ $failed = 0
 & $godot --headless --path $root --import 2>&1 | Out-Null   # registers new class_name scripts
 & python -I "$root\tools\validate_taskspec.py"
 if ($LASTEXITCODE -ne 0) { $failed = 1 }
-foreach ($scene in @("res://tests/sim_test.tscn", "res://tests/back_nav_test.tscn", "res://tests/touch_test.tscn", "res://tests/assessment_test.tscn", "res://tests/planner_test.tscn", "res://tests/task_conformance_test.tscn", "res://tests/ui_smoke_test.tscn", "res://tests/session_flow_test.tscn", "res://tests/presentation_conformance_test.tscn")) {
+foreach ($scene in @("res://tests/sim_test.tscn", "res://tests/back_nav_test.tscn", "res://tests/touch_test.tscn", "res://tests/people_test.tscn", "res://tests/assessment_test.tscn", "res://tests/planner_test.tscn", "res://tests/task_conformance_test.tscn", "res://tests/ui_smoke_test.tscn", "res://tests/session_flow_test.tscn", "res://tests/presentation_conformance_test.tscn")) {
   Write-Host "=== $scene ==="
   & $godot --headless --path $root $scene 2>&1 | Where-Object { $_ -match "^(ok|FAIL|ALL PASSED|\d+ FAILURES|test dir)" }
   if ($LASTEXITCODE -ne 0) { $failed = 1 }

@@ -228,6 +228,61 @@ static func nav_row(title: String, subtitle: String, cb: Callable) -> Button:
 	return b
 
 
+static func avatar(name: String, color: Color, size: float = 56.0) -> PanelContainer:
+	## A person's initial on their colour (13 Dec, people on one phone).
+	var p := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = color
+	sb.set_corner_radius_all(int(UIStyle.px(size) / 2.0))
+	sb.anti_aliasing = true
+	p.add_theme_stylebox_override("panel", sb)
+	p.custom_minimum_size = Vector2(UIStyle.px(size), UIStyle.px(size))
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var n := name.strip_edges()
+	var l := label(n.substr(0, 1).to_upper() if n != "" else "?", "Title", false, HORIZONTAL_ALIGNMENT_CENTER)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_color_override("font_color", UIStyle.GROUND)
+	l.add_theme_font_size_override("font_size", UIStyle.px(size * 0.46))
+	p.add_child(l)
+	return p
+
+
+static func tap_area(content: Control, cb: Callable, min_h: float = 52.0) -> Button:
+	## A tappable area that grows with what it holds (people rows and tiles). Like
+	## nav_row it has no look of its own, so nothing stays lit after a tap.
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size = Vector2(0, UIStyle.px(min_h))
+	for st in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	content.set_anchors_preset(Control.PRESET_FULL_RECT)
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for c in content.find_children("*", "Control", true, false):
+		(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(content)
+	var floor_h := UIStyle.px(min_h)
+	content.minimum_size_changed.connect(func(): b.custom_minimum_size.y = maxf(floor_h, content.get_combined_minimum_size().y))
+	if cb.is_valid():
+		b.pressed.connect(cb)
+	return b
+
+
+static func error_label() -> Label:
+	## A red line under a field; hidden while empty.
+	var l := label("", "Small", true)
+	l.add_theme_color_override("font_color", UIStyle.ERROR)
+	l.visible = false
+	return l
+
+
+static func set_error(l: Label, text: String) -> void:
+	l.text = text
+	l.visible = text != ""
+
+
 static func divider() -> Control:
 	var c := ColorRect.new()
 	c.color = UIStyle.BORDER

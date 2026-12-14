@@ -7,7 +7,7 @@ Resolves GDD TODO 9. One SQLite file per player profile, stored under Godot's `u
 - Every trial is stored, including practice and aborted runs, with flags. Nothing is aggregated away at write time; reports are computed from trial rows.
 - Ability data (`assessment`, `ability`) is written only by AssessmentEngine. Progression data (`progression`) is written only by the game layer. No table holds both.
 - TaskSpecs are versioned; every run records the spec version it ran under so old data stays interpretable.
-- No personal data: no name, email, birth date or device identifier. `player.display_name` is optional and local.
+- Personal data is kept to a first name and an age in years, both local (13 Dec, user decision: people on one phone). No email, birth date or device identifier.
 
 ## Tables
 
@@ -150,7 +150,25 @@ CREATE TABLE meta (
 | Learning curve (2.x) | trial | success rate against cumulative trials, per task |
 | Calibration (10.3) | trial | accuracy at each confidence level; Brier-style gap |
 
+## People on one phone (13 Dec, user decision; JSON Lines backend)
+
+Up to 4 people share one phone. `user://data/people.json` lists them; each person's tables, `state.json` and `settings.json` live in their own folder, `user://data/people/<id>/`, so one person's rows never mix with another's. The person's id is the `player.id` their rows carry.
+
+| people.json field | Meaning |
+|---|---|
+| `id` | Random hex id, the same as `player.id` |
+| `name` | First name, required, up to 16 letters, unique on the phone (case ignored) |
+| `age`, `age_set_on` | Age in years as entered (6 to 99) and the date it was entered; the age used is `age` plus the whole years since `age_set_on`. -1 until asked |
+| `color` | Index into the four avatar colours |
+| `owner` | True for one person, the first added: they erase everyone's data and clear another person's forgotten passcode. Deleting the owner passes the role to the next person |
+| `pass_salt`, `pass_hash` | Optional 4-digit passcode: SHA-256 of salt and code, iterated 1,000 times. Empty when there is none. The digits are never stored |
+| `fails`, `locked_until` | Wrong tries in a row; after 5 the person waits 30 s |
+
+`state.json` adds `task_bands`: for a task with age bands, the band its current baseline belongs to. Assessment rows of such a task carry `band`.
+
+A single-person install (before 13 Dec the files sat straight in `user://data/`) becomes person 1, the owner, on its first start: the list is written first, then each file is moved (never overwritten), so a move cut short finishes on the next start.
+
 ## Export and deletion
 
 - Export: all tables of one player to a single JSON file on request (F12 user controls).
-- Delete: drop the player's SQLite file. No copy exists elsewhere.
+- Delete: drop the player's SQLite file. No copy exists elsewhere. With people on one phone (13 Dec): Settings > People deletes one person and their folder; the owner's Erase all data deletes every person, folder and the list.

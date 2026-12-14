@@ -1,8 +1,7 @@
 extends Control
-## First launch (frame 02): what the app does, as three promises, and an optional
-## name. Shown once; Get started goes Home.
-
-var name_edit: LineEdit
+## First launch (frame 02): what the app does, as three promises. Shown on a new
+## phone; Get started opens About you (13 Dec, step 2 of 2: name, age and an
+## optional passcode for the first person, the owner).
 
 
 func _ready() -> void:
@@ -13,14 +12,6 @@ func _ready() -> void:
 	_promise(col, "clock", "Short sessions", "Pick 5, 10 or 20 minutes. A session mixes memory, attention, speed and reasoning tasks and adapts to you.")
 	_promise(col, "target", "Your own baseline", "Short assessments set a baseline per skill. Progress is measured against you, never against other people.")
 	_promise(col, "shield", "Private by design", "No account. Everything stays on this phone. You can erase it any time in Settings.")
-	col.add_child(UI.spacer(6))
-	col.add_child(UI.label("What should we call you? (optional)", "Muted"))
-	name_edit = LineEdit.new()
-	name_edit.placeholder_text = "Your first name"
-	name_edit.text = str(Profile.player.get("display_name", ""))
-	name_edit.max_length = 24
-	name_edit.custom_minimum_size = Vector2(0, UIStyle.px(54))
-	col.add_child(name_edit)
 	col.add_child(UI.spacer(8))
 	col.add_child(UI.primary("Get started", _done))
 
@@ -44,10 +35,8 @@ func _promise(col: VBoxContainer, kind: String, title: String, text: String) -> 
 
 
 func _done() -> void:
-	Profile.player["display_name"] = name_edit.text.strip_edges()
-	Profile.player["welcomed"] = true
-	Profile.save_state()
-	UI.go_to("res://ui/main.tscn")
+	People.form = {"mode": "first", "back": PeopleFlow.WELCOME}
+	UI.go_to(PeopleFlow.PERSON)
 
 
 func go_back() -> void:

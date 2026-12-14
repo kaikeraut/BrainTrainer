@@ -128,6 +128,48 @@ def semantic(spec, errs):
         elif ad["round_easier_accuracy"] >= ad["round_harder_accuracy"]: e("training.adaptation: round_easier_accuracy must be < round_harder_accuracy")
     # 8 presentations
     if sum(1 for p in spec["presentations"] if p.get("default")) != 1: e("presentations: exactly one must have default: true")
+    # 10 age bands (13 Dec): the copy for each band must itself pass rules 3 and 5
+    bands = spec.get("age_bands", [])
+    if bands:
+        defaults = [b for b in bands if b.get("default")]
+        if len(defaults) != 1: e("age_bands: exactly one must have default: true")
+        for b in defaults:
+            if any(k in b for k in ("dimensions", "generator_params", "typical_trial_s", "assessment")):
+                e(f"age_bands {b['id']}: the default band is the spec as written and changes nothing")
+        ids = [b["id"] for b in bands]
+        if len(set(ids)) != len(ids): e("age_bands: ids must be unique")
+        spans = sorted((b["min_age"], b["max_age"], b["id"]) for b in bands)
+        for lo, hi, bid in spans:
+            if lo > hi: e(f"age_bands {bid}: min_age > max_age")
+        for (lo1, hi1, b1), (lo2, hi2, b2) in zip(spans, spans[1:]):
+            if lo2 <= hi1: e(f"age_bands {b1} and {b2} overlap")
+            elif lo2 != hi1 + 1: e(f"age_bands: ages {hi1 + 1} to {lo2 - 1} have no band")
+        params = spec["generator"].get("params", {})
+        for b in bands:
+            where = f"age_bands {b['id']}"
+            merged = {k: dict(v) for k, v in dims.items()}
+            for k, over in b.get("dimensions", {}).items():
+                if k not in dims: e(f"{where}: '{k}' is not a difficulty dimension"); continue
+                merged[k].update(over)
+            for name, d in merged.items():
+                if d["min"] == d["max"]: e(f"{where}: {name} min == max")
+                lo, hi = sorted((d["min"], d["max"]))
+                if not (lo <= d["start"] <= hi): e(f"{where}: {name} start outside [min, max]")
+                if sign(d["step"]) != sign(d["max"] - d["min"]): e(f"{where}: {name} step sign must match max - min")
+                if d["type"] == "int" and any(x != int(x) for x in (d["min"], d["max"], d["start"])):
+                    e(f"{where}: {name} int dimension has non-integer values")
+            for k in b.get("generator_params", {}):
+                if k not in params: e(f"{where}: generator param '{k}' is not in generator.params")
+            ad = b.get("assessment", {}).get("difficulty")
+            if ad is not None:
+                if a.get("type") != "fixed_block": e(f"{where}: assessment.difficulty needs a fixed_block assessment")
+                missing = set(dims) - set(ad); extra = set(ad) - set(dims)
+                if missing: e(f"{where}: assessment.difficulty missing dimensions {sorted(missing)}")
+                if extra: e(f"{where}: assessment.difficulty unknown dimensions {sorted(extra)}")
+                for k, v in ad.items():
+                    if k in merged:
+                        lo, hi = sorted((merged[k]["min"], merged[k]["max"]))
+                        if not (lo <= v <= hi): e(f"{where}: assessment.difficulty.{k} {v} outside the band's [{lo}, {hi}]")
 
 def validate(path):
     spec = json.load(open(path, encoding="utf8"))

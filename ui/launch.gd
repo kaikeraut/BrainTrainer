@@ -1,11 +1,16 @@
 extends Control
 ## Launch (frame 01): icon, name, tagline and the privacy promise while the
-## profile loads. Under a second, then Welcome on first run, otherwise Home.
+## profile loads. Under a second, then (13 Dec, people on one phone) Welcome on a
+## new phone, Home when one person without a passcode is here, otherwise Who's
+## playing (PeopleFlow.start_path). People.start() also moves a single-person
+## install into person 1.
 
 const HOLD_S := 0.9
 
 
 func _ready() -> void:
+	if get_tree().current_scene == self:
+		People.start()   # not when a test only builds this page
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg := PanelContainer.new()
 	bg.theme_type_variation = "Screen"
@@ -52,8 +57,7 @@ func _ready() -> void:
 func _go() -> void:
 	if get_tree().current_scene != self:
 		return   # instantiated by a test, not launched
-	var first := not bool(Profile.player.get("welcomed", false))
-	UI.go_to("res://ui/welcome.tscn" if first else "res://ui/main.tscn")
+	UI.go_to(PeopleFlow.start_path())
 
 
 func go_back() -> void:

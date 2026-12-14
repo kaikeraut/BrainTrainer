@@ -2,8 +2,10 @@ extends Node
 ## Autoload "Store". Local-only storage (design/06). Phase 2 backend: one JSON Lines
 ## file per table under base_dir, plus state.json. The SQLite backend (design/05)
 ## replaces this class behind the same four calls.
+## 13 Dec: base_dir is the folder of the person playing (People.activate). It is ""
+## while nobody is chosen (Who's playing): then nothing is read or written.
 
-var base_dir := "user://data"
+var base_dir := ""
 
 
 func _ready() -> void:
@@ -16,14 +18,17 @@ func set_base_dir(p: String) -> void:
 
 
 func _ensure_dir() -> void:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(base_dir))
+	if base_dir != "":
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(base_dir))
 
 
 func abs_path() -> String:
-	return ProjectSettings.globalize_path(base_dir)
+	return ProjectSettings.globalize_path(base_dir) if base_dir != "" else ""
 
 
 func append(table: String, row: Dictionary) -> void:
+	if base_dir == "":
+		return
 	var p := "%s/%s.jsonl" % [base_dir, table]
 	var f: FileAccess
 	if FileAccess.file_exists(p):
@@ -41,7 +46,7 @@ func append(table: String, row: Dictionary) -> void:
 func read_all(table: String) -> Array:
 	var p := "%s/%s.jsonl" % [base_dir, table]
 	var out: Array = []
-	if not FileAccess.file_exists(p):
+	if base_dir == "" or not FileAccess.file_exists(p):
 		return out
 	var f := FileAccess.open(p, FileAccess.READ)
 	while not f.eof_reached():
@@ -55,7 +60,10 @@ func read_all(table: String) -> Array:
 
 
 func erase_all() -> void:
-	## Settings > Erase all data: deletes every table and state file in base_dir.
+	## Deletes every table and state file in base_dir (tests and tools; the app
+	## erases people through People.remove and People.erase_all).
+	if base_dir == "":
+		return
 	var d := DirAccess.open(base_dir)
 	if d == null:
 		return
@@ -65,6 +73,8 @@ func erase_all() -> void:
 
 
 func save_json(name: String, value: Dictionary) -> void:
+	if base_dir == "":
+		return
 	var f := FileAccess.open("%s/%s.json" % [base_dir, name], FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(value, "  "))
@@ -72,7 +82,7 @@ func save_json(name: String, value: Dictionary) -> void:
 
 func load_json(name: String) -> Dictionary:
 	var p := "%s/%s.json" % [base_dir, name]
-	if not FileAccess.file_exists(p):
+	if base_dir == "" or not FileAccess.file_exists(p):
 		return {}
 	var v = JSON.parse_string(FileAccess.get_file_as_string(p))
 	return v if typeof(v) == TYPE_DICTIONARY else {}
