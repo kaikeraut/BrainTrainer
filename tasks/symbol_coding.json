@@ -24,8 +24,8 @@
   },
   "difficulty": {
     "dimensions": {
-      "key_size": { "type": "int", "min": 4, "max": 9, "start": 5, "step": 1, "label": "Symbols in key" },
-      "response_window_ms": { "type": "int", "min": 3000, "max": 1200, "start": 2400, "step": -300, "label": "Response window", "unit": "ms" }
+      "key_size": { "type": "int", "min": 4, "max": 9, "start": 5, "step": 1, "label": "Symbols in the key" },
+      "response_window_ms": { "type": "int", "min": 3000, "max": 1200, "start": 2400, "step": -300, "label": "Time to answer", "unit": "ms" }
     },
     "order": ["response_window_ms", "key_size", "response_window_ms"],
     "weights": { "key_size": 1.0, "response_window_ms": 1.5 }
@@ -66,7 +66,8 @@
     "score": "ies",
     "direction": "lower_better",
     "sigma_ref": 120,
-    "familiarization_trials": 4
+    "familiarization_trials": 4,
+    "unit": {"kind": "seconds", "name": "seconds", "phrase": "per correct answer", "describe": "Seconds per correct answer."}
   },
   "presentations": [
     {

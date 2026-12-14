@@ -99,6 +99,21 @@ def semantic(spec, errs):
         if sign(d["step"]) != sign(d["max"] - d["min"]): e(f"difficulty.dimensions.{name}: step sign must match max - min")
         if d["type"] == "int" and any(x != int(x) for x in (d["min"], d["max"], d["start"], d["step"])):
             e(f"difficulty.dimensions.{name}: int dimension has non-integer values")
+        # 3b plain wording (14 Dec): every setting has a plain name; formats and words must fit
+        if not d.get("label"): e(f"difficulty.dimensions.{name}: needs a plain label")
+        fmt = d.get("format")
+        if fmt in ("share10", "share20"):
+            per = 10 if fmt == "share10" else 20
+            if not all(0 <= x <= 1 for x in (d["min"], d["max"])): e(f"difficulty.dimensions.{name}: {fmt} needs values between 0 and 1")
+            if any(abs(x * per - round(x * per)) > 1e-9 for x in (d["min"], d["max"], d["start"], d["step"])):
+                e(f"difficulty.dimensions.{name}: {fmt} values must be whole steps of 1/{per}")
+        if fmt == "grid" and d["type"] != "int": e(f"difficulty.dimensions.{name}: grid needs an int dimension")
+        if "values" in d:
+            if d["type"] != "int": e(f"difficulty.dimensions.{name}: values need an int dimension")
+            else:
+                count = int(round(abs(d["max"] - d["min"]) / abs(d["step"]))) + 1
+                if len(d["values"]) != count: e(f"difficulty.dimensions.{name}: {count} steps need {count} values, not {len(d['values'])}")
+            if fmt: e(f"difficulty.dimensions.{name}: give format or values, not both")
     # 4-5 assessment
     a = spec["assessment"]
     if a.get("type") == "ladder":
@@ -117,6 +132,28 @@ def semantic(spec, errs):
         missing = set(dims) - set(a["difficulty"]); extra = set(a["difficulty"]) - set(dims)
         if missing: e(f"assessment.difficulty: missing dimensions {sorted(missing)}")
         if extra: e(f"assessment.difficulty: unknown dimensions {sorted(extra)}")
+    # 5a editions (14 Dec) share the band field with age bands, so a task has one or the other
+    if "edition" in a and spec.get("age_bands"): e("assessment.edition: a task with age_bands cannot also have an edition")
+    # 5b plain unit for the result (14 Dec): how players read the score
+    u = a.get("unit", {})
+    kind = u.get("kind")
+    if a.get("type") == "ladder" and kind not in ("ladder_dim", "ladder_level"):
+        e("assessment.unit: a ladder needs kind ladder_dim or ladder_level")
+    if a.get("type") == "fixed_block":
+        want = {"rt_median": "seconds", "ies": "seconds", "accuracy": "percent_right", "dprime": "points"}.get(a.get("score"))
+        if kind != want: e(f"assessment.unit: score {a.get('score')} needs kind {want}, not {kind}")
+    if kind == "ladder_dim" and not u.get("did"): e("assessment.unit: ladder_dim needs did, the verb for one try")
+    if kind != "ladder_dim" and "did" in u: e("assessment.unit.did: only kind ladder_dim has a verb")
+    if kind == "ladder_dim":
+        dim = u.get("dimension")
+        if dim not in dims: e(f"assessment.unit.dimension: {dim} is not a difficulty dimension")
+        elif a.get("type") == "ladder":
+            vals = [lvl.get(dim) for lvl in a["levels"]]
+            if any(x is None for x in vals): e(f"assessment.unit.dimension: {dim} is missing from a level")
+            elif any(y < x for x, y in zip(vals, vals[1:])): e(f"assessment.unit.dimension: {dim} must not fall from one level to the next")
+            elif len(set(vals[:2])) < 2: e(f"assessment.unit.dimension: {dim} must change between levels 1 and 2")
+    elif "dimension" in u:
+        e("assessment.unit.dimension: only kind ladder_dim names a dimension")
     # 6 success rule
     if succ["rule"] == "correct_within_limit" and "rt_dimension" not in succ: e("measures.success: correct_within_limit needs rt_dimension")
     if succ["rule"] == "accuracy_at_least" and "value" not in succ: e("measures.success: accuracy_at_least needs value")
@@ -126,6 +163,11 @@ def semantic(spec, errs):
     if ad["scope"] == "round":
         if not ("round_harder_accuracy" in ad and "round_easier_accuracy" in ad): e("training.adaptation: round scope needs both accuracy thresholds")
         elif ad["round_easier_accuracy"] >= ad["round_harder_accuracy"]: e("training.adaptation: round_easier_accuracy must be < round_harder_accuracy")
+    # 8b placeholders in player text (14 Dec): {steps} reads the n dimension ("2 steps")
+    for txt in list(spec.get("instructions", [])) + [spec.get("reminder", "")]:
+        if "{steps}" in txt and "n" not in dims: e("instructions: {steps} needs an n dimension")
+        rest = txt.replace("{steps}", "")
+        if "{" in rest or "}" in rest: e(f"instructions: unknown placeholder in {txt!r}")
     # 8 presentations
     if sum(1 for p in spec["presentations"] if p.get("default")) != 1: e("presentations: exactly one must have default: true")
     # 10 age bands (13 Dec): the copy for each band must itself pass rules 3 and 5
@@ -147,6 +189,9 @@ def semantic(spec, errs):
         params = spec["generator"].get("params", {})
         for b in bands:
             where = f"age_bands {b['id']}"
+            for k, ov in b.get("dimensions", {}).items():
+                if "values" in dims.get(k, {}) and ("min" in ov or "step" in ov):
+                    e(f"{where}: {k} has a word for each step, so a band may change only its max and start")
             merged = {k: dict(v) for k, v in dims.items()}
             for k, over in b.get("dimensions", {}).items():
                 if k not in dims: e(f"{where}: '{k}' is not a difficulty dimension"); continue
@@ -178,12 +223,42 @@ def validate(path):
     if not errs: semantic(spec, errs)
     return errs
 
+def validate_skill_texts(task_files):
+    ## 14 Dec: every skill a game measures directly has its approved texts (data/skill_texts.json).
+    errs = []
+    path = os.path.join(ROOT, "data", "skill_texts.json")
+    try:
+        doc = json.load(open(path, encoding="utf8"))
+    except Exception as x:
+        return [f"data/skill_texts.json unreadable: {x}"]
+    texts = doc.get("skills", {})
+    primary = []
+    for f in task_files:
+        for sid in json.load(open(f, encoding="utf8")).get("targets", {}).get("primary", []):
+            if sid not in primary: primary.append(sid)
+    for sid in primary:
+        t = texts.get(sid)
+        if t is None: errs.append(f"skill {sid}: no texts"); continue
+        for k in ("name", "one_line", "what", "why", "in_avadhan"):
+            if not str(t.get(k, "")).strip(): errs.append(f"skill {sid}: empty {k}")
+        if len(t.get("where", [])) != 5: errs.append(f"skill {sid}: needs 5 'where you use it' items")
+    for sid in texts:
+        if sid not in primary: errs.append(f"skill {sid}: has texts but no game measures it directly")
+    grouped = [sid for g in doc.get("groups", []) for sid in g.get("skills", [])]
+    if sorted(grouped) != sorted(texts): errs.append("groups must list every skill exactly once")
+    return errs
+
 if __name__ == "__main__":
     files = sys.argv[1:] or sorted(f for f in glob.glob(os.path.join(ROOT, "tasks", "*.json")) if not f.endswith("manifest.json"))
     bad = 0
     for f in files:
         errs = validate(f)
         print(("FAIL " if errs else "ok   ") + os.path.relpath(f, ROOT))
+        for x in errs: print("     " + x)
+        bad += bool(errs)
+    if not sys.argv[1:]:
+        errs = validate_skill_texts(files)
+        print(("FAIL " if errs else "ok   ") + os.path.join("data", "skill_texts.json"))
         for x in errs: print("     " + x)
         bad += bool(errs)
     sys.exit(1 if bad else 0)

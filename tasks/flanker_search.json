@@ -23,9 +23,9 @@
   },
   "difficulty": {
     "dimensions": {
-      "flankers": { "type": "int", "min": 2, "max": 6, "start": 2, "step": 1, "label": "Flanking arrows" },
-      "incongruent_ratio": { "type": "float", "min": 0.3, "max": 0.8, "start": 0.4, "step": 0.1, "label": "Incongruent share" },
-      "response_window_ms": { "type": "int", "min": 1500, "max": 500, "start": 1200, "step": -100, "label": "Response window", "unit": "ms" }
+      "flankers": { "type": "int", "min": 2, "max": 6, "start": 2, "step": 1, "label": "Arrows beside the middle one" },
+      "incongruent_ratio": { "type": "float", "min": 0.3, "max": 0.8, "start": 0.4, "step": 0.1, "label": "Side arrows pointing the other way", "format": "share10" },
+      "response_window_ms": { "type": "int", "min": 1500, "max": 500, "start": 1200, "step": -100, "label": "Time to answer", "unit": "ms" }
     },
     "order": ["response_window_ms", "incongruent_ratio", "response_window_ms", "flankers"],
     "weights": { "flankers": 1.0, "incongruent_ratio": 1.0, "response_window_ms": 2.0 }
@@ -66,7 +66,8 @@
     "score": "ies",
     "direction": "lower_better",
     "sigma_ref": 50,
-    "familiarization_trials": 4
+    "familiarization_trials": 4,
+    "unit": {"kind": "seconds", "name": "seconds", "phrase": "per correct answer", "describe": "Seconds per correct answer."}
   },
   "presentations": [
     {

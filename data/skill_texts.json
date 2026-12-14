@@ -1,0 +1,358 @@
+{
+  "version": 1,
+  "about": "Plain texts for the skill pages and Profile, approved 14 Dec (mockup 8). One entry per skill a game measures directly. Shown as written: no claims that playing helps daily life; a game checks and challenges a skill.",
+  "groups": [
+    {
+      "name": "Memory",
+      "skills": [
+        "1.1.1.2",
+        "1.1.3.1",
+        "1.1.4.1",
+        "1.1.4.2"
+      ]
+    },
+    {
+      "name": "Attention",
+      "skills": [
+        "1.2.1",
+        "1.2.2",
+        "1.2.3",
+        "1.2.7"
+      ]
+    },
+    {
+      "name": "Processing Speed",
+      "skills": [
+        "1.3.1.1",
+        "1.3.1.4",
+        "1.3.2.1"
+      ]
+    },
+    {
+      "name": "Reasoning",
+      "skills": [
+        "1.4.2",
+        "1.4.7"
+      ]
+    },
+    {
+      "name": "Executive Function",
+      "skills": [
+        "1.5.1",
+        "1.5.1.1",
+        "1.5.1.2",
+        "1.5.2",
+        "1.5.4"
+      ]
+    },
+    {
+      "name": "Visuospatial Ability",
+      "skills": [
+        "1.8.3"
+      ]
+    },
+    {
+      "name": "Numerical Ability",
+      "skills": [
+        "1.9.2",
+        "1.9.3"
+      ]
+    }
+  ],
+  "skills": {
+    "1.1.1.2": {
+      "name": "Working Memory",
+      "one_line": "Holding and updating information in your head",
+      "what": "Working memory keeps a few things in mind for a few seconds while you use them. As something new comes in, it updates: older things are dropped or moved along.",
+      "why": "Most thinking needs something held in mind for a moment: a number you were just told, the start of a sentence, the next step of a plan. When it is full, things slip away.",
+      "where": [
+        "Remembering an OTP long enough to type it",
+        "Following a conversation while you think of what to say",
+        "Doing a sum in your head",
+        "Following instructions with several steps",
+        "Keeping score in a game"
+      ],
+      "in_avadhan": "Dual N-Back checks and challenges this skill. A square appears in one of nine places, in one of several colours. You tap Position when its place matches the square a set number of steps back, and Colour when its colour does."
+    },
+    "1.1.3.1": {
+      "name": "Associative Memory",
+      "one_line": "Remembering which things go together",
+      "what": "Associative memory links two things so that one brings back the other: a face and a name, a word and its meaning, a symbol and a number.",
+      "why": "Much of what you know is stored as pairs like these. When one half comes up, the link is what brings back the other half.",
+      "where": [
+        "Putting names to faces",
+        "Learning words in a new language",
+        "Remembering which key opens which door",
+        "Knowing what each icon on your phone does",
+        "Remembering who brought which dish to a party"
+      ],
+      "in_avadhan": "Pair Association checks and challenges this skill. You study a short list of symbol and word pairs, then pick the word that went with each symbol. Symbol Coding uses it too."
+    },
+    "1.1.4.1": {
+      "name": "Visual Memory",
+      "one_line": "Remembering what you have just seen",
+      "what": "Visual memory keeps a picture of something you have just seen, such as a pattern, a shape or a scene, so you can recall it after it has gone. It holds a whole picture at once, where Spatial Memory is about places and their order.",
+      "why": "You often need to keep a picture in mind after you look away: to compare it, to copy it, or to notice what has changed.",
+      "where": [
+        "Copying a drawing or a pattern",
+        "Spotting what has moved in a room",
+        "Remembering what a packet looked like on the shelf",
+        "Recognising a place you have seen once",
+        "Spot-the-difference puzzles"
+      ],
+      "in_avadhan": "Grid Recall checks and challenges this skill. Several squares light up at the same time. You remember the pattern, then tap every square that lit up, in any order."
+    },
+    "1.1.4.2": {
+      "name": "Spatial Memory",
+      "one_line": "Remembering where things are",
+      "what": "Spatial memory lets you remember where things are and the order you saw them in. It holds a picture of places in your mind for a short time, so you can look back at it.",
+      "why": "Without it, you would lose track of things as soon as you looked away. It is how you find things again, follow a route, and keep a layout in mind while you do something else.",
+      "where": [
+        "Remembering where you put your keys or phone",
+        "Finding your way back to where you parked",
+        "Following directions in a new building",
+        "Packing a bag or arranging a room",
+        "Card games where you remember where each card is"
+      ],
+      "in_avadhan": "Spatial Span checks and challenges this skill. Squares on a grid light up one after another, and you tap them back in the same order. It gets harder as you get it right."
+    },
+    "1.2.1": {
+      "name": "Sustained Attention",
+      "one_line": "Staying focused for a long time",
+      "what": "Sustained attention keeps your focus on one thing for a long time, even when it gets dull and little is happening.",
+      "why": "Focus drifts after a while, especially when nothing changes. Sustained attention is what keeps you on the task, so you don't miss the moment that matters.",
+      "where": [
+        "Reading a long chapter",
+        "Listening through a long lesson or meeting",
+        "Watching for your stop on a long bus or train ride",
+        "A long drive",
+        "Checking a long list for mistakes"
+      ],
+      "in_avadhan": "Vigilance Stream checks and challenges this skill. Letters appear one after another for a while, and you tap only when the letter X appears. Choice Reaction uses it too. Vigilance also comes from Vigilance Stream, so the two show the same numbers."
+    },
+    "1.2.2": {
+      "name": "Selective Attention",
+      "one_line": "Focusing on what matters and ignoring the rest",
+      "what": "Selective attention picks out the one thing you need and keeps out everything else around it.",
+      "why": "There is always more going on around you than you can take in. Selective attention lets you stay on what you need without being pulled away by the rest.",
+      "where": [
+        "Hearing one person in a noisy room",
+        "Finding a friend in a crowd",
+        "Reading with the TV on",
+        "Finding one item on a busy shelf",
+        "Spotting your name on a long list"
+      ],
+      "in_avadhan": "Flanker Search checks and challenges this skill. A row of arrows appears, and you tap the direction of the middle arrow only, while the arrows beside it may point the other way. Stroop Go/No-Go uses it too."
+    },
+    "1.2.3": {
+      "name": "Divided Attention",
+      "one_line": "Keeping track of two things at once",
+      "what": "Divided attention splits your focus between two things that happen at the same time, so you can keep track of both.",
+      "why": "Life often asks you to watch or do two things together. How well you split your attention decides how much of each you catch.",
+      "where": [
+        "Cooking two dishes at once",
+        "Listening to directions while you walk or cycle",
+        "Taking notes while someone talks",
+        "Keeping an eye on a child while you chat",
+        "Watching the ball and the players in a game"
+      ],
+      "in_avadhan": "Dual Task checks and challenges this skill. A letter and a digit appear together. You tap LETTER when the letter is a vowel and NUMBER when the digit is even. Dual N-Back uses it too."
+    },
+    "1.2.7": {
+      "name": "Vigilance",
+      "one_line": "Staying ready for something rare",
+      "what": "Vigilance is staying ready for something that hardly ever happens, so you notice it quickly when it does. It is close to Sustained Attention, which is about keeping your focus over a long time.",
+      "why": "When something is rare, it is easy to stop expecting it. Vigilance keeps you ready, so it doesn't slip past.",
+      "where": [
+        "Waiting for your token number to be called",
+        "Watching for a rare bird or animal",
+        "A lifeguard watching swimmers",
+        "Looking for one mistake in a long document",
+        "Watching a pot so it doesn't boil over"
+      ],
+      "in_avadhan": "Vigilance Stream checks and challenges this skill. Letters appear one after another, and you tap only when X appears. X is rare, so you have to stay ready. Sustained Attention also comes from Vigilance Stream, so the two show the same numbers."
+    },
+    "1.3.1.1": {
+      "name": "Perceptual Speed",
+      "one_line": "Taking in what you see, quickly",
+      "what": "Perceptual speed is how fast you can look at something, take it in and compare it with something else.",
+      "why": "Much of what you do starts with a quick look: checking, matching, finding. The faster you take things in, the more you get through.",
+      "where": [
+        "Checking a bill against what you bought",
+        "Finding a word on a page",
+        "Comparing two prices or codes",
+        "Matching socks or shoes",
+        "Reading signs as you walk past"
+      ],
+      "in_avadhan": "Symbol Coding checks and challenges this skill. A key at the top pairs each symbol with a digit. A large symbol appears in the middle, and you tap its digit. Flanker Search uses it too."
+    },
+    "1.3.1.4": {
+      "name": "Decision Speed",
+      "one_line": "How quickly you pick the right choice",
+      "what": "Decision speed is how fast you choose the right response when there is more than one option.",
+      "why": "Many quick moments need a choice, not only a reaction: which way to go, which button to press. The more choices there are, the longer it takes.",
+      "where": [
+        "Choosing which way to turn at a junction",
+        "Pressing the right button in a lift",
+        "Playing a fast card game",
+        "Deciding to stop or go at a signal",
+        "Catching or dodging a ball"
+      ],
+      "in_avadhan": "Choice Reaction checks and challenges this skill. A coloured circle appears, and you tap the button of the same colour. With more colours, there are more choices. Reaction Time also comes from Choice Reaction, so the two show the same numbers."
+    },
+    "1.3.2.1": {
+      "name": "Reaction Time",
+      "one_line": "How quickly you respond",
+      "what": "Reaction time is how long it takes you to respond once something happens.",
+      "why": "Fast responses count when there is little time: catching something, stopping in time, answering when you are called.",
+      "where": [
+        "Stopping when the person in front stops",
+        "Catching something that falls",
+        "Starting a race on “Go!”",
+        "Answering when your name is called",
+        "Fast games and sports"
+      ],
+      "in_avadhan": "Choice Reaction checks and challenges this skill. After a short pause a coloured circle appears, and you tap the button of the same colour as fast as you can. Decision Speed also comes from Choice Reaction, so the two show the same numbers."
+    },
+    "1.4.2": {
+      "name": "Inductive Reasoning",
+      "one_line": "Working out a rule from examples",
+      "what": "Inductive reasoning finds the rule behind a few examples, then uses it on something new.",
+      "why": "Rules are rarely written down. Spotting them from examples is how you work out what comes next or how something works.",
+      "where": [
+        "Working out the rules of a new game by watching",
+        "Guessing the next number in a series",
+        "Learning how a new app works by trying it",
+        "Noticing a pattern in what you spend",
+        "Solving puzzles"
+      ],
+      "in_avadhan": "Matrix Completion checks and challenges this skill. A 3×3 grid of figures follows hidden rules, the last figure is missing, and you pick the one that completes it. Pattern Recognition & Reasoning also comes from Matrix Completion, so the two show the same numbers."
+    },
+    "1.4.7": {
+      "name": "Pattern Recognition & Reasoning",
+      "one_line": "Seeing patterns and what comes next",
+      "what": "Pattern recognition notices what repeats or changes in a set of things, such as shape, colour, number or position, and uses it to work out what should come next.",
+      "why": "Patterns are everywhere: in numbers, pictures, music and words. Seeing them helps you make sense of things and fill in what is missing.",
+      "where": [
+        "The pattern in a tiled floor or a fabric",
+        "Noticing which days a shop is busy",
+        "Completing a sequence in a quiz",
+        "Rhythm in music and dance",
+        "Spotting the odd one out"
+      ],
+      "in_avadhan": "Matrix Completion checks and challenges this skill. Each row and column of the grid changes in a set way, and you find the figure that fits. Inductive Reasoning also comes from Matrix Completion, so the two show the same numbers."
+    },
+    "1.5.1": {
+      "name": "Inhibitory Control",
+      "one_line": "Stopping an automatic reaction",
+      "what": "Inhibitory control stops a habit or a first impulse, so you can do what the moment needs instead.",
+      "why": "Your first reaction is not always the right one. Being able to hold it back gives you a moment to do the right thing.",
+      "where": [
+        "Not answering back when you are angry",
+        "Putting your phone away while you study",
+        "Stopping at a red light when the road is empty",
+        "Waiting for your turn to speak",
+        "Sticking to a plan when something tempting comes up"
+      ],
+      "in_avadhan": "Stroop Go/No-Go checks and challenges this skill. You tap the ink colour of a word, not the word itself, and you don't tap at all when the word is grey. Response Inhibition and Conflict Inhibition also come from Stroop Go/No-Go, so all three show the same numbers."
+    },
+    "1.5.1.1": {
+      "name": "Response Inhibition",
+      "one_line": "Holding back when you shouldn't act",
+      "what": "Response inhibition stops an action you are about to make, at the last moment, when it turns out to be wrong.",
+      "why": "Sometimes the right move is to do nothing. Being able to stop in time keeps small slips from happening.",
+      "where": [
+        "Not pressing “send” too soon",
+        "Stopping at the kerb when a car appears",
+        "Pulling your hand back from something hot",
+        "Games like “Simon says”",
+        "Not tapping an advert by mistake"
+      ],
+      "in_avadhan": "In Stroop Go/No-Go, a grey word means don't tap, so you hold back the tap you were ready to make. Dual Task and Vigilance Stream use it too. Inhibitory Control and Conflict Inhibition also come from Stroop Go/No-Go, so all three show the same numbers."
+    },
+    "1.5.1.2": {
+      "name": "Conflict Inhibition",
+      "one_line": "Not being fooled by things that point the wrong way",
+      "what": "Conflict inhibition ignores a strong but wrong signal when two signals disagree, and follows the right one.",
+      "why": "Things often send mixed signals. Sorting the one that counts from the one that misleads keeps you from going the wrong way.",
+      "where": [
+        "A door marked “Pull” that looks as if it should be pushed",
+        "Reading a map that faces the other way",
+        "Walking or driving on the other side of the road abroad",
+        "Choosing the right exit when the signs disagree",
+        "Doing what a sign says, not what you expected"
+      ],
+      "in_avadhan": "In Stroop Go/No-Go, the word and its ink colour often disagree, such as RED written in blue ink, and you tap the ink colour. Inhibitory Control and Response Inhibition also come from Stroop Go/No-Go, so all three show the same numbers."
+    },
+    "1.5.2": {
+      "name": "Cognitive Flexibility",
+      "one_line": "Changing your thinking when things change",
+      "what": "Cognitive flexibility lets you drop one way of looking at something and take up another when the situation changes.",
+      "why": "Plans change and rules change. Being able to adjust lets you keep going instead of getting stuck on the old way.",
+      "where": [
+        "Finding another way when your usual road is closed",
+        "Seeing a problem from someone else's side",
+        "Changing plans when it starts to rain",
+        "Getting used to a new phone or app",
+        "Games whose rules change as you play"
+      ],
+      "in_avadhan": "Rule Switch checks and challenges this skill. A question above a coloured shape asks for its shape or its colour, and the question changes without warning. Task Switching also comes from Rule Switch, so the two show the same numbers."
+    },
+    "1.5.4": {
+      "name": "Task Switching",
+      "one_line": "Moving smoothly from one task to another",
+      "what": "Task switching moves your mind from one task, or one set of rules, to another and back again.",
+      "why": "Every switch costs a little time and care. Doing it smoothly matters when you have to keep going back and forth.",
+      "where": [
+        "Going between homework subjects",
+        "Answering a message, then going back to work",
+        "Cooking while you help someone with a question",
+        "Changing between two languages",
+        "Switching from attack to defence in a game"
+      ],
+      "in_avadhan": "Rule Switch checks and challenges this skill. One turn asks for the shape, the next may ask for the colour, so you switch rules as you go. Cognitive Flexibility also comes from Rule Switch, so the two show the same numbers."
+    },
+    "1.8.3": {
+      "name": "Mental Rotation",
+      "one_line": "Turning shapes around in your mind",
+      "what": "Mental rotation turns a picture of an object around in your head, to see how it would look from another side.",
+      "why": "Things don't always face the way you need. Turning them in your mind tells you whether they match or fit, before you move anything.",
+      "where": [
+        "Fitting a suitcase into a car boot",
+        "Reading a map held upside down",
+        "Putting together flat-pack furniture",
+        "Games with falling blocks",
+        "Parking a car or a cycle in a tight spot"
+      ],
+      "in_avadhan": "The Mental Rotation game checks and challenges this skill. Two block figures appear side by side. The right one is the left one turned, or its mirror image turned, and you decide which."
+    },
+    "1.9.2": {
+      "name": "Numerical Comparison",
+      "one_line": "Telling quickly which number is bigger",
+      "what": "Numerical comparison is a quick sense of which of two numbers is bigger, without counting or working it out.",
+      "why": "Comparing amounts comes up all the time, often in a hurry: prices, scores, times.",
+      "where": [
+        "Seeing which offer is cheaper",
+        "Checking which queue is shorter",
+        "Comparing scores",
+        "Reading a clock or a speedometer",
+        "Checking your change"
+      ],
+      "in_avadhan": "Number Sprint checks and challenges this skill. Now and then two numbers appear instead of a sum, and you tap the larger one. Mental Arithmetic also comes from Number Sprint, so the two show the same numbers."
+    },
+    "1.9.3": {
+      "name": "Mental Arithmetic",
+      "one_line": "Working out sums in your head",
+      "what": "Mental arithmetic is adding, taking away and multiplying in your head, without paper or a calculator.",
+      "why": "Quick sums come up every day. Doing them in your head is faster than reaching for a phone, and you notice sooner when a number looks wrong.",
+      "where": [
+        "Working out change when you shop",
+        "Splitting a bill between friends",
+        "Adding up scores",
+        "Working out when to leave to be on time",
+        "Doubling a recipe"
+      ],
+      "in_avadhan": "Number Sprint checks and challenges this skill. A sum appears, and you tap the correct answer among four before time runs out. Players aged 6 to 12 get smaller numbers and more time. Numerical Comparison also comes from Number Sprint, so the two show the same numbers."
+    }
+  }
+}

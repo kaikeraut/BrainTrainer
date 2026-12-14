@@ -42,7 +42,7 @@
         "max": 0.8,
         "start": 0.4,
         "step": 0.1,
-        "label": "Incongruent share"
+        "label": "Words that don't match their ink", "format": "share10"
       },
       "nogo_ratio": {
         "type": "float",
@@ -50,7 +50,7 @@
         "max": 0.4,
         "start": 0.2,
         "step": 0.1,
-        "label": "No-go share"
+        "label": "Grey words (don't tap)", "format": "share10"
       },
       "response_window_ms": {
         "type": "int",
@@ -58,7 +58,7 @@
         "max": 450,
         "start": 1200,
         "step": -150,
-        "label": "Response window",
+        "label": "Time to answer",
         "unit": "ms"
       }
     },
@@ -154,7 +154,8 @@
     "score": "ies",
     "direction": "lower_better",
     "sigma_ref": 60,
-    "familiarization_trials": 4
+    "familiarization_trials": 4,
+    "unit": {"kind": "seconds", "name": "seconds", "phrase": "per correct answer", "describe": "Seconds per correct answer."}
   },
   "presentations": [
     {

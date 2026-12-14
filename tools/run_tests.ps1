@@ -5,10 +5,15 @@ $failed = 0
 & $godot --headless --path $root --import 2>&1 | Out-Null   # registers new class_name scripts
 & python -I "$root\tools\validate_taskspec.py"
 if ($LASTEXITCODE -ne 0) { $failed = 1 }
-foreach ($scene in @("res://tests/sim_test.tscn", "res://tests/back_nav_test.tscn", "res://tests/touch_test.tscn", "res://tests/people_test.tscn", "res://tests/assessment_test.tscn", "res://tests/planner_test.tscn", "res://tests/task_conformance_test.tscn", "res://tests/ui_smoke_test.tscn", "res://tests/session_flow_test.tscn", "res://tests/presentation_conformance_test.tscn")) {
+foreach ($scene in @("res://tests/sim_test.tscn", "res://tests/back_nav_test.tscn", "res://tests/touch_test.tscn", "res://tests/people_test.tscn", "res://tests/assessment_test.tscn", "res://tests/planner_test.tscn", "res://tests/task_conformance_test.tscn", "res://tests/ui_smoke_test.tscn", "res://tests/session_flow_test.tscn", "res://tests/presentation_conformance_test.tscn", "res://tests/reports_test.tscn", "res://tests/wording_test.tscn")) {
   Write-Host "=== $scene ==="
-  & $godot --headless --path $root $scene 2>&1 | Where-Object { $_ -match "^(ok|FAIL|ALL PASSED|\d+ FAILURES|test dir)" }
-  if ($LASTEXITCODE -ne 0) { $failed = 1 }
+  $out = & $godot --headless --path $root $scene 2>&1 | ForEach-Object { "$_" }
+  $code = $LASTEXITCODE
+  $out | Where-Object { $_ -match "^(ok|FAIL|ALL PASSED|\d+ FAILURES|test dir)" }
+  # 14 Dec: a script error stops a test function midway without a FAIL line, so it fails the run too
+  $errs = @($out | Where-Object { $_ -match "SCRIPT ERROR" })
+  if ($errs.Count -gt 0) { $errs | ForEach-Object { Write-Host "  $_" }; Write-Host "  $($errs.Count) script error(s)"; $failed = 1 }
+  if ($code -ne 0) { $failed = 1 }
 }
 Get-ChildItem "$env:APPDATA\Godot\app_userdata\Avadhan" -Directory -Filter "test_*" | Remove-Item -Recurse -Force
 if ($failed) { Write-Host "SOME TESTS FAILED"; exit 1 } else { Write-Host "ALL TEST SCENES PASSED"; exit 0 }

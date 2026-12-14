@@ -19,6 +19,13 @@ var time_pill: PanelContainer
 var task_strip: HBoxContainer
 var dots: UIDots
 var progress: UIBar
+var diff_row: HBoxContainer   # 14 Dec, mockup 7: the difficulty during play, not in assessments
+var diff_bar: UIBar
+var diff_value: Label
+var diff_arrow: UIIcon
+var diff_tween: Tween
+var diff_now := -1.0   # the current game's difficulty, 0..1; -1 before it is known
+var diff_gen := 0
 var session_id := ""
 var started_at := ""
 var points := 0
@@ -26,6 +33,7 @@ var points_run := 0
 var points_round := 0
 var streak := 0
 var trials_total := 0
+var active_s := 0.0   # time on screen in this session's games (14 Dec), pauses not counted
 var correct_total := 0
 var run_summaries: Array = []
 var current: TaskRunner
@@ -125,7 +133,66 @@ func _build_hud() -> Control:
 	progress = UIBar.new(0.0, UIStyle.ACCENT, 4)
 	progress.visible = false
 	v.add_child(progress)
+	v.add_child(_build_diff_row())
 	return m
+
+
+func _build_diff_row() -> Control:
+	## "Difficulty ▬▬▬── ↑ 42%" under the answer dots (mockup 7): it slides with
+	## every change and a small arrow shows for a second.
+	diff_row = UI.hbox(8)
+	diff_row.custom_minimum_size = Vector2(UIStyle.px(250), 0)
+	diff_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var dl := UI.label("Difficulty", "Tiny")
+	dl.add_theme_color_override("font_color", UIStyle.MUTED)
+	diff_row.add_child(dl)
+	diff_bar = UIBar.new(0.0, UIStyle.ACCENT, 4)
+	diff_bar.track = UIStyle.SURFACE_HI
+	diff_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	diff_row.add_child(diff_bar)
+	var vr := UI.hbox(3)
+	vr.alignment = BoxContainer.ALIGNMENT_END
+	vr.custom_minimum_size = Vector2(UIStyle.px(46), 0)
+	diff_arrow = UIIcon.new("arrow_up", UIStyle.ACCENT, UIStyle.px(11))
+	diff_arrow.weight = 2.8
+	diff_arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	diff_arrow.visible = false
+	vr.add_child(diff_arrow)
+	diff_value = UI.label("", "Tiny")
+	diff_value.add_theme_color_override("font_color", UIStyle.TEXT)
+	diff_value.add_theme_font_override("font", UIStyle.bold_font())
+	vr.add_child(diff_value)
+	diff_row.add_child(vr)
+	diff_row.visible = false
+	return diff_row
+
+
+func _on_difficulty_now(_run_id: String, value: float, change: int) -> void:
+	var first := diff_now < 0.0
+	diff_now = value
+	diff_value.text = "%d%%" % int(round(value * 100.0))
+	if diff_tween:
+		diff_tween.kill()
+		diff_tween = null
+	if first or change == 0:
+		diff_bar.set_value(value)
+	else:
+		diff_tween = create_tween()
+		diff_tween.tween_method(diff_bar.set_value, diff_bar.value, value, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if change != 0:
+		diff_arrow.kind = "arrow_up" if change > 0 else "arrow_down"
+		diff_arrow.set_color(UIStyle.ACCENT if change > 0 else UIStyle.PROGRESS)
+		diff_arrow.visible = true
+		diff_gen += 1
+		var tw := create_tween()   # ends with this page, so it never fires after the session closes
+		tw.tween_interval(1.0)
+		tw.tween_callback(_hide_arrow.bind(diff_gen))
+	_hud()
+
+
+func _hide_arrow(g: int) -> void:
+	if g == diff_gen:   # a newer change keeps its own second
+		diff_arrow.visible = false
 
 
 func _on_end() -> void:
@@ -295,14 +362,14 @@ func _run_session() -> void:
 		"runs": run_summaries.size(), "trials": trials_total,
 		"accuracy": float(correct_total) / trials_total if trials_total > 0 else 0.0,
 		"points": points, "stopped_early": stop_requested, "time_up": time_up,
-		"runs_planned": plan.size(),
+		"runs_planned": plan.size(), "active_s": snappedf(active_s, 0.1),
 		"new_unlocks": new_unlocks, "new_achievements": new_achievements,
 		"run_summaries": run_summaries, "assessment_parts": part_notes,
 	}
 	var row := {
 		"id": session_id, "player_id": Profile.player.get("id", ""), "started_at": started_at,
 		"ended_at": summary["ended_at"], "planned_duration_s": int(cfg.get("duration_s", 0)), "kind": session_mode,
-		"plan": plan, "summary": summary, "aborted": stop_requested,
+		"plan": plan, "summary": summary, "aborted": stop_requested, "active_s": snappedf(active_s, 0.1),
 	}
 	if session_mode == "training":   # free play has no check-in
 		row["alertness"] = int(cfg["alertness"])
@@ -329,7 +396,8 @@ func _run_parts(task_id: String) -> void:
 			break
 		part_notes = part_notes.filter(func(n): return n["task_id"] != task_id)
 		part_notes.append({"task_id": task_id, "kind": str(s.get("series_kind", "baseline")),
-			"parts_done": int(s.get("series_parts_done", 0)), "complete": bool(s.get("series_complete", false))})
+			"parts_done": int(s.get("series_parts_done", 0)), "complete": bool(s.get("series_complete", false)),
+			"assessment_id": str(s.get("assessment", {}).get("id", ""))})   # the summary says the result (mockup 6)
 		if s.get("series_complete", false) or not s.get("next_part_now", false):
 			break
 	time_pill.visible = timed
@@ -356,7 +424,7 @@ func _run_one(spec: TaskSpec, mode: String, slot_name: String, rounds: int, star
 	runner.assessment_series = series
 	part_title = "Assessment"
 	if mode == "assessment" and not series.is_empty():
-		part_title = "%s · Part %d of %d" % [PresentationBase.KIND_NAMES.get(str(series.get("kind", "")), "Assessment"), int(series.get("parts_done", 0)) + 1, Profile.PARTS]
+		part_title = "Assessment · part %d of %d" % [int(series.get("parts_done", 0)) + 1, Profile.PARTS]
 	if mode == "training":
 		runner.start_difficulty = start_d
 		runner.trial_started.connect(func(_r, _i, _d, _s): clock_started = true)
@@ -369,12 +437,14 @@ func _run_one(spec: TaskSpec, mode: String, slot_name: String, rounds: int, star
 	points_round = 0
 	assess_done = 0
 	current_mode = mode
+	diff_now = -1.0   # the bar shows this game's difficulty once the runner gives it
 	if pres.get("context") is Dictionary:
-		pres.context["next_label"] = "Next task" if has_next and not time_up else "See summary"
+		pres.context["next_label"] = "Next game" if has_next and not time_up else "See summary"
 		pres.context["points_round"] = 0
 		pres.context["points_run"] = 0
 	runner.trial_scored.connect(_on_trial_scored)
 	runner.round_started.connect(_on_round_started)
+	runner.difficulty_now.connect(_on_difficulty_now)
 	add_child(runner)
 	current = runner
 	current_pres = pres
@@ -382,6 +452,7 @@ func _run_one(spec: TaskSpec, mode: String, slot_name: String, rounds: int, star
 		runner.hold()   # a new task under an open sheet waits too
 	_hud()
 	var summary: Dictionary = await runner.run()
+	active_s += float(summary.get("active_s", 0.0))
 	current = null
 	current_pres = null
 	runner.queue_free()
@@ -425,7 +496,8 @@ func _on_trial_scored(_run_id: String, _index: int, m: Dictionary) -> void:
 
 
 func _hud() -> void:
-	task_strip.visible = current_mode != "assessment" and session_mode != "free_play"   # a part or a replay is not one of the session's tasks
+	task_strip.visible = current_mode != "assessment" and session_mode != "free_play"   # a part or a replay is not one of the session's games
+	diff_row.visible = current_mode != "assessment" and diff_now >= 0.0   # an assessment's difficulty never changes
 	if current_mode == "assessment":
 		title_label.text = part_title
 		var total := 0
@@ -443,8 +515,8 @@ func _hud() -> void:
 			if round_index >= 0:
 				t += " · Round %d" % (round_index + 1)
 		else:
-			t = "Task %d of %d" % [slot_index, slot_count]
-			if round_index >= 0:
+			t = "Game %d of %d" % [slot_index, slot_count]
+			if round_index >= 0 and round_count > 1:   # "Round 1 of 1" is left out (mockup 7)
 				t += " · Round %d of %d" % [round_index + 1, round_count]
 		title_label.text = t
 		var cols: Array = []

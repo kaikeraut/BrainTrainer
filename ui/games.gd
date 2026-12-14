@@ -8,7 +8,7 @@ extends Control
 func _ready() -> void:
 	var col := UI.screen(self, "", 30)
 	col.add_child(UI.header_row("Games", null, go_back))
-	col.add_child(UI.label("Play any open game, one round at a time. Difficulty carries on from your sessions and you earn XP, but it doesn't count as a session.", "Muted", true))
+	col.add_child(UI.label("Play any unlocked game, one round at a time. Difficulty carries on from your sessions and you earn XP, but it doesn't count as a session.", "Muted", true))
 	var specs: Array = Tasks.all()
 	var order := {}
 	for i in specs.size():

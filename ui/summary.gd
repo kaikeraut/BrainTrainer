@@ -1,7 +1,8 @@
 extends Control
-## Session summary (frame 08; F4.7, F8.5): what was measured first (trials,
-## accuracy), then the game layer (points, level, XP), the runs with their reach,
-## and anything unlocked. Wording stays motivation-safe (F8.9).
+## Session summary (frame 08; F4.7, F8.5): what was measured first (answers,
+## accuracy), then the game layer (points, level, XP), the games played with the
+## difficulty they reached, and anything unlocked. Wording stays motivation-safe
+## (F8.9); words from mockup 6 (14 Dec).
 ## A replay from Games (13 Dec, mode "free_play") ends here too; Done goes back to Games.
 
 var done_target := "res://ui/main.tscn"
@@ -13,7 +14,7 @@ func _ready() -> void:
 	var col := UI.screen(self, "", 36)
 	var eyebrow := "Session complete"
 	if free:
-		eyebrow = "Free play ended early" if s.get("stopped_early", false) else "Free play"
+		eyebrow = "Game stopped early" if s.get("stopped_early", false) else "Game finished"
 	elif s.get("time_up", false) and int(s.get("runs", 0)) < int(s.get("runs_planned", 0)):
 		eyebrow = "Time is up"
 	elif s.get("stopped_early", false):
@@ -22,10 +23,10 @@ func _ready() -> void:
 	var mins := _minutes(s)
 	col.add_child(UI.label("%d minute%s well spent" % [mins, "s" if mins != 1 else ""], "Title", true))
 	if s.get("stopped_early", false):
-		col.add_child(UI.label("Every finished trial is saved.", "Muted", true))
+		col.add_child(UI.label("Every answer you finished is saved.", "Muted", true))
 
 	var tiles := UI.hbox(10)
-	tiles.add_child(UI.stat_tile(str(int(s.get("trials", 0))), "trials"))
+	tiles.add_child(UI.stat_tile(str(int(s.get("trials", 0))), "answers"))
 	tiles.add_child(UI.stat_tile("%d%%" % int(round(float(s.get("accuracy", 0.0)) * 100.0)), "accuracy"))
 	tiles.add_child(UI.stat_tile("+%d" % int(s.get("points", 0)), "points", UIStyle.PROGRESS))
 	col.add_child(tiles)
@@ -45,7 +46,7 @@ func _ready() -> void:
 	var runs: Array = s.get("run_summaries", [])
 	if not runs.is_empty():
 		var rc := UI.card(col, "Card", 14)
-		rc.add_child(UI.label("Runs", "Subheading"))
+		rc.add_child(UI.label("Games played", "Subheading"))
 		for r in runs:
 			var spec := Tasks.get_spec(str(r["task_id"]))
 			var row := UI.vbox(6)
@@ -53,14 +54,14 @@ func _ready() -> void:
 			var nm := UI.label(spec.display_name if spec else str(r["task_id"]), "Body", true)
 			top.add_child(nm)
 			top.add_child(_slot_chip(str(r.get("slot", ""))))
-			top.add_child(UI.label("%d%%" % int(round(float(r.get("accuracy", 0.0)) * 100.0)), "Subheading"))
+			top.add_child(UI.label("%d%% right" % int(round(float(r.get("accuracy", 0.0)) * 100.0)), "Subheading"))
 			row.add_child(top)
 			var br := UI.hbox(10)
 			var b := UI.bar(float(r.get("reach", 0.0)), UIStyle.ACCENT, 6)
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			br.add_child(b)
-			br.add_child(UI.label("reach %d%%" % int(round(float(r.get("reach", 0.0)) * 100.0)), "Small"))
+			br.add_child(UI.label("Difficulty reached %d%%" % int(round(float(r.get("reach", 0.0)) * 100.0)), "Small"))
 			row.add_child(br)
 			rc.add_child(row)
 
@@ -70,25 +71,39 @@ func _ready() -> void:
 			continue
 		var prim: Array = spec.data.get("targets", {}).get("primary", [])
 		var skill := Tasks.skill_name(str(prim[0])) if not prim.is_empty() else ""
-		UI.banner(col, "sparkle", "Unlocked: %s\n%s. It joins your next session." % [spec.display_name, skill], "", Callable(), false)
+		var unlocked := "Unlocked: %s, for %s. It joins your next session." % [spec.display_name, skill] if skill != "" else "Unlocked: %s. It joins your next session." % spec.display_name
+		UI.banner(col, "sparkle", unlocked, "", Callable(), false)
 	for n in s.get("assessment_parts", []):
 		var pspec := Tasks.get_spec(str(n.get("task_id", "")))
 		if pspec == null:
 			continue
-		var kind := "check-up" if str(n.get("kind", "baseline")) == "checkup" else "baseline"
-		var line := "%s %s complete. Your index is on your profile." % [pspec.display_name, kind]
-		if not n.get("complete", false):
-			line = "%s %s: part %d of %d done. The next part starts your next session." % [pspec.display_name, kind, int(n.get("parts_done", 1)), Profile.PARTS]
-		UI.banner(col, "target", line, "", Callable(), false)
+		UI.banner(col, "target", part_line(pspec, n), "", Callable(), false)
 	for id in s.get("new_achievements", []):
 		UI.banner(col, "star", str(Achievements.RULES.get(id, id)), "", Callable(), true)
 
-	col.add_child(UI.label("Points and levels are game progress. Your skill profile only changes through assessments.", "Small", true, HORIZONTAL_ALIGNMENT_CENTER))
+	col.add_child(UI.label("Points and levels show how much you play. Your skills on Profile change only through assessments.", "Small", true, HORIZONTAL_ALIGNMENT_CENTER))
 	done_target = "res://ui/games.tscn" if free else "res://ui/main.tscn"
 	col.add_child(UI.primary("Done", go_back))
 	var see := UI.button("See profile", "GhostButton", 52, func(): UI.go_to("res://ui/profile.tscn"))
 	see.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_child(see)
+
+
+static func part_line(spec: TaskSpec, n: Dictionary) -> String:
+	## Mockup 6: "Spatial Span assessment: part 1 of 3 done. Part 2 comes first in
+	## your next session." / "Spatial Span assessment done. Your starting point is
+	## about 4 squares. You'll find it on Profile." / "… done. Better than your
+	## start: about 5 squares now, 4 at the start."
+	var done := int(n.get("parts_done", 1))
+	if not n.get("complete", false):
+		return "%s assessment: part %d of %d done. Part %d comes first in your next session." % [spec.display_name, done, Profile.PARTS, done + 1]
+	var all := Store.read_all("assessments")
+	var id := str(n.get("assessment_id", ""))
+	for r in all:
+		if id != "" and str(r.get("id", "")) == id:
+			var own := SkillView.own_rows(spec, Tasks.rows_in_band(all))
+			return "%s assessment done. %s" % [spec.display_name, SkillView.assessment_result_text(spec, own, r)]
+	return "%s assessment done. You'll find it on Profile." % spec.display_name
 
 
 static func _minutes(s: Dictionary) -> int:

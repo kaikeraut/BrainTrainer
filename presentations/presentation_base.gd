@@ -1,16 +1,16 @@
 class_name PresentationBase
 extends Control
 ## Contract from design/02_task_anatomy.md section 6, plus the shared pages every
-## presentation inherits (Avadhan design, frames 04, 06 and 07): instructions,
-## between rounds (always waits for a tap, decided 12 Dec), task complete and the
-## confidence sheet. A presentation renders and collects input; it never scores,
-## adapts, or sees the expected answer before show_feedback.
+## presentation inherits (Avadhan design, frames 04, 06 and 07; wording from
+## mockup 7, 14 Dec): instructions, between rounds (always waits for a tap, decided
+## 12 Dec), game complete, the assessment pages and the confidence sheet. A
+## presentation renders and collects input; it never scores, adapts, or sees the
+## expected answer before show_feedback.
 
 signal _overlay_pressed
 signal _confidence_chosen(level: int)
 
-const SLOT_NAMES := {"warm_up": "Warm-up", "core": "Core", "challenge": "Challenge", "cool_down": "Cool-down", "assessment": "Assessment", "free_play": "Free play"}
-const KIND_NAMES := {"baseline": "Baseline", "checkup": "Check-up"}
+const SLOT_NAMES := {"warm_up": "Warm-up", "core": "Main game", "challenge": "Challenge", "cool_down": "Cool-down", "assessment": "Assessment", "free_play": "Free play"}
 
 var _overlay: PanelContainer
 var _overlay_body: VBoxContainer
@@ -97,7 +97,7 @@ func _ensure_ui() -> void:
 		row.add_child(b)
 		_conf_buttons.append(b)
 		level += 1
-	cbox.add_child(UI.label("Asked on one trial per round. It builds your calibration report, not your score.", "Small", true, HORIZONTAL_ALIGNMENT_CENTER))
+	cbox.add_child(UI.label("We ask this once a round. It doesn't change your score.", "Small", true, HORIZONTAL_ALIGNMENT_CENTER))
 	add_child(_conf_panel)
 	_conf_panel.visible = false
 
@@ -217,8 +217,8 @@ func show_feedback(_result: Dictionary, _mode: String) -> void:
 	pass
 
 
-## Between rounds (frame 07): three tiles, one plain sentence about difficulty,
-## the trial strip, and Next round. Nothing starts until the player taps.
+## Between rounds (frame 07, mockup 7): three tiles, the difficulty card, the
+## answer strip, and Next round. Nothing starts until the player taps.
 func show_round_break(info: Dictionary) -> void:
 	_round_page(info, "Round %d of %d done" % [int(info.get("round_index", 0)) + 1, int(info.get("rounds", 1))])
 	await _await_button("Next round")
@@ -237,7 +237,7 @@ func _round_page(info: Dictionary, eyebrow: String) -> void:
 	_add(UI.label(eyebrow, "Eyebrow"))
 	_add(UI.label(_phrase(float(info.get("accuracy", 0.0))), "Title", true))
 	_add(_tiles(float(info.get("accuracy", 0.0)), int(info.get("rt_median_ms", 0)), int(context.get("points_round", 0))))
-	_add_change_card(info.get("change", {}), float(info.get("reach", 0.0)))
+	_add_difficulty_card(info.get("changes", {}))   # this round: its start to now
 	_add_strip_card("This round", info.get("outcomes", []))
 
 
@@ -245,24 +245,22 @@ func show_completion(summary: Dictionary) -> void:
 	_ensure_ui()
 	_clear_body()
 	if str(summary.get("mode", "")) == "assessment":
-		var kind := str(context.get("series_kind", ""))
-		_add(UI.label("%s complete" % KIND_NAMES.get(kind, "Assessment"), "Eyebrow"))
+		_add(UI.label("Assessment complete", "Eyebrow"))
 		_add(UI.label(spec_ref.display_name if spec_ref else "", "Title", true))
-		if kind != "":
+		if str(context.get("series_kind", "")) != "":
 			_add(_parts_strip(int(context.get("parts", 3)), int(context.get("parts", 3))))
-		_add(UI.label("Your index is on your profile. Assessments only measure: no difficulty changes and no points.", "Muted", true))
+		# "Your starting point is about 4 squares. You'll find it on Profile." (mockup 7)
+		_add(UI.label(str(summary.get("result_text", "You'll find it on Profile.")), "Muted", true))
 		await _await_button("Continue")
 		return
-	_add(UI.label("Task complete", "Eyebrow"))
+	_add(UI.label("Game complete", "Eyebrow"))
 	_add(UI.label(_phrase(float(summary.get("accuracy", 0.0))), "Title", true))
 	_add(_tiles(float(summary.get("accuracy", 0.0)), int(summary.get("rt_median_ms", 0)), int(context.get("points_run", 0))))
-	var ch: Dictionary = {}
-	if spec_ref:
-		ch = TaskRunner.describe_change(spec_ref, summary.get("start_difficulty", {}), summary.get("end_difficulty", {}))
-	_add_change_card(ch, float(summary.get("reach", 0.0)))
+	if spec_ref:   # the whole game: its start to its end
+		_add_difficulty_card(TaskRunner.describe_changes(spec_ref, summary.get("start_difficulty", {}), summary.get("end_difficulty", {})))
 	var info: Dictionary = summary.get("last_round", {})
 	_add_strip_card("Last round", info.get("outcomes", []))
-	await _await_button(str(context.get("next_label", "Next task")))
+	await _await_button(str(context.get("next_label", "Next game")))
 
 
 ## After part 1 or 2 of a 3-part series (13 Dec): the player does the next part
@@ -273,11 +271,11 @@ func show_part_done(info: Dictionary) -> bool:
 	var done := int(info.get("parts_done", 1))
 	var parts := int(info.get("parts", 3))
 	var left := parts - done
-	_add(UI.label(KIND_NAMES.get(str(info.get("kind", "baseline")), "Assessment"), "Eyebrow"))
+	_add(UI.label("Assessment", "Eyebrow"))
 	_add(UI.label("Part %d of %d done" % [done, parts], "Title", true))
 	_add(UI.label(spec_ref.display_name if spec_ref else "", "Subheading", true))
 	_add(_parts_strip(done, parts))
-	_add(UI.label("%d part%s left, about a minute each. Do the next one now, or later: it then starts your next session." % [left, "s" if left != 1 else ""], "Muted", true))
+	_add(UI.label("%d part%s left, about a minute each. Do the next one now, or later: it then comes first in your next session." % [left, "s" if left != 1 else ""], "Muted", true))
 	return await _await_choice("Next part now", "Later")
 
 
@@ -300,7 +298,7 @@ func _eyebrow() -> String:
 	var parts: Array = []
 	var slot := str(context.get("slot", ""))
 	if context.has("part"):
-		parts.append("%s · part %d of %d" % [KIND_NAMES.get(str(context.get("series_kind", "")), "Assessment"), int(context["part"]), int(context.get("parts", 3))])
+		parts.append("Assessment · part %d of %d" % [int(context["part"]), int(context.get("parts", 3))])
 	elif SLOT_NAMES.has(slot):
 		parts.append(SLOT_NAMES[slot])
 	if spec_ref:
@@ -315,10 +313,10 @@ func _meta_line() -> String:
 	if trials <= 0:
 		return ""
 	var minutes := maxi(1, int(round(trials * float(context.get("typical_trial_s", 2.0)) / 60.0)))
-	var parts: Array = ["%d trials" % trials, "about %d minute%s" % [minutes, "s" if minutes != 1 else ""]]
+	var parts: Array = ["%d answer%s" % [trials, "s" if trials != 1 else ""], "about %d minute%s" % [minutes, "s" if minutes != 1 else ""]]
 	var practice := int(context.get("practice", 0))
 	if practice > 0:
-		parts.append("%d practice trials first" % practice)
+		parts.append("%d to practise first" % practice)
 	return " · ".join(PackedStringArray(parts))
 
 
@@ -347,33 +345,87 @@ static func _phrase(acc: float) -> String:
 
 
 static func _tiles(acc: float, rt_ms: int, points: int) -> HBoxContainer:
+	## "87% right", "0.63 s typical answer" (the median), "+473 points" (mockup 7).
 	var row := UI.hbox(10)
-	row.add_child(UI.stat_tile("%d%%" % int(round(acc * 100.0)), "accuracy"))
-	row.add_child(UI.stat_tile(str(rt_ms) if rt_ms > 0 else "-", "ms median"))
+	row.add_child(UI.stat_tile("%d%%" % int(round(acc * 100.0)), "right"))
+	row.add_child(UI.stat_tile(PlainUnits.seconds(rt_ms / 1000.0) + " s" if rt_ms > 0 else "-", "typical answer"))
 	row.add_child(UI.stat_tile("+%d" % points, "points", UIStyle.PROGRESS))
 	return row
 
 
-func _add_change_card(ch: Dictionary, reach: float) -> void:
-	var card := UI.card(_overlay_body, "Card", 6)
-	var row := UI.hbox(12)
-	card.add_child(row)
+## The difficulty card (mockup 7): "Difficulty up: 14% → 43%", a bar from the start
+## to now, and every setting in plain words: the ones that changed ("Time to
+## answer: 0.75 s, was 1.05 s"), then the ones that did not. ch comes from
+## TaskRunner.describe_changes.
+func _add_difficulty_card(ch: Dictionary) -> void:
+	if ch.is_empty():
+		return
+	var card := UI.card(_overlay_body, "Card", 8)
+	for c in difficulty_card_parts(ch):
+		card.add_child(c)
+
+
+static func difficulty_card_parts(ch: Dictionary) -> Array:
+	var a := float(ch.get("from", 0.0))
+	var b := float(ch.get("to", 0.0))
+	var pa := int(round(a * 100.0))
+	var pb := int(round(b * 100.0))
+	var dir := str(ch.get("direction", "steady"))
+	if pa == pb:
+		dir = "steady"   # settings moved both ways and the percent stayed the same
+	var head := UI.hbox(10)
 	var kind := "minus"
 	var col := UIStyle.MUTED
-	var title := "Difficulty steady"
-	var text := "Same settings as before."
-	if not ch.is_empty():
-		var harder: bool = ch["harder"]
-		kind = "arrow_up" if harder else "arrow_down"
-		col = UIStyle.ACCENT if harder else UIStyle.PROGRESS
-		title = "Difficulty up" if harder else "Difficulty down"
-		text = "%s: %s, was %s." % [str(ch["label"]), fmt_value(ch["new"], str(ch["unit"])), fmt_value(ch["old"], str(ch["unit"]))]
-	row.add_child(UI.icon(kind, col, 24))
-	var v := UI.vbox(2)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_child(UI.label(title, "Subheading"))
-	v.add_child(UI.label(text + " Reach %d%% of this task's range." % int(round(reach * 100.0)), "Muted", true))
-	row.add_child(v)
+	var title := "Difficulty steady at %d%%" % pb
+	if dir == "up":
+		kind = "arrow_up"
+		col = UIStyle.ACCENT
+		title = "Difficulty up: %d%% → %d%%" % [pa, pb]
+	elif dir == "down":
+		kind = "arrow_down"
+		col = UIStyle.PROGRESS
+		title = "Difficulty down: %d%% → %d%%" % [pa, pb]
+	head.add_child(UI.icon(kind, col, 22))
+	var t := UI.label(title, "Subheading", true)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	var out: Array = [head, UICharts.ChangeBar.new(a, b, dir)]
+	var legend := UI.hbox(16)
+	match dir:
+		"up":
+			legend.add_child(UICharts.legend_item(UIStyle.ACCENT_MID, false, "Start %d%%" % pa))
+			legend.add_child(UICharts.legend_item(UIStyle.ACCENT, false, "Now %d%%" % pb))
+		"down":
+			legend.add_child(UICharts.legend_item(UIStyle.ACCENT_MID, false, "Now %d%%" % pb))
+			legend.add_child(UICharts.legend_item(UIStyle.PROGRESS, true, "Start %d%%" % pa))
+		_:
+			legend.add_child(UICharts.legend_item(UIStyle.ACCENT_MID, false, "Start and now %d%%" % pb))
+	out.append(legend)
+	for line in change_lines(ch):
+		var l := UI.label(str(line["text"]), "Small" if line["muted"] else "Body", true)
+		if not line["muted"]:
+			l.add_theme_font_size_override("font_size", UIStyle.px(14))
+		out.append(l)
+	return out
+
+
+static func change_lines(ch: Dictionary) -> Array:
+	## The card's sentences: [{text, muted}]. "Time to answer: 0.75 s, was 1.05 s"
+	## for each changed setting, then one muted line, "Unchanged: colours to choose
+	## from, 2", or "Same settings as at the start: …" when none changed. Several
+	## settings in that line are kept apart with semicolons.
+	var out: Array = []
+	var changed: Array = ch.get("changed", [])
+	for c in changed:
+		out.append({"text": "%s: %s, was %s" % [str(c["label"]), str(c["text"]), str(c["was"])], "muted": false})
+	var items: Array = []
+	for u in ch.get("unchanged", []):
+		var lab := str(u["label"])
+		items.append("%s, %s" % [lab.substr(0, 1).to_lower() + lab.substr(1), str(u["text"])])
+	if not items.is_empty():
+		var lead := "Unchanged: " if not changed.is_empty() else "Same settings as at the start: "
+		out.append({"text": lead + "; ".join(PackedStringArray(items)), "muted": true})
+	return out
 
 
 func _add_strip_card(title: String, outcomes: Array) -> void:
@@ -388,7 +440,7 @@ func _add_strip_card(title: String, outcomes: Array) -> void:
 	strip.segment_colors = cols
 	card.add_child(strip)
 	var legend := UI.hbox(16)
-	for pair in [["correct", UIStyle.ACCENT], ["wrong", UIStyle.ERROR], ["too slow", UIStyle.PROGRESS]]:
+	for pair in [["right", UIStyle.ACCENT], ["wrong", UIStyle.ERROR], ["too slow", UIStyle.PROGRESS]]:
 		var h := UI.hbox(6)
 		var dot := UIIcon.new("dot", pair[1], UIStyle.px(12))
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -396,25 +448,6 @@ func _add_strip_card(title: String, outcomes: Array) -> void:
 		h.add_child(UI.label(str(pair[0]), "Small"))
 		legend.add_child(h)
 	card.add_child(legend)
-
-
-static func fmt_value(v: Variant, unit: String) -> String:
-	if unit == "ms":
-		return _trim_num(float(v) / 1000.0) + " s"
-	if unit == "deg":
-		return "%d degrees" % int(v)
-	if typeof(v) == TYPE_FLOAT and absf(float(v)) <= 1.0:
-		return "%d%%" % int(round(float(v) * 100.0))
-	return str(v)
-
-
-static func _trim_num(x: float) -> String:
-	var s := "%.2f" % x
-	while s.ends_with("0"):
-		s = s.substr(0, s.length() - 1)
-	if s.ends_with("."):
-		s = s.substr(0, s.length() - 1)
-	return s
 
 
 # ---- helpers for presentations ----
@@ -426,11 +459,21 @@ var trial_bar: UIBar
 var _trial_tween: Tween
 
 
+var _hint_label: Label
+
+
 func make_hint() -> Label:
 	## The one-line reminder above the stimulus (frame 05: "Tap the ink colour").
-	var l := UI.label(str(spec_ref.data.get("reminder", "")) if spec_ref else "", "Muted", true, HORIZONTAL_ALIGNMENT_CENTER)
+	var l := UI.label(TaskRunner.fill_text(str(spec_ref.data.get("reminder", "")), spec_ref) if spec_ref else "", "Muted", true, HORIZONTAL_ALIGNMENT_CENTER)
 	l.custom_minimum_size = Vector2(0, UIStyle.px(22))
+	_hint_label = l
 	return l
+
+
+func refresh_hint(d: Dictionary) -> void:
+	## Before each item: the reminder line reads the difficulty now ("2 steps back").
+	if _hint_label and is_instance_valid(_hint_label) and spec_ref:
+		_hint_label.text = TaskRunner.fill_text(str(spec_ref.data.get("reminder", "")), spec_ref, d)
 
 
 func make_feedback_chip() -> PanelContainer:

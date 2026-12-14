@@ -84,8 +84,14 @@ static func band_for(s: TaskSpec, a: int) -> Dictionary:
 
 
 func band_of(id: String) -> String:
-	## The current age band of a task with age_bands; "" for every other task.
-	return str(_band.get(id, ""))
+	## The current band of a task: its age band (age_bands, 13 Dec), or its
+	## assessment edition (14 Dec: Mental Rotation's harder levels set a new
+	## starting point, so rows from the first edition stop counting); "" for
+	## every other task. Rows are stamped with it and only its rows count.
+	if _band.has(id):
+		return str(_band[id])
+	var s: TaskSpec = specs.get(id)
+	return str(s.data.get("assessment", {}).get("edition", "")) if s else ""
 
 
 func default_band(id: String) -> String:
@@ -108,7 +114,21 @@ func rows_in_band(rows: Array) -> Array:
 		return cur == "" or str(r.get("band", default_band(tid))) == cur)
 
 
+func rows_outside_band(rows: Array) -> Array:
+	## The rows that no longer count (another age band, an earlier edition):
+	## Reports keeps them on the chart, greyed.
+	return rows.filter(func(r):
+		var tid := str(r.get("task_id", ""))
+		var cur := band_of(tid)
+		return cur != "" and str(r.get("band", default_band(tid))) != cur)
+
+
 func skill_name(skill_id: String) -> String:
+	## The name players see: the approved one from the skill texts (14 Dec:
+	## "Pattern Recognition & Reasoning"), else the design document's.
+	var t := skill_text(skill_id)
+	if not t.is_empty():
+		return str(t["name"])
 	if _skills.is_empty():
 		var v = JSON.parse_string(FileAccess.get_file_as_string("res://data/skills.json"))
 		if typeof(v) == TYPE_DICTIONARY:
@@ -117,6 +137,26 @@ func skill_name(skill_id: String) -> String:
 	return _skills.get(skill_id, skill_id)
 
 var _skills: Dictionary = {}
+var _texts: Dictionary = {}
+
+
+func _load_texts() -> void:
+	if _texts.is_empty():
+		var v = JSON.parse_string(FileAccess.get_file_as_string("res://data/skill_texts.json"))
+		_texts = v if typeof(v) == TYPE_DICTIONARY else {"skills": {}, "groups": []}
+
+
+func skill_text(skill_id: String) -> Dictionary:
+	## The approved texts of a skill a game measures directly (14 Dec, mockup 8):
+	## {name, one_line, what, why, where [5], in_avadhan}; {} for other skills.
+	_load_texts()
+	return _texts["skills"].get(skill_id, {})
+
+
+func skill_groups() -> Array:
+	## [{name, skills: [id]}] in the approved order: Memory, Attention, ...
+	_load_texts()
+	return _texts.get("groups", [])
 
 
 func primary_skills() -> Array[String]:

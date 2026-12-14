@@ -116,8 +116,8 @@ class BackDriver extends Node:
 
 		# Assessments goes back to where it was opened from
 		var home := await _go("res://ui/main.tscn")
-		var do_it := _find_button(home, "Do it")
-		check(do_it != null, "home: a new player sees the baseline banner")
+		var do_it := _find_button(home, "Start")   # the banner's button (mockup 6: "Do it" became Start)
+		check(do_it != null, "home: a new player sees the starting-point banner")
 		if do_it:
 			do_it.pressed.emit()
 			await _frames()

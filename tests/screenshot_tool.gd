@@ -36,6 +36,15 @@ func _run() -> void:
 		if n == "people":
 			await _people_shots()
 			continue
+		if n == "real":
+			await _real_shots()
+			continue
+		if n == "game_real":
+			await _game_real_shots()
+			continue
+		if n == "assess_end":
+			await _assess_end_shots()
+			continue
 		if n == "summary" and Profile.last_session_summary.is_empty():
 			Profile.last_session_summary = _sample_summary()
 		if n == "summary_free":
@@ -119,6 +128,8 @@ func _flow_shots() -> void:
 		if not is_instance_valid(pres):
 			continue
 		var pre := "flow_part_" if runner.mode == "assessment" else "flow_"
+		if runner.mode != "assessment" and scene.diff_arrow.visible and not got.has("flow_arrow"):
+			await _once(got, "flow_arrow", 0.02)   # 14 Dec: the difficulty just changed (mockup 7, phone 1)
 		if pres.conf_panel and pres.conf_panel.visible:
 			await _once(got, "flow_confidence", 0.25)
 			pres.conf_buttons[2].pressed.emit()
@@ -257,6 +268,258 @@ func _people_shots() -> void:
 	People.set_root(root_before)
 	Store.set_base_dir(base_before)
 	Profile.reset_for_test()
+
+
+func _real_shots() -> void:
+	## Round 7 (14 Dec): Profile, skill pages and Reports from a copy of a phone's
+	## data placed in user://shots_real (people.json and people/), whole pages.
+	## Opening the person runs what 0.3.0 runs on the phone (Mental Rotation's new
+	## edition), on the copy only.
+	var root_before := People.root
+	var base_before := Store.base_dir
+	People.deactivate()
+	People.set_root("user://shots_real")
+	if People.list.is_empty():
+		print("real: no copy in user://shots_real")
+		return
+	People.activate(str(People.list[0]["id"]))
+	await _long_shot("real_profile", "res://ui/profile.tscn")
+	await _long_shot("real_profile_locked", "res://ui/profile.tscn", func(sc): sc.locked_open = true)
+	for e in [["1.1.4.2", "spatial"], ["1.5.1", "inhibitory"], ["1.3.2.1", "reaction"], ["1.1.3.1", "associative"], ["1.8.3", "rotation"], ["1.9.3", "arithmetic"], ["1.1.4.1", "visual_locked"]]:
+		BackNav.skill_id = str(e[0])
+		await _long_shot("real_skill_" + str(e[1]), "res://ui/skill.tscn")
+	await _long_shot("real_reports", "res://ui/reports.tscn")
+	await _long_shot("real_reports_all", "res://ui/reports.tscn", func(sc): sc.range_all = true)
+	# stage 3 (mockup 6): Home, Assessments, Games and this morning's first session summary
+	await _long_shot("real_home", "res://ui/main.tscn")
+	await _long_shot("real_assess", "res://ui/assess.tscn")
+	await _long_shot("real_games", "res://ui/games.tscn")
+	var sessions := Store.read_all("sessions")
+	if not sessions.is_empty():
+		var sm: Dictionary = (sessions[0]["summary"] as Dictionary).duplicate(true)
+		for note in sm.get("assessment_parts", []):   # notes from before 0.3.0 carry no id
+			if str(note.get("assessment_id", "")) == "":
+				for r in Store.read_all("assessments"):
+					if str(r["task_id"]) == str(note["task_id"]):
+						note["assessment_id"] = str(r["id"])
+						break
+		Profile.last_session_summary = sm
+		await _long_shot("real_summary", "res://ui/summary.tscn")
+	await _long_shot("real_welcome", "res://ui/welcome.tscn")
+	People.deactivate()
+	People.set_root(root_before)
+	Store.set_base_dir(base_before)
+	Profile.reset_for_test()
+
+
+func _game_real_shots() -> void:
+	## Stage 3 (14 Dec), mockup 7 with this morning's numbers from the copy in
+	## user://shots_real, drawn by the real session HUD and pages at 720 x 1560 (a
+	## phone's shape): Choice Reaction after round 1 in free play, Stroop's end as
+	## Game 2 of 3, and the steady second Spatial Span warm-up. The session itself
+	## runs in a scratch folder; the copy is only read.
+	var root_before := People.root
+	var base_before := Store.base_dir
+	People.deactivate()
+	People.set_root("user://shots_real")
+	if People.list.is_empty():
+		print("game_real: no copy in user://shots_real")
+		return
+	People.activate(str(People.list[0]["id"]))
+	var runs := Store.read_all("task_runs").filter(func(r): return str(r["mode"]) == "training")
+	var trials := Store.read_all("trials")
+	var pts := _run_points(runs, trials)
+	var pick := func(task_id: String, nth: int) -> Dictionary:
+		var k := 0
+		for r in runs:
+			if str(r["task_id"]) == task_id:
+				if k == nth:
+					return r
+				k += 1
+		return {}
+	var shots := [
+		{"name": "game_round_real", "run": pick.call("choice_reaction", 0), "slot": 0},
+		{"name": "game_end_real", "run": pick.call("stroop_gonogo", 0), "slot": 2},
+		{"name": "game_steady_real", "run": pick.call("spatial_span", 1), "slot": 1},
+	]
+	for sh in shots:
+		var r: Dictionary = sh["run"]
+		sh["outcomes"] = trials.filter(func(m): return str(m.get("task_run_id", "")) == str(r.get("id", "")) and not m.get("practice", false)).map(func(m): return TaskRunner.outcome_of(m))
+		sh["points"] = int(pts.get(str(r.get("id", "")), 0))
+	People.deactivate()
+	People.set_root(root_before)
+	Store.set_base_dir("user://shots_tmp")
+	Store.erase_all()
+	Profile.reset_for_test()
+	Profile.progression["level"] = 5
+	for sh in shots:
+		var r: Dictionary = sh["run"]
+		if r.is_empty():
+			continue
+		var spec := Tasks.get_spec(str(r["task_id"]))
+		var sm: Dictionary = r["summary"]
+		var outs: Array = sh["outcomes"]
+		var info := {"round_index": 0, "rounds": 0, "accuracy": float(sm["accuracy"]), "rt_median_ms": int(sm["rt_median_ms"]), "outcomes": outs,
+			"changes": TaskRunner.describe_changes(spec, r["start_difficulty"], r["end_difficulty"])}
+		await _session_page(str(sh["name"]), spec.id, func(sc, pres):
+			sc.round_index = 0
+			sc.round_count = 1
+			sc.round_trials = outs.size()
+			sc.round_outcomes = outs
+			sc._on_difficulty_now("", spec.composite(r["end_difficulty"]), 0)
+			if int(sh["slot"]) == 0:   # free play: the round page with Another round / Done
+				pres.context["points_round"] = int(sh["points"])
+				pres.show_replay_round(info)
+			else:   # a session game: Game N of 3, the clock at 2:00
+				sc.session_mode = "training"
+				sc.slot_index = int(sh["slot"])
+				sc.slot_count = 3
+				sc.timed = true
+				sc.time_pill.visible = true
+				sc.time_left_s = 120.0
+				pres.context["points_run"] = int(sh["points"])
+				pres.context["next_label"] = "Next game"
+				pres.show_completion({"mode": "training", "accuracy": float(sm["accuracy"]), "rt_median_ms": int(sm["rt_median_ms"]),
+					"start_difficulty": r["start_difficulty"], "end_difficulty": r["end_difficulty"], "last_round": {"outcomes": outs}})
+			sc._hud())
+	Store.set_base_dir(base_before)
+	Profile.reset_for_test()
+
+
+func _run_points(runs: Array, trials: Array) -> Dictionary:
+	## Points per training run as the session counted them: the streak runs on
+	## across the games of a session; assessment answers earn nothing.
+	var pts := {}
+	var session_of := {}
+	for r in runs:
+		pts[str(r["id"])] = 0
+		session_of[str(r["id"])] = str(r.get("session_id", ""))
+	var streak := 0
+	var last_session := ""
+	for m in trials:
+		var rid := str(m.get("task_run_id", ""))
+		if not pts.has(rid) or m.get("practice", false):
+			continue
+		if session_of[rid] != last_session:
+			streak = 0
+			last_session = session_of[rid]
+		streak = streak + 1 if m["correct"] else 0
+		var mult := minf(1.0 + 0.1 * (streak - 1), 2.0) if streak > 0 else 1.0
+		pts[rid] += int(round(10.0 * (1.0 + float(m["difficulty_index"])) * float(m["credit"]) * mult))
+	return pts
+
+
+func _session_page(name: String, task_id: String, prep: Callable) -> void:
+	## A free play of task_id in an off-screen 720 x 1560 view; once its first page
+	## is up, prep(session, presentation) puts the page to capture in place.
+	Profile.pending_session = {"mode": "free_play", "task_id": task_id}
+	var vp := SubViewport.new()
+	vp.size = Vector2i(720, 1560)
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vp)
+	var scene: Control = load("res://ui/session.tscn").instantiate()
+	scene.theme = UIStyle.theme()
+	vp.add_child(scene)
+	var pres: Node = null
+	var t := 0.0
+	while t < 10.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		pres = scene.current_pres
+		if pres != null and pres.overlay and pres.overlay.visible:
+			break
+	if pres == null or not pres.overlay:
+		print("no page for ", task_id)
+	else:
+		prep.call(scene, pres)
+		await _settle()
+		var img := vp.get_texture().get_image()
+		img.save_png("user://shots/%s.png" % name)
+		print("saved ", ProjectSettings.globalize_path("user://shots/%s.png" % name), " ", img.get_size())
+	scene.free()
+	for g in ["presentation", "task_runner"]:
+		for n in get_tree().get_nodes_in_group(g):
+			if is_instance_valid(n):
+				n.free()
+	vp.queue_free()
+	await get_tree().process_frame
+
+
+func _assess_end_shots() -> void:
+	## Stage 3: a new player's first Spatial Span assessment, all three parts in a
+	## row (3 answers each): assess_part_done after part 1, then assess_complete
+	## with the result (not pressed: Continue would leave this tool's scene).
+	Store.set_base_dir("user://shots_tmp")
+	Store.erase_all()
+	Profile.reset_for_test()
+	Profile.pending_session = {"mode": "assessment", "task_id": "spatial_span"}
+	var scene: Node = load("res://ui/session.tscn").instantiate()
+	get_tree().root.add_child(scene)   # under the window, so the root theme applies
+	var got := {}
+	var runner: Node = null
+	var box := {"expected": null, "has": false}
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 180000 and not got.has("assess_complete"):
+		await get_tree().process_frame
+		var r := get_tree().get_first_node_in_group("task_runner")
+		if r != runner and r != null:
+			runner = r
+			r.trials_override = 3
+			r.trial_stimulus.connect(func(_id, _i, stim): box["expected"] = stim["expected"]; box["has"] = true)
+		if runner == null or not is_instance_valid(runner):
+			continue
+		var pres = runner.presentation
+		if not is_instance_valid(pres):
+			continue
+		if pres.overlay and pres.overlay.visible:
+			var txt: String = pres.overlay_button.text
+			if txt == "Continue":
+				await _once(got, "assess_complete", 0.3)
+				break
+			if txt == "Next part now":
+				await _once(got, "assess_part_done", 0.3)
+			pres.overlay_button.pressed.emit()
+			await get_tree().create_timer(0.1).timeout
+		elif box["has"] and pres.has_method("is_accepting") and pres.is_accepting():
+			box["has"] = false
+			await get_tree().create_timer(0.25).timeout
+			var e = box["expected"]
+			var items: Array = e if typeof(e) == TYPE_ARRAY else ([] if str(e) == "none" else [e])
+			if pres.is_accepting():
+				pres.sim_respond(items)
+	scene.free()
+	for g in ["presentation", "task_runner"]:
+		for n in get_tree().get_nodes_in_group(g):
+			if is_instance_valid(n):
+				n.free()
+	await get_tree().process_frame
+
+
+func _long_shot(name: String, path: String, prep: Callable = Callable()) -> void:
+	## The whole page, not just the first screen: drawn 720 px wide (the design
+	## width) in a tall view off screen, then cut to the page's own height.
+	var vp := SubViewport.new()
+	vp.size = Vector2i(720, 8000)
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vp)
+	var scene: Control = load(path).instantiate()
+	scene.theme = UIStyle.theme()
+	if prep.is_valid():
+		prep.call(scene)
+	vp.add_child(scene)
+	await _settle()
+	var scrolls := scene.find_children("*", "ScrollContainer", true, false)
+	if not scrolls.is_empty():
+		var sc: ScrollContainer = scrolls[0]
+		var content: Control = sc.get_child(0)
+		var h := int(content.get_combined_minimum_size().y) + int(scene.size.y - sc.size.y)
+		vp.size = Vector2i(720, maxi(h, 1280))
+		await _settle()
+	var img := vp.get_texture().get_image()
+	img.save_png("user://shots/%s.png" % name)
+	print("saved ", ProjectSettings.globalize_path("user://shots/%s.png" % name), " ", img.get_size())
+	vp.queue_free()
+	await get_tree().process_frame
 
 
 func _people_shot(name: String, path: String) -> void:

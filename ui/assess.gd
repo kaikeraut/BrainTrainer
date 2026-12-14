@@ -1,7 +1,8 @@
 extends Control
-## Assessments (frame 10). Since 13 Dec a baseline or a check-up is three parts of
-## about a minute, done now or one per session; tasks open by player level and
-## locked ones say when. Not a game: no adaptation, no points.
+## Assessments (frame 10). Since 13 Dec an assessment is three parts of about a
+## minute, done now or one per session; the first in a game sets its starting
+## point. Games unlock by player level and locked ones say when. Wording from
+## mockup 6 (14 Dec). Assessments only measure: no adaptation, no points.
 
 const DUE_BLUE := Color("#8AB4F8")
 const RANK := {"in_progress": 0, "baseline": 1, "due": 2, "ok": 3, "locked": 4}
@@ -10,7 +11,7 @@ const RANK := {"in_progress": 0, "baseline": 1, "due": 2, "ok": 3, "locked": 4}
 func _ready() -> void:
 	var col := UI.screen(self, "", 30)
 	col.add_child(UI.header_row("Assessments", null, go_back))
-	col.add_child(UI.label("A baseline is %d parts of about a minute each. A check-up repeats it every %d sessions or %d days. It is not a game: difficulty does not adapt and there are no points." % [Profile.PARTS, Profile.REASSESS_SESSIONS, Profile.REASSESS_DAYS], "Muted", true))
+	col.add_child(UI.label("Each assessment is %d short parts of about a minute. Your first one in each game sets your starting point. After that, an assessment comes every %d sessions or %d days, whichever comes first. Assessments only measure: the difficulty stays the same and there are no points." % [Profile.PARTS, Profile.REASSESS_SESSIONS, Profile.REASSESS_DAYS], "Muted", true))
 	var items: Array = []
 	var missing := 0
 	for spec in Tasks.all():
@@ -27,7 +28,8 @@ func _ready() -> void:
 			return SessionPlanner.unlock_level(a["spec"]) < SessionPlanner.unlock_level(b["spec"])
 		return a["spec"].display_name < b["spec"].display_name)
 	if missing > 0:
-		UI.banner(col, "target", "%d baseline%s to do. Each session starts with the next part until they are done." % [missing, "s" if missing != 1 else ""])
+		var t := "1 starting point to measure. Each session starts with the next part until it's done." if missing == 1 else "%d starting points to measure. Each session starts with the next part until they're done." % missing
+		UI.banner(col, "target", t)
 	var card := UI.card(col, "Card", 14)
 	var first := true
 	for it in items:
@@ -45,27 +47,29 @@ func _row(spec: TaskSpec, st: String) -> Control:
 	match st:
 		"in_progress":
 			var s := Profile.series(spec.id)
-			var kind := "Check-up" if str(s.get("kind", "")) == "checkup" else "Baseline"
-			text = "%s · part %d of %d next" % [kind, int(s.get("parts_done", 0)) + 1, Profile.PARTS]
+			var kind := "Assessment" if str(s.get("kind", "")) == "checkup" else "Starting point"
+			text = "%s: part %d of %d next" % [kind, int(s.get("parts_done", 0)) + 1, Profile.PARTS]
 			c = UIStyle.ACCENT
 			btn = "Continue"
 		"baseline":
-			text = "Baseline needed · %d parts of about 1 min" % Profile.PARTS
+			text = "No starting point yet · %d parts of about 1 min" % Profile.PARTS
 			c = UIStyle.PROGRESS
 			btn = "Start"
 		"due":
-			text = "Check-up due"
-			if Profile.ability_cache.has(spec.id):
-				text += " · last index %d" % int(round(float(Profile.ability_cache[spec.id].get("self_index", 100.0))))
+			text = "Assessment due"
+			var last := SkillView.last_result_text(spec, SkillView.own_rows(spec, Tasks.rows_in_band(Store.read_all("assessments"))))
+			if last != "":
+				text += " · last time " + last
 			c = DUE_BLUE
-			btn = "Check-up"
+			btn = "Start"
 		"locked":
 			text = "Unlocks at Level %d" % SessionPlanner.unlock_level(spec)
 			c = UIStyle.FAINT
 		_:
 			var meta: Dictionary = Profile.assessment_meta.get(spec.id, {})
-			var left := Profile.REASSESS_SESSIONS - (Profile.sessions_count - int(meta.get("sessions_count", 0)))
-			text = "Up to date · next in %d session%s" % [left, "s" if left != 1 else ""]
+			var left := maxi(1, Profile.REASSESS_SESSIONS - (Profile.sessions_count - int(meta.get("sessions_count", 0))))
+			var by := str(SkillView.due(spec.id, SkillView.bias()).get("text", ""))
+			text = "Done · next %s, or after %d more session%s" % [by, left, "s" if left != 1 else ""] if by.begins_with("by ") else "Done · next after %d more session%s" % [left, "s" if left != 1 else ""]
 			variation = "GhostButton"
 	var trailing: Control
 	if st == "locked":

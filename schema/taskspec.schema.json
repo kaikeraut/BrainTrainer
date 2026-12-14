@@ -3,226 +3,777 @@
   "$id": "memorygame/taskspec/v1",
   "title": "MemoryGame TaskSpec v1",
   "type": "object",
-  "required": ["schema_version", "id", "version", "name", "targets", "pattern", "generator", "difficulty",
-               "stimulus", "input", "response", "measures", "training", "assessment", "presentations", "metadata"],
+  "required": [
+    "schema_version",
+    "id",
+    "version",
+    "name",
+    "targets",
+    "pattern",
+    "generator",
+    "difficulty",
+    "stimulus",
+    "input",
+    "response",
+    "measures",
+    "training",
+    "assessment",
+    "presentations",
+    "metadata"
+  ],
   "additionalProperties": false,
   "properties": {
-    "schema_version": { "const": 1 },
-    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-    "version": { "type": "integer", "minimum": 1 },
-    "name": { "type": "string" },
-    "description": { "type": "string" },
-    "instructions": {"type": "array", "minItems": 1, "maxItems": 5, "items": {"type": "string", "minLength": 1}, "description": "Player-facing rules, one short sentence each, shown on the first plays (Avadhan design, frame 04)"},
-    "reminder": {"type": "string", "minLength": 1, "description": "One-line rule shown on later plays and above the stimulus"},
-
-    "targets": {
-      "type": "object", "required": ["primary"], "additionalProperties": false,
-      "properties": {
-        "primary":   { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/skillId" } },
-        "secondary": { "type": "array", "items": { "$ref": "#/$defs/skillId" } }
-      }
+    "schema_version": {
+      "const": 1
     },
-    "pattern": { "type": "string", "pattern": "^5\\.([1-9]|1[0-6])$" },
-
-    "generator": {
-      "type": "object", "required": ["type"], "additionalProperties": false,
-      "properties": { "type": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }, "params": { "type": "object" } }
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
     },
-
-    "difficulty": {
-      "type": "object", "required": ["dimensions", "order"], "additionalProperties": false,
-      "properties": {
-        "dimensions": { "type": "object", "minProperties": 1, "additionalProperties": { "$ref": "#/$defs/dimension" } },
-        "order":   { "type": "array", "minItems": 1, "items": { "type": "string" } },
-        "weights": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0 } }
-      }
+    "version": {
+      "type": "integer",
+      "minimum": 1
     },
-
-    "stimulus": {
-      "type": "object", "required": ["modalities"], "additionalProperties": false,
-      "properties": {
-        "modalities": { "type": "array", "minItems": 1, "items": { "enum": ["visual", "spatial", "auditory", "verbal", "numeric"] } },
-        "exposure_ms": { "$ref": "#/$defs/msOrRef" },
-        "inter_trial_ms": { "type": "integer", "minimum": 0 },
-        "notes": { "type": "string" }
-      }
+    "name": {
+      "type": "string"
     },
-
-    "input": {
-      "type": "object", "required": ["type", "timeout_ms"], "additionalProperties": false,
-      "properties": {
-        "type": { "enum": ["tap_sequence", "choice", "go_nogo", "keyset", "value", "drag"] },
-        "timeout_ms": { "$ref": "#/$defs/msOrRef" },
-        "open_after_ms": { "type": "integer", "minimum": 0 },
-        "options": { "type": "array", "items": { "type": "string" } },
-        "devices": { "type": "array", "items": { "enum": ["mouse", "touch", "keyboard", "gamepad"] } }
-      }
+    "description": {
+      "type": "string"
     },
-
-    "response": {
-      "type": "object", "required": ["type", "scoring"], "additionalProperties": false,
-      "properties": {
-        "type": { "enum": ["sequence", "choice", "go_nogo", "set", "value"] },
-        "scoring": { "enum": ["exact_order", "exact_set", "match", "signal_detection", "numeric_tolerance"] },
-        "partial_credit": { "type": "boolean" },
-        "tolerance": { "type": "number", "minimum": 0 }
-      }
-    },
-
-    "measures": {
-      "type": "object", "required": ["primary", "success", "error_types"], "additionalProperties": false,
-      "properties": {
-        "primary": { "enum": ["accuracy", "rt_median", "dprime", "span", "ies"] },
-        "secondary": { "type": "array", "items": { "type": "string" } },
-        "error_types": { "type": "array", "minItems": 1,
-          "items": { "enum": ["omission", "commission", "wrong_choice", "order", "intrusion", "anticipation", "timeout_partial"] } },
-        "anticipation_ms": { "type": "integer", "minimum": 0 },
-        "success": { "$ref": "#/$defs/successRule" }
-      }
-    },
-
-    "training": {
-      "type": "object", "required": ["trials_per_round", "rounds", "adaptation", "feedback"], "additionalProperties": false,
-      "properties": {
-        "trials_per_round": { "type": "integer", "minimum": 1 },
-        "rounds": { "type": "integer", "minimum": 1 },
-        "practice_trials": { "type": "integer", "minimum": 0 },
-        "adaptation": { "$ref": "#/$defs/adaptation" },
-        "feedback": { "$ref": "#/$defs/feedback" },
-        "confidence_overlay": { "type": "boolean" }
-      }
-    },
-
-    "assessment": {
-      "oneOf": [ { "$ref": "#/$defs/ladder" }, { "$ref": "#/$defs/fixedBlock" } ]
-    },
-
-    "age_bands": {
-      "type": "array", "minItems": 2,
+    "instructions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
       "items": {
-        "type": "object", "required": ["id", "min_age", "max_age"], "additionalProperties": false,
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Player-facing rules, one short sentence each, shown on the first plays (Avadhan design, frame 04)"
+    },
+    "reminder": {
+      "type": "string",
+      "minLength": 1,
+      "description": "One-line rule shown on later plays and above the stimulus"
+    },
+    "targets": {
+      "type": "object",
+      "required": [
+        "primary"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "primary": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/skillId"
+          }
+        },
+        "secondary": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/skillId"
+          }
+        }
+      }
+    },
+    "pattern": {
+      "type": "string",
+      "pattern": "^5\\.([1-9]|1[0-6])$"
+    },
+    "generator": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "params": {
+          "type": "object"
+        }
+      }
+    },
+    "difficulty": {
+      "type": "object",
+      "required": [
+        "dimensions",
+        "order"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "dimensions": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/dimension"
+          }
+        },
+        "order": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "weights": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "stimulus": {
+      "type": "object",
+      "required": [
+        "modalities"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "modalities": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "visual",
+              "spatial",
+              "auditory",
+              "verbal",
+              "numeric"
+            ]
+          }
+        },
+        "exposure_ms": {
+          "$ref": "#/$defs/msOrRef"
+        },
+        "inter_trial_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "input": {
+      "type": "object",
+      "required": [
+        "type",
+        "timeout_ms"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "tap_sequence",
+            "choice",
+            "go_nogo",
+            "keyset",
+            "value",
+            "drag"
+          ]
+        },
+        "timeout_ms": {
+          "$ref": "#/$defs/msOrRef"
+        },
+        "open_after_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "devices": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "mouse",
+              "touch",
+              "keyboard",
+              "gamepad"
+            ]
+          }
+        }
+      }
+    },
+    "response": {
+      "type": "object",
+      "required": [
+        "type",
+        "scoring"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "sequence",
+            "choice",
+            "go_nogo",
+            "set",
+            "value"
+          ]
+        },
+        "scoring": {
+          "enum": [
+            "exact_order",
+            "exact_set",
+            "match",
+            "signal_detection",
+            "numeric_tolerance"
+          ]
+        },
+        "partial_credit": {
+          "type": "boolean"
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "measures": {
+      "type": "object",
+      "required": [
+        "primary",
+        "success",
+        "error_types"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "primary": {
+          "enum": [
+            "accuracy",
+            "rt_median",
+            "dprime",
+            "span",
+            "ies"
+          ]
+        },
+        "secondary": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "error_types": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "omission",
+              "commission",
+              "wrong_choice",
+              "order",
+              "intrusion",
+              "anticipation",
+              "timeout_partial"
+            ]
+          }
+        },
+        "anticipation_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "success": {
+          "$ref": "#/$defs/successRule"
+        }
+      }
+    },
+    "training": {
+      "type": "object",
+      "required": [
+        "trials_per_round",
+        "rounds",
+        "adaptation",
+        "feedback"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "trials_per_round": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rounds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "practice_trials": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "adaptation": {
+          "$ref": "#/$defs/adaptation"
+        },
+        "feedback": {
+          "$ref": "#/$defs/feedback"
+        },
+        "confidence_overlay": {
+          "type": "boolean"
+        }
+      }
+    },
+    "assessment": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ladder"
+        },
+        {
+          "$ref": "#/$defs/fixedBlock"
+        }
+      ]
+    },
+    "age_bands": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "min_age",
+          "max_age"
+        ],
+        "additionalProperties": false,
         "properties": {
-          "id": { "type": "string" },
-          "min_age": { "type": "integer", "minimum": 0 },
-          "max_age": { "type": "integer", "minimum": 0 },
-          "default": { "type": "boolean" },
+          "id": {
+            "type": "string"
+          },
+          "min_age": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_age": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "default": {
+            "type": "boolean"
+          },
           "dimensions": {
             "type": "object",
             "additionalProperties": {
-              "type": "object", "minProperties": 1, "additionalProperties": false,
-              "properties": { "min": { "type": "number" }, "max": { "type": "number" }, "start": { "type": "number" } }
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": false,
+              "properties": {
+                "min": {
+                  "type": "number"
+                },
+                "max": {
+                  "type": "number"
+                },
+                "start": {
+                  "type": "number"
+                }
+              }
             }
           },
-          "generator_params": { "type": "object" },
-          "typical_trial_s": { "type": "number", "exclusiveMinimum": 0 },
+          "generator_params": {
+            "type": "object"
+          },
+          "typical_trial_s": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
           "assessment": {
-            "type": "object", "additionalProperties": false,
-            "properties": { "difficulty": { "type": "object" }, "sigma_ref": { "type": "number", "exclusiveMinimum": 0 } }
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "difficulty": {
+                "type": "object"
+              },
+              "sigma_ref": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
           }
         }
       }
     },
     "presentations": {
-      "type": "array", "minItems": 1,
+      "type": "array",
+      "minItems": 1,
       "items": {
-        "type": "object", "required": ["id", "scene"], "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "scene"
+        ],
+        "additionalProperties": false,
         "properties": {
-          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-          "scene": { "type": "string" },
-          "name": { "type": "string" },
-          "params": { "type": "object" },
-          "default": { "type": "boolean" }
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "scene": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object"
+          },
+          "default": {
+            "type": "boolean"
+          }
         }
       }
     },
-
     "metadata": {
-      "type": "object", "required": ["typical_trial_s", "min_run_s", "tags"], "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "typical_trial_s",
+        "min_run_s",
+        "tags"
+      ],
+      "additionalProperties": false,
       "properties": {
-        "typical_trial_s": { "type": "number", "minimum": 0 },
-        "min_run_s": { "type": "integer", "minimum": 0 },
-        "tags": { "type": "array", "items": { "type": "string" } },
-        "paradigm": { "type": "string" },
-        "unlock": { "type": "object" },
-        "author": { "type": "string" },
-        "changelog": { "type": "array", "items": { "type": "string" } }
+        "typical_trial_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "min_run_s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "paradigm": {
+          "type": "string"
+        },
+        "unlock": {
+          "type": "object"
+        },
+        "author": {
+          "type": "string"
+        },
+        "changelog": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     }
   },
-
   "$defs": {
-    "skillId": { "type": "string", "pattern": "^\\d+(\\.\\d+)*$" },
+    "skillId": {
+      "type": "string",
+      "pattern": "^\\d+(\\.\\d+)*$"
+    },
     "msOrRef": {
       "oneOf": [
-        { "type": "integer", "minimum": 0 },
-        { "type": "string", "pattern": "^(difficulty:[a-z][a-z0-9_]*|per_item:\\d+)$" }
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "string",
+          "pattern": "^(difficulty:[a-z][a-z0-9_]*|per_item:\\d+)$"
+        }
       ]
     },
     "dimension": {
-      "type": "object", "required": ["type", "min", "max", "start", "step"], "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type",
+        "min",
+        "max",
+        "start",
+        "step"
+      ],
+      "additionalProperties": false,
       "properties": {
-        "type": { "enum": ["int", "float"] },
-        "min": { "type": "number" }, "max": { "type": "number" }, "start": { "type": "number" },
-        "step": { "type": "number" },
-        "label": { "type": "string" }, "unit": { "type": "string" }
+        "type": {
+          "enum": [
+            "int",
+            "float"
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "start": {
+          "type": "number"
+        },
+        "step": {
+          "type": "number"
+        },
+        "label": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "format": {
+          "enum": [
+            "share10",
+            "share20",
+            "grid"
+          ],
+          "description": "How the value reads (14 Dec): share10 '6 in 10', share20 '6 in 20', grid '3×3'."
+        },
+        "values": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "A word for each step from min to max (14 Dec), e.g. '+ only', '+ and −'."
+        }
       }
     },
     "successRule": {
-      "type": "object", "required": ["rule"], "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "rule"
+      ],
+      "additionalProperties": false,
       "properties": {
-        "rule": { "enum": ["correct", "correct_within_limit", "accuracy_at_least"] },
-        "rt_dimension": { "type": "string" },
-        "value": { "type": "number", "minimum": 0, "maximum": 1 }
+        "rule": {
+          "enum": [
+            "correct",
+            "correct_within_limit",
+            "accuracy_at_least"
+          ]
+        },
+        "rt_dimension": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
       }
     },
     "adaptation": {
-      "type": "object", "required": ["scope"], "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "scope"
+      ],
+      "additionalProperties": false,
       "properties": {
-        "scope": { "enum": ["trial", "round"] },
-        "harder_after": { "type": "integer", "minimum": 1 },
-        "easier_after": { "type": "integer", "minimum": 1 },
-        "round_harder_accuracy": { "type": "number", "minimum": 0, "maximum": 1 },
-        "round_easier_accuracy": { "type": "number", "minimum": 0, "maximum": 1 },
-        "min_trials_before_change": { "type": "integer", "minimum": 0 }
+        "scope": {
+          "enum": [
+            "trial",
+            "round"
+          ]
+        },
+        "harder_after": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "easier_after": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "round_harder_accuracy": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "round_easier_accuracy": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "min_trials_before_change": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "feedback": {
-      "type": "object", "additionalProperties": false,
+      "type": "object",
+      "additionalProperties": false,
       "properties": {
-        "immediate": { "type": "boolean" },
-        "show_correct_answer": { "type": "boolean" },
-        "sound": { "type": "boolean" },
-        "end_of_round_summary": { "type": "boolean" }
+        "immediate": {
+          "type": "boolean"
+        },
+        "show_correct_answer": {
+          "type": "boolean"
+        },
+        "sound": {
+          "type": "boolean"
+        },
+        "end_of_round_summary": {
+          "type": "boolean"
+        }
       }
     },
     "ladder": {
       "type": "object",
-      "required": ["type", "levels", "trials_per_level", "stop_after_failed_levels", "score", "sigma_ref"],
+      "required": [
+        "type",
+        "levels",
+        "trials_per_level",
+        "stop_after_failed_levels",
+        "score",
+        "sigma_ref",
+        "unit"
+      ],
       "additionalProperties": false,
       "properties": {
-        "type": { "const": "ladder" },
-        "levels": { "type": "array", "minItems": 2, "items": { "type": "object" } },
-        "trials_per_level": { "type": "integer", "minimum": 1 },
-        "pass_count": { "type": "integer", "minimum": 1 },
-        "pass_accuracy": { "type": "number", "minimum": 0, "maximum": 1 },
-        "stop_after_failed_levels": { "type": "integer", "minimum": 1 },
-        "score": { "const": "ladder_level" },
-        "sigma_ref": { "type": "number", "exclusiveMinimum": 0 },
-        "familiarization_trials": { "type": "integer", "minimum": 0 }
+        "type": {
+          "const": "ladder"
+        },
+        "levels": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object"
+          }
+        },
+        "trials_per_level": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pass_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pass_accuracy": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "stop_after_failed_levels": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "score": {
+          "const": "ladder_level"
+        },
+        "sigma_ref": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "familiarization_trials": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unit": {
+          "$ref": "#/$defs/assessmentUnit"
+        },
+        "edition": {
+          "type": "string",
+          "minLength": 1,
+          "description": "14 Dec: a new edition of the assessment (Mental Rotation's levels 7 and 8). Rows from an earlier edition no longer count, so the next assessment sets a new starting point; they stay on the chart, greyed."
+        }
       }
     },
     "fixedBlock": {
       "type": "object",
-      "required": ["type", "difficulty", "trials", "score", "direction", "sigma_ref"],
+      "required": [
+        "type",
+        "difficulty",
+        "trials",
+        "score",
+        "direction",
+        "sigma_ref",
+        "unit"
+      ],
       "additionalProperties": false,
       "properties": {
-        "type": { "const": "fixed_block" },
-        "difficulty": { "type": "object" },
-        "trials": { "type": "integer", "minimum": 1 },
-        "score": { "enum": ["ies", "accuracy", "dprime", "rt_median"] },
-        "direction": { "enum": ["higher_better", "lower_better"] },
-        "sigma_ref": { "type": "number", "exclusiveMinimum": 0 },
-        "familiarization_trials": { "type": "integer", "minimum": 0 }
+        "type": {
+          "const": "fixed_block"
+        },
+        "difficulty": {
+          "type": "object"
+        },
+        "trials": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "score": {
+          "enum": [
+            "ies",
+            "accuracy",
+            "dprime",
+            "rt_median"
+          ]
+        },
+        "direction": {
+          "enum": [
+            "higher_better",
+            "lower_better"
+          ]
+        },
+        "sigma_ref": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "familiarization_trials": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unit": {
+          "$ref": "#/$defs/assessmentUnit"
+        },
+        "edition": {
+          "type": "string",
+          "minLength": 1,
+          "description": "14 Dec: a new edition of the assessment (Mental Rotation's levels 7 and 8). Rows from an earlier edition no longer count, so the next assessment sets a new starting point; they stay on the chart, greyed."
+        }
+      }
+    },
+    "assessmentUnit": {
+      "type": "object",
+      "required": [
+        "kind",
+        "name",
+        "phrase",
+        "describe"
+      ],
+      "additionalProperties": false,
+      "description": "How players see the assessment result (14 Dec): ladder_dim reads a level's dimension (squares, pairs), ladder_level shows the level, seconds shows the score in seconds, percent_right shows accuracy, points shows the index on the game's own scale.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "ladder_dim",
+            "ladder_level",
+            "seconds",
+            "percent_right",
+            "points"
+          ]
+        },
+        "dimension": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "phrase": {
+          "type": "string"
+        },
+        "describe": {
+          "type": "string",
+          "minLength": 1
+        },
+        "did": {
+          "type": "string",
+          "minLength": 1,
+          "description": "ladder_dim only: the verb for one try, as in 'you repeated 5 squares in a row'."
+        }
       }
     }
   }

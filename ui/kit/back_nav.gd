@@ -7,6 +7,7 @@ extends Node
 ## pauses it the same way: see Session._notification (pause_on_leave).
 
 var assess_from := "res://ui/profile.tscn"   # where Assessments was opened from: Home or Profile
+var skill_id := ""   # the skill page to show (14 Dec): set by Profile before it opens ui/skill.tscn
 var test_mode := false   # tests: count close requests instead of quitting
 var pause_on_leave := true   # the screenshot tool turns it off: its window may lose focus
 var quit_requests := 0

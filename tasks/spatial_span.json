@@ -5,11 +5,11 @@
   "name": "Spatial Span",
   "description": "A sequence of cells lights up on a grid; the player taps them back in the same order. Corsi block paradigm.",
   "instructions": [
-    "Cells on the grid light up one after another.",
-    "Watch the order, then tap the same cells in the same order.",
-    "The sequence gets longer as you get it right."
+    "Squares on the grid light up one after another.",
+    "Watch the order, then tap the same squares in the same order.",
+    "It gets harder as you get it right."
   ],
-  "reminder": "Tap the cells back in the same order.",
+  "reminder": "Tap the squares back in the same order.",
   "targets": { "primary": ["1.1.4.2"], "secondary": ["1.1.1.1"] },
   "pattern": "5.3",
   "generator": {
@@ -18,9 +18,9 @@
   },
   "difficulty": {
     "dimensions": {
-      "span":   { "type": "int", "min": 2,    "max": 12,  "start": 3,   "step": 1,    "label": "Sequence length" },
-      "isi_ms": { "type": "int", "min": 1000, "max": 400, "start": 800, "step": -100, "label": "Time per item", "unit": "ms" },
-      "grid":   { "type": "int", "min": 3,    "max": 5,   "start": 3,   "step": 1,    "label": "Grid size (n x n)" }
+      "span":   { "type": "int", "min": 2,    "max": 12,  "start": 3,   "step": 1,    "label": "Squares to remember" },
+      "isi_ms": { "type": "int", "min": 1000, "max": 400, "start": 800, "step": -100, "label": "Time per square", "unit": "ms" },
+      "grid":   { "type": "int", "min": 3,    "max": 5,   "start": 3,   "step": 1,    "label": "Grid size", "format": "grid" }
     },
     "order": ["span", "span", "isi_ms", "span", "grid"],
     "weights": { "span": 2.0, "isi_ms": 1.0, "grid": 1.0 }
@@ -70,7 +70,8 @@
     "stop_after_failed_levels": 1,
     "score": "ladder_level",
     "sigma_ref": 0.8,
-    "familiarization_trials": 2
+    "familiarization_trials": 2,
+    "unit": {"kind": "ladder_dim", "did": "repeated", "dimension": "span", "name": "squares", "phrase": "squares in a row", "describe": "Squares you can repeat in a row."}
   },
   "presentations": [
     { "id": "grid_classic", "scene": "res://presentations/spatial_span/grid_classic.tscn", "name": "Classic grid", "default": true },

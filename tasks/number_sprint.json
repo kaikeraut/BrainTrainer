@@ -21,9 +21,9 @@
   },
   "difficulty": {
     "dimensions": {
-      "operand_max": { "type": "int", "min": 10, "max": 99, "start": 20, "step": 10, "label": "Largest operand" },
-      "operations": { "type": "int", "min": 1, "max": 3, "start": 1, "step": 1, "label": "Operations (+, then -, then x)" },
-      "response_window_ms": { "type": "int", "min": 6000, "max": 2000, "start": 5000, "step": -500, "label": "Response window", "unit": "ms" }
+      "operand_max": { "type": "int", "min": 10, "max": 99, "start": 20, "step": 10, "label": "Biggest number" },
+      "operations": { "type": "int", "min": 1, "max": 3, "start": 1, "step": 1, "label": "Kinds of sum", "values": ["+ only", "+ and −", "+, − and ×"] },
+      "response_window_ms": { "type": "int", "min": 6000, "max": 2000, "start": 5000, "step": -500, "label": "Time to answer", "unit": "ms" }
     },
     "order": ["operand_max", "response_window_ms", "operations", "operand_max", "response_window_ms"],
     "weights": { "operand_max": 1.0, "operations": 1.0, "response_window_ms": 1.0 }
@@ -63,7 +63,8 @@
     "score": "ies",
     "direction": "lower_better",
     "sigma_ref": 300,
-    "familiarization_trials": 3
+    "familiarization_trials": 3,
+    "unit": {"kind": "seconds", "name": "seconds", "phrase": "per correct answer", "describe": "Seconds per correct answer."}
   },
   "age_bands": [
     {

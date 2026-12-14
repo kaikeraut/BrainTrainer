@@ -25,9 +25,9 @@
   },
   "difficulty": {
     "dimensions": {
-      "alternatives": { "type": "int", "min": 2, "max": 4, "start": 2, "step": 1, "label": "Colours" },
-      "foreperiod_max_ms": { "type": "int", "min": 500, "max": 1500, "start": 750, "step": 250, "label": "Longest wait", "unit": "ms" },
-      "response_window_ms": { "type": "int", "min": 1200, "max": 450, "start": 1050, "step": -150, "label": "Response window", "unit": "ms" }
+      "alternatives": { "type": "int", "min": 2, "max": 4, "start": 2, "step": 1, "label": "Colours to choose from" },
+      "foreperiod_max_ms": { "type": "int", "min": 500, "max": 1500, "start": 750, "step": 250, "label": "Longest pause before the circle", "unit": "ms" },
+      "response_window_ms": { "type": "int", "min": 1200, "max": 450, "start": 1050, "step": -150, "label": "Time to answer", "unit": "ms" }
     },
     "order": ["response_window_ms", "alternatives", "response_window_ms", "foreperiod_max_ms"],
     "weights": { "alternatives": 1.5, "foreperiod_max_ms": 1.0, "response_window_ms": 2.0 }
@@ -68,7 +68,8 @@
     "score": "rt_median",
     "direction": "lower_better",
     "sigma_ref": 35,
-    "familiarization_trials": 4
+    "familiarization_trials": 4,
+    "unit": {"kind": "seconds", "name": "seconds", "phrase": "per answer", "describe": "Seconds per answer."}
   },
   "presentations": [
     {

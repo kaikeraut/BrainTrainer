@@ -64,7 +64,8 @@ func _run() -> void:
 	check(int(summary["end_difficulty"]["span"]) > 3, "ui: difficulty rose with correct play (span %d)" % int(summary["end_difficulty"]["span"]))
 	running = false
 	# every screen instantiates and builds its tree without error
-	for scene in ["res://ui/launch.tscn", "res://ui/welcome.tscn", "res://ui/main.tscn", "res://ui/profile.tscn", "res://ui/assess.tscn", "res://ui/summary.tscn", "res://ui/reports.tscn", "res://ui/settings.tscn", "res://ui/about.tscn", "res://ui/games.tscn", "res://ui/who.tscn", "res://ui/passcode.tscn", "res://ui/people.tscn", "res://ui/person.tscn"]:
+	BackNav.skill_id = "1.1.4.2"   # Spatial Memory's page (14 Dec)
+	for scene in ["res://ui/launch.tscn", "res://ui/welcome.tscn", "res://ui/main.tscn", "res://ui/profile.tscn", "res://ui/skill.tscn", "res://ui/assess.tscn", "res://ui/summary.tscn", "res://ui/reports.tscn", "res://ui/settings.tscn", "res://ui/about.tscn", "res://ui/games.tscn", "res://ui/who.tscn", "res://ui/passcode.tscn", "res://ui/people.tscn", "res://ui/person.tscn"]:
 		var n: Node = load(scene).instantiate()
 		add_child(n)
 		await get_tree().process_frame
@@ -86,8 +87,8 @@ func _run() -> void:
 	add_child(home)
 	await get_tree().process_frame
 	var long_btn := _find_button(home, "20 min")
-	check(long_btn != null and long_btn.disabled and _has_text(home, "20 min unlocks with 5 tasks."), "home: 20 min locked with fewer than 5 tasks")
-	check(_has_text(home, "Starts with Spatial Span baseline, part 1 of 3 (about 1 min)."), "home: says the session opens with a baseline part")
+	check(long_btn != null and long_btn.disabled and _has_text(home, "20 min unlocks once you have 5 games."), "home: 20 min locked with fewer than 5 games (mockup 6)")
+	check(_has_text(home, "First: Spatial Span assessment, part 1 of 3 (about 1 min). It sets your starting point."), "home: says the session opens with an assessment part (mockup 6)")
 	check(_has_text(home, "Games"), "home: has the Games row")
 	home.queue_free()
 	var games: Node = load("res://ui/games.tscn").instantiate()

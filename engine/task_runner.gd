@@ -18,6 +18,7 @@ signal trial_scored(run_id: String, trial_index: int, measurement: Dictionary)
 signal feedback_shown(run_id: String, trial_index: int, kind: String)
 signal difficulty_changed(run_id: String, trial_index: int, dimension: String, old: Variant, new: Variant, reason: String)
 signal round_ended(run_id: String, round_index: int, summary: Dictionary)
+signal difficulty_now(run_id: String, value: float, change: int)   # the HUD's difficulty bar (14 Dec): value 0..1, change +1 up, -1 down, 0 at the start
 signal task_run_ended(run_id: String, summary: Dictionary, aborted: bool)
 
 var spec: TaskSpec
@@ -41,6 +42,8 @@ var engine: DifficultyEngine
 var rng := RandomNumberGenerator.new()
 var conf_rng := RandomNumberGenerator.new()   # picks the confidence trial; kept off the stimulus stream
 var aborted := false
+var kept_difficulty: Dictionary = {}   # what Profile kept from this run, saved on its task_run row (14 Dec)
+var active_ms := 0   # time on screen answering (14 Dec): instructions, round pages and pauses not counted
 var rows: Array[Dictionary] = []
 var started_at := ""
 var assessment_result: Dictionary = {}
@@ -113,16 +116,29 @@ static func reminder_of(description: String) -> String:
 	return description.substr(0, i + 1) if i > 0 else description
 
 
-static func instructions_text(s: TaskSpec, full: bool) -> String:
+static func instructions_text(s: TaskSpec, full: bool, d: Dictionary = {}) -> String:
 	## Player-facing rules from the spec ("instructions", one per line) for the first
 	## plays, then its one-line "reminder". Older specs fall back to the description.
+	## d is the difficulty the game starts at, for placeholders like {steps}.
 	var rules: Array = s.data.get("instructions", [])
 	if rules.is_empty():
 		var description := str(s.data.get("description", ""))
 		return description if full else reminder_of(description)
 	if full:
-		return "\n".join(PackedStringArray(rules))
-	return str(s.data.get("reminder", rules[0]))
+		return fill_text("\n".join(PackedStringArray(rules)), s, d)
+	return fill_text(str(s.data.get("reminder", rules[0])), s, d)
+
+
+static func fill_text(text: String, s: TaskSpec, d: Dictionary = {}) -> String:
+	## Fills the placeholders of player text from the current difficulty (14 Dec):
+	## {steps} is Dual N-Back's real N, "1 step" or "2 steps".
+	if not text.contains("{"):
+		return text
+	var dd := d if not d.is_empty() else s.start_difficulty()
+	if text.contains("{steps}") and dd.has("n"):
+		var n := int(dd["n"])
+		text = text.replace("{steps}", "%d step%s" % [n, "" if n == 1 else "s"])
+	return text
 
 
 static func assessment_trials(s: TaskSpec) -> int:
@@ -165,6 +181,54 @@ static func outcome_of(m: Dictionary) -> String:
 	if et == "timeout" or et == "omission" or m.get("correct", false):
 		return "slow"
 	return "wrong"
+
+
+static func describe_changes(s: TaskSpec, before: Dictionary, after: Dictionary) -> Dictionary:
+	## Every setting that moved, then the ones that did not (14 Dec, mockup 7 C):
+	## {direction "up" | "down" | "steady", from, to (difficulty 0..1),
+	##  changed [{dimension, label, text, was, harder}], unchanged [{dimension, label, text}]}.
+	## The direction follows the difficulty value, so settings that moved both
+	## ways read as the overall change. Settings come in the order the game makes
+	## them harder (its adaptation order), as in mockup 7: Choice Reaction lists
+	## time to answer before the pause.
+	var dims := s.dims()
+	var changed: Array = []
+	var unchanged: Array = []
+	for k in display_order(s):
+		if not after.has(k):
+			continue
+		var dim: Dictionary = dims[k]
+		if before.has(k) and float(before[k]) != float(after[k]):
+			var harder := (float(after[k]) - float(before[k])) * (float(dim["max"]) - float(dim["min"])) > 0.0
+			changed.append({"dimension": k, "label": s.dim_label(k), "text": s.format_dim(k, after[k]), "was": s.format_dim(k, before[k]), "harder": harder})
+		else:
+			unchanged.append({"dimension": k, "label": s.dim_label(k), "text": s.format_dim(k, after[k])})
+	var from := s.composite(before) if _complete(s, before) else s.composite(after)
+	var to := s.composite(after) if _complete(s, after) else from
+	var direction := "steady"
+	if not changed.is_empty():
+		direction = "up" if to > from + 1e-9 else ("down" if to < from - 1e-9 else ("up" if changed[0]["harder"] else "down"))
+	return {"direction": direction, "from": from, "to": to, "changed": changed, "unchanged": unchanged}
+
+
+static func display_order(s: TaskSpec) -> Array:
+	## Each setting once, in the order the game makes them harder, then any the
+	## order leaves out.
+	var out: Array = []
+	for k in s.order():
+		if s.dims().has(str(k)) and not out.has(str(k)):
+			out.append(str(k))
+	for k in s.dims():
+		if not out.has(k):
+			out.append(k)
+	return out
+
+
+static func _complete(s: TaskSpec, d: Dictionary) -> bool:
+	for k in s.dims():
+		if not d.has(k):
+			return false
+	return true
 
 
 static func describe_change(s: TaskSpec, before: Dictionary, after: Dictionary) -> Dictionary:
@@ -227,6 +291,8 @@ func run() -> Dictionary:
 		start_difficulty = spec.start_difficulty()
 	engine = DifficultyEngine.new(spec, start_difficulty)
 	task_run_started.emit(run_id, spec.id, mode, str(pres["id"]), engine.d.duplicate())
+	if mode == "training":
+		difficulty_now.emit(run_id, spec.composite(engine.d), 0)
 
 	# START + INSTRUCTIONS (full text for the first plays, then a one-line reminder)
 	presentation.setup(spec, pres.get("params", {}))
@@ -234,7 +300,7 @@ func run() -> Dictionary:
 	var first_run := plays == 0
 	var full := plays < FULL_INSTRUCTIONS_PLAYS
 	_fill_context(first_run)
-	await _step(presentation.show_instructions.bind(instructions_text(spec, full), full))
+	await _step(presentation.show_instructions.bind(instructions_text(spec, full, engine.d), full))
 
 	if not aborted:
 		if mode == "assessment":
@@ -250,13 +316,15 @@ func run() -> Dictionary:
 	if not aborted:
 		if mode == "training":
 			Profile.store_difficulty(spec, engine.d)
+			kept_difficulty = engine.d.duplicate()
 		Profile.bump_run(spec.id)
 	Store.append("task_runs", {
 		"id": run_id, "session_id": session_id, "player_id": Profile.player.get("id", ""),
 		"task_id": spec.id, "spec_version": spec.version, "mode": mode, "slot": slot,
 		"presentation_id": str(pres["id"]), "started_at": started_at, "ended_at": Store.now(),
 		"start_difficulty": start_difficulty, "end_difficulty": engine.d.duplicate(),
-		"rng_seed": run_seed, "summary": summary, "aborted": aborted,
+		"rng_seed": run_seed, "summary": summary, "aborted": aborted, "active_s": summary["active_s"],
+		"kept": not kept_difficulty.is_empty(), "kept_reach": spec.composite(kept_difficulty) if not kept_difficulty.is_empty() else -1.0,
 	})
 	if mode == "assessment" and not aborted and not assessment_result.is_empty():
 		_record_assessment(summary)
@@ -273,6 +341,9 @@ func run() -> Dictionary:
 	if not aborted:
 		var shown := summary.duplicate()
 		shown["last_round"] = _last_round_info
+		if summary.has("assessment"):   # "Your starting point is about 4 squares." (mockup 7)
+			var own := SkillView.own_rows(spec, Tasks.rows_in_band(Store.read_all("assessments")))
+			shown["result_text"] = SkillView.assessment_result_text(spec, own, summary["assessment"])
 		if in_series and not series_complete:
 			var go_on = await _step(presentation.show_part_done.bind({"kind": summary["series_kind"], "parts_done": part_done, "parts": Profile.PARTS}))
 			summary["next_part_now"] = go_on == true
@@ -318,18 +389,22 @@ func _run_training(first_run: bool) -> void:
 			if m.get("correct", false) and int(m.get("rt_ms", -1)) >= 0:
 				rts.append(int(m["rt_ms"]))
 		var acc := float(ok) / float(tpr)
+		var before_round := spec.composite(engine.d)
 		var ch := engine.on_round(acc)
 		if not ch.is_empty():
 			difficulty_changed.emit(run_id, idx - 1, ch["dimension"], ch["old"], ch["new"], ch["reason"])
+			_emit_now(before_round)
 		round_ended.emit(run_id, r, {"accuracy": acc, "difficulty": engine.d.duplicate()})
 		_last_round_info = {
 			"round_index": r, "rounds": 0 if open_ended else rounds, "accuracy": acc, "rt_median_ms": AbilityIndex.median(rts),
 			"outcomes": outcomes, "change": describe_change(spec, d_before, engine.d), "reach": spec.composite(engine.d),
+			"changes": describe_changes(spec, d_before, engine.d),
 		}
 		if open_ended:
 			if aborted:
 				break
 			Profile.store_difficulty(spec, engine.d)   # finished rounds keep their difficulty even if X ends the replay later
+			kept_difficulty = engine.d.duplicate()
 			var again = await _step(presentation.show_replay_round.bind(_last_round_info))
 			if again != true:
 				break
@@ -622,7 +697,9 @@ func _play_trial(index: int, round_index: int, practice: bool, ask_conf: bool = 
 			continue
 		interrupted = false
 		_in_trial = true
+		var t0 := Time.get_ticks_msec()
 		var m := await _trial(index, round_index, practice, ask_conf)
+		active_ms += Time.get_ticks_msec() - t0   # a trial dropped by back counts up to the moment back came
 		_in_trial = false
 		if not m.get("void", false):
 			return m
@@ -639,6 +716,7 @@ func _trial(index: int, round_index: int, practice: bool, ask_conf: bool = false
 	trial_stimulus.emit(run_id, index, stim)
 
 	# STIMULUS
+	presentation.refresh_hint(d)   # the reminder line follows the difficulty ({steps}, 14 Dec)
 	var onset_v = await _step(presentation.present.bind(stim, d))
 	if aborted:
 		return {}
@@ -704,10 +782,17 @@ func _trial(index: int, round_index: int, practice: bool, ask_conf: bool = false
 
 	# ADAPT
 	if not practice and mode == "training":
+		var before_trial := spec.composite(engine.d)
 		var ch := engine.on_trial(success)
 		if not ch.is_empty():
 			difficulty_changed.emit(run_id, index, ch["dimension"], ch["old"], ch["new"], ch["reason"])
+			_emit_now(before_trial)
 	return m
+
+
+func _emit_now(before: float) -> void:
+	var now := spec.composite(engine.d)
+	difficulty_now.emit(run_id, now, 1 if now > before + 1e-9 else (-1 if now < before - 1e-9 else 0))
 
 
 func _summary() -> Dictionary:
@@ -740,6 +825,7 @@ func _summary() -> Dictionary:
 		"calibration": float(conf_correct_sure) / conf_n if conf_n > 0 else -1.0,
 		"start_difficulty": start_difficulty, "end_difficulty": engine.d.duplicate(),
 		"reach": spec.composite(engine.d), "aborted": aborted,
+		"active_s": snappedf(active_ms / 1000.0, 0.1),
 	}
 	if not assessment_result.is_empty():
 		s["raw_score"] = assessment_result["raw_score"]

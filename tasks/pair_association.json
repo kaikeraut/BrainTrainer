@@ -69,7 +69,8 @@
     "stop_after_failed_levels": 1,
     "score": "ladder_level",
     "sigma_ref": 0.8,
-    "familiarization_trials": 2
+    "familiarization_trials": 2,
+    "unit": {"kind": "ladder_dim", "did": "remembered", "dimension": "pair_count", "name": "pairs", "phrase": "pairs", "describe": "Pairs you can remember from one list."}
   },
   "presentations": [
     { "id": "symbol_card", "scene": "res://presentations/choice_card.tscn", "name": "Symbol card", "default": true,

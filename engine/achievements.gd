@@ -9,11 +9,11 @@ const RULES := {
 	"sessions_30": "Thirty sessions completed",
 	"streak_3": "Three days in a row",
 	"streak_7": "Seven days in a row",
-	"reach_50": "Reached half way up a task's difficulty range",
-	"reach_80": "Reached 80% of a task's difficulty range",
-	"all_unlocked": "Unlocked every task",
-	"baselines_done": "Baseline assessment on every task",
-	"five_tasks": "Played five different tasks",
+	"reach_50": "Reached half way up a game's difficulty range",
+	"reach_80": "Reached 80% of a game's difficulty range",
+	"all_unlocked": "Unlocked every game",
+	"baselines_done": "A starting point in every game",
+	"five_tasks": "Played five different games",
 }
 
 

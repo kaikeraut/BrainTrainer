@@ -5,19 +5,19 @@
   "name": "Grid Recall",
   "description": "Several cells light up at the same time. Memorise the pattern, then tap every cell that was lit. Order does not matter.",
   "instructions": [
-    "Several cells light up at the same time.",
-    "Memorise the pattern, then tap every cell that was lit.",
-    "Order does not matter."
+    "Several squares light up at the same time.",
+    "Remember the pattern, then tap every square that lit up.",
+    "Order doesn't matter."
   ],
-  "reminder": "Tap every cell that was lit, in any order.",
+  "reminder": "Tap every square that lit up, in any order.",
   "targets": { "primary": ["1.1.4.1"], "secondary": ["1.1.1.1"] },
   "pattern": "5.1",
   "generator": { "type": "grid_pattern", "params": {} },
   "difficulty": {
     "dimensions": {
-      "cells":       { "type": "int", "min": 2,    "max": 14,  "start": 3,    "step": 1,    "label": "Lit cells" },
-      "exposure_ms": { "type": "int", "min": 2500, "max": 700, "start": 2000, "step": -300, "label": "Exposure", "unit": "ms" },
-      "grid":        { "type": "int", "min": 3,    "max": 6,   "start": 3,    "step": 1,    "label": "Grid size (n x n)" }
+      "cells":       { "type": "int", "min": 2,    "max": 14,  "start": 3,    "step": 1,    "label": "Squares that light up" },
+      "exposure_ms": { "type": "int", "min": 2500, "max": 700, "start": 2000, "step": -300, "label": "Time to look", "unit": "ms" },
+      "grid":        { "type": "int", "min": 3,    "max": 6,   "start": 3,    "step": 1,    "label": "Grid size", "format": "grid" }
     },
     "order": ["cells", "cells", "exposure_ms", "cells", "grid"],
     "weights": { "cells": 2.0, "exposure_ms": 1.0, "grid": 1.0 }
@@ -69,7 +69,8 @@
     "stop_after_failed_levels": 1,
     "score": "ladder_level",
     "sigma_ref": 0.9,
-    "familiarization_trials": 2
+    "familiarization_trials": 2,
+    "unit": {"kind": "ladder_dim", "did": "remembered", "dimension": "cells", "name": "squares", "phrase": "squares at once", "describe": "Squares you can remember when they light up together."}
   },
   "presentations": [
     { "id": "grid", "scene": "res://presentations/spatial_span/grid_classic.tscn", "name": "Grid", "default": true, "params": { "theme": "classic" } },

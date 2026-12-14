@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "mental_rotation",
-  "version": 1,
+  "version": 2,
   "name": "Mental Rotation",
   "description": "Two block figures appear side by side. The right one is the left one turned by some angle, or its mirror image turned. Decide: same shape or mirror image?",
   "instructions": [
@@ -21,9 +21,9 @@
   },
   "difficulty": {
     "dimensions": {
-      "angle_max": { "type": "int", "min": 60, "max": 180, "start": 90, "step": 30, "label": "Largest rotation", "unit": "deg" },
+      "angle_max": { "type": "int", "min": 60, "max": 180, "start": 90, "step": 30, "label": "Largest turn", "unit": "deg" },
       "cells": { "type": "int", "min": 4, "max": 7, "start": 4, "step": 1, "label": "Blocks per figure" },
-      "response_window_ms": { "type": "int", "min": 8000, "max": 3000, "start": 7000, "step": -1000, "label": "Response window", "unit": "ms" }
+      "response_window_ms": { "type": "int", "min": 8000, "max": 3000, "start": 7000, "step": -1000, "label": "Time to answer", "unit": "ms" }
     },
     "order": ["angle_max", "cells", "angle_max", "response_window_ms"],
     "weights": { "angle_max": 2.0, "cells": 1.0, "response_window_ms": 1.0 }
@@ -65,14 +65,18 @@
       { "angle_max": 120, "cells": 5, "response_window_ms": 7000 },
       { "angle_max": 150, "cells": 5, "response_window_ms": 6000 },
       { "angle_max": 180, "cells": 6, "response_window_ms": 6000 },
-      { "angle_max": 180, "cells": 7, "response_window_ms": 5000 }
+      { "angle_max": 180, "cells": 7, "response_window_ms": 5000 },
+      { "angle_max": 180, "cells": 7, "response_window_ms": 4000 },
+      { "angle_max": 180, "cells": 7, "response_window_ms": 3000 }
     ],
+    "edition": "8-levels",
     "trials_per_level": 4,
     "pass_count": 3,
     "stop_after_failed_levels": 1,
     "score": "ladder_level",
     "sigma_ref": 0.8,
-    "familiarization_trials": 2
+    "familiarization_trials": 2,
+    "unit": {"kind": "ladder_level", "name": "level", "phrase": "", "describe": "The highest level you passed."}
   },
   "presentations": [
     {

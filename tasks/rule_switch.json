@@ -24,9 +24,9 @@
   },
   "difficulty": {
     "dimensions": {
-      "switch_rate": { "type": "float", "min": 0.2, "max": 0.7, "start": 0.3, "step": 0.1, "label": "Rule switch share" },
-      "response_window_ms": { "type": "int", "min": 2500, "max": 900, "start": 2000, "step": -200, "label": "Response window", "unit": "ms" },
-      "cue_lead_ms": { "type": "int", "min": 800, "max": 0, "start": 600, "step": -200, "label": "Cue lead", "unit": "ms" }
+      "switch_rate": { "type": "float", "min": 0.2, "max": 0.7, "start": 0.3, "step": 0.1, "label": "How often the question changes", "format": "share10" },
+      "response_window_ms": { "type": "int", "min": 2500, "max": 900, "start": 2000, "step": -200, "label": "Time to answer", "unit": "ms" },
+      "cue_lead_ms": { "type": "int", "min": 800, "max": 0, "start": 600, "step": -200, "label": "Time to read the question first", "unit": "ms" }
     },
     "order": ["switch_rate", "response_window_ms", "switch_rate", "response_window_ms", "cue_lead_ms"],
     "weights": { "switch_rate": 1.0, "response_window_ms": 1.0, "cue_lead_ms": 0.5 }
@@ -67,7 +67,8 @@
     "score": "ies",
     "direction": "lower_better",
     "sigma_ref": 80,
-    "familiarization_trials": 4
+    "familiarization_trials": 4,
+    "unit": {"kind": "seconds", "name": "seconds", "phrase": "per correct answer", "describe": "Seconds per correct answer."}
   },
   "presentations": [
     {

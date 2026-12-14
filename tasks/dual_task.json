@@ -18,9 +18,9 @@
   },
   "difficulty": {
     "dimensions": {
-      "isi_ms":      { "type": "int",   "min": 2500, "max": 1000, "start": 2000, "step": -250, "label": "Stimulus interval", "unit": "ms" },
-      "target_rate": { "type": "float", "min": 0.5,  "max": 0.3,  "start": 0.5,  "step": -0.1, "label": "Target share per stream" },
-      "exposure_ms": { "type": "int",   "min": 1200, "max": 400,  "start": 1000, "step": -200, "label": "Exposure", "unit": "ms" }
+      "isi_ms":      { "type": "int",   "min": 2500, "max": 1000, "start": 2000, "step": -250, "label": "Time between turns", "unit": "ms" },
+      "target_rate": { "type": "float", "min": 0.5,  "max": 0.3,  "start": 0.5,  "step": -0.1, "label": "Vowels and even digits", "format": "share10" },
+      "exposure_ms": { "type": "int",   "min": 1200, "max": 400,  "start": 1000, "step": -200, "label": "Time on screen", "unit": "ms" }
     },
     "order": ["isi_ms", "exposure_ms", "isi_ms", "target_rate"],
     "weights": { "isi_ms": 1.5, "target_rate": 1.0, "exposure_ms": 1.0 }
@@ -61,7 +61,8 @@
     "score": "accuracy",
     "direction": "higher_better",
     "sigma_ref": 0.08,
-    "familiarization_trials": 6
+    "familiarization_trials": 6,
+    "unit": {"kind": "percent_right", "name": "% right", "phrase": "right", "describe": "Answers right, out of 100."}
   },
   "presentations": [
     { "id": "split_screen", "scene": "res://presentations/keyset_stream.tscn", "name": "Split screen", "default": true,

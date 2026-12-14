@@ -1,16 +1,22 @@
 extends Control
-## Skill profile (frame 09; F3.5, F7): one card per skill group, each skill with
-## its self-index (100 = your own baseline), a trend in words and its training
-## reach. Assessments live one tap away. Never compares with other people.
-## 13 Dec (people on one phone): the person playing heads the page, with Switch
-## person next to Assessments.
+## Profile (round 7, 14 Dec, mockup 1): the person playing, At a glance, then each
+## unlocked skill with its assessment result in the game's own unit and how far
+## the game's difficulty has gone. Locked skills fold into one line. Tapping a
+## skill opens its page (ui/skill.tscn). Never compares with other people.
+
+var locked_open := false
 
 
 func _ready() -> void:
+	_build()
+
+
+func _build() -> void:
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
 	var col := UI.screen(self, "profile", 30)
-	var go := func():
-		BackNav.assess_from = "res://ui/profile.tscn"
-		UI.go_to("res://ui/assess.tscn")
+	var b := SkillView.bias()
 	var me := People.current_id
 	var nm := People.name_of(me) if me != "" else str(Profile.player.get("display_name", "")).strip_edges()
 	var head := UI.hbox(14)
@@ -26,96 +32,178 @@ func _ready() -> void:
 	var sw := UI.button("Switch person", "Chip", 40, func(): UI.go_to(PeopleFlow.WHO))
 	sw.custom_minimum_size.x = UIStyle.px(140)
 	chips.add_child(sw)
-	var ab := UI.button("Assessments", "Chip", 40, go)
+	var ab := UI.button("Assessments", "Chip", 40, func():
+		BackNav.assess_from = "res://ui/profile.tscn"
+		UI.go_to("res://ui/assess.tscn"))
 	ab.custom_minimum_size.x = UIStyle.px(124)
 	chips.add_child(ab)
 	col.add_child(chips)
-	col.add_child(UI.label("100 is your own baseline. 15 points is one typical day-to-day swing. Nothing here compares you with other people.", "Muted", true))
+	col.add_child(UI.label("A game checks and challenges each skill. Your starting point is your first assessment result in that game. Later assessments are compared with it, never with other people.", "Muted", true))
 
-	var profile := AbilityIndex.skill_profile(Tasks.all(), Profile.assessment_rows_with_partial())
-	var groups := {}
-	var order: Array = []
-	for sk in Tasks.primary_skills():
-		var parts := str(sk).split(".")
-		var g := "%s.%s" % [parts[0], parts[1]] if parts.size() >= 2 else str(sk)
-		if not groups.has(g):
-			groups[g] = []
-			order.append(g)
-		groups[g].append(sk)
-	order.sort_custom(func(a, b): return _key(a) < _key(b))
-	for g in order:
-		col.add_child(UI.label(Tasks.skill_name(g), "Eyebrow"))
-		var card := UI.card(col, "Card", 16)
-		var first := true
-		for sk in groups[g]:
-			if not first:
+	var specs := Tasks.all()
+	var rows := Tasks.rows_in_band(Store.read_all("assessments"))
+	_glance(col, specs, rows, b)
+
+	# unlocked skills by group; inside a group in unlock order, then the game's own order
+	var ordered := SkillView.unlock_order(specs)
+	var locked: Array = []
+	for g in Tasks.skill_groups():
+		var open: Array = []
+		for spec in ordered:
+			for sk in spec.data["targets"]["primary"]:
+				if not (g["skills"] as Array).has(sk):
+					continue
+				if Profile.is_unlocked(spec.id):
+					open.append([str(sk), spec])
+		if open.is_empty():
+			continue
+		col.add_child(UI.label(str(g["name"]), "Eyebrow"))
+		var card := UI.card(col, "Card", 14)
+		for i in open.size():
+			if i > 0:
 				card.add_child(UI.divider())
-			first = false
-			card.add_child(_skill_row(sk, profile))
+			card.add_child(_skill_row(open[i][0], open[i][1], rows, b))
+	for spec in ordered:
+		if not Profile.is_unlocked(spec.id):
+			for sk in spec.data["targets"]["primary"]:
+				locked.append([str(sk), spec])
+	if not locked.is_empty():
+		_locked_line(col, locked)
 
 
-func _skill_row(sk: String, profile: Dictionary) -> Control:
-	var lock_level := 999
-	for spec in Tasks.all():
-		if spec.data["targets"]["primary"].has(sk):
-			lock_level = mini(lock_level, SessionPlanner.unlock_level(spec))
-	var locked := Profile.level() < lock_level
-	var reach := 0.0
-	for spec in Tasks.all():
-		if spec.data["targets"]["primary"].has(sk) and Profile.difficulty_state.has(spec.id):
-			reach = maxf(reach, float(Profile.difficulty_state[spec.id]["reach"]))
-	var index := "—"
-	var trend := "baseline needed"
-	var tcol := UIStyle.PROGRESS
-	if profile.has(sk):
-		var p: Dictionary = profile[sk]
-		index = str(int(round(float(p["index"]))))
-		trend = "provisional"
-		tcol = UIStyle.MUTED
-		if int(p.get("n_assessments", 0)) >= 3:
-			var tr := float(p["trend_per_week"])
-			if absf(tr) < 0.5:
-				trend = "steady"
-			else:
-				trend = "%s%d / week" % ["+" if tr > 0 else "-", int(round(absf(tr)))]
-				tcol = UIStyle.ACCENT if tr > 0 else UIStyle.MUTED
-		elif not p.get("provisional", true):
-			trend = "steady"
-	elif locked:
-		trend = "unlocks at Level %d" % lock_level
-		tcol = UIStyle.FAINT
-	var row := UI.hbox(14)
-	var big := UI.vbox(0)
-	big.custom_minimum_size.x = UIStyle.px(64)
-	big.add_child(UI.label(index, "StatValue", false, HORIZONTAL_ALIGNMENT_CENTER))
-	big.add_child(UI.label("index", "Tiny", false, HORIZONTAL_ALIGNMENT_CENTER))
-	row.add_child(big)
-	var v := UI.vbox(4)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var top := UI.hbox(8)
-	top.add_child(UI.label(Tasks.skill_name(sk), "Subheading", true))
-	var tl := UI.label(trend, "Small")
-	tl.add_theme_color_override("font_color", tcol)
-	top.add_child(tl)
-	v.add_child(top)
-	var br := UI.hbox(10)
-	var b := UI.bar(reach, UIStyle.ACCENT, 6)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	br.add_child(b)
-	br.add_child(UI.label("reach %d%%" % int(round(reach * 100.0)), "Small"))
-	v.add_child(br)
+func _glance(col: VBoxContainer, specs: Array, rows: Array, b: int) -> void:
+	var card := UI.card(col, "Card", 6)
+	card.add_child(UI.label("At a glance", "Subheading"))
+	card.add_child(UI.label("From how far each game's difficulty has gone.", "Small", true))
+	var g := SkillView.glance(specs, Profile.difficulty_state)
+	if g["strongest"].is_empty():
+		card.add_child(UI.spacer(4))
+		card.add_child(UI.label("Shows once you've trained 2 games.", "Small", true))
+	else:
+		_glance_list(card, "Strongest here", UIStyle.ACCENT, g["strongest"])
+		_glance_list(card, "Most room to grow", UIStyle.PROGRESS, g["room"])
+	card.add_child(UI.spacer(6))
+	var mi := _small_head("Most improved", UIStyle.MUTED)
+	card.add_child(mi)
+	var items := SkillView.most_improved(specs, rows)
+	if not items.is_empty():
+		for e in items:
+			card.add_child(_name_value(Tasks.skill_name(e["skill"]), str(e["text"])))
+	else:
+		var when := SkillView.next_due_all(specs, b)
+		var text := "None has gone up yet." if SkillView.any_with_three(specs, rows) else "Shows once a skill has 3 assessments."
+		if when == "now":
+			text += " Some assessments are due now."
+		elif when != "":
+			text += " Your next assessments come %s." % when
+		card.add_child(UI.label(text, "Small", true))
+
+
+func _glance_list(card: VBoxContainer, title: String, color: Color, list: Array) -> void:
+	card.add_child(UI.spacer(6))
+	card.add_child(_small_head(title, color))
+	for e in list:
+		card.add_child(_name_value(Tasks.skill_name(e["skill"]), "%d%%" % int(round(float(e["reach"]) * 100.0))))
+
+
+static func _small_head(text: String, color: Color) -> Label:
+	var l := UI.label(text, "Small")
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_font_override("font", UIStyle.bold_font())
+	return l
+
+
+static func _name_value(name: String, value: String) -> HBoxContainer:
+	var row := UI.hbox(8)
+	var a := UI.label(name, "Body", true)
+	row.add_child(a)
+	var v := UI.label(value, "Muted")
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(v)
-	if locked and not profile.has(sk):
-		row.modulate = Color(1, 1, 1, 0.55)
 	return row
 
 
-static func _key(id: String) -> String:
-	var out := ""
-	for p in id.split("."):
-		out += p.pad_zeros(3) + "."
-	return out
+func _skill_row(sk: String, spec: TaskSpec, rows: Array, b: int) -> Control:
+	var t := Tasks.skill_text(sk)
+	var v := UI.vbox(4)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(UI.label(Tasks.skill_name(sk), "Subheading", true))
+	if not t.is_empty():
+		v.add_child(UI.label(str(t["one_line"]), "Small", true))
+	var parts := int(Profile.series(spec.id).get("parts_done", 0))
+	var st := SkillView.row_status(spec, rows, parts, b)
+	var sl := UI.label(str(st["text"]), "Small", true)
+	sl.add_theme_color_override("font_color", _status_color(str(st["kind"])))
+	v.add_child(sl)
+	if Profile.difficulty_state.has(spec.id):
+		var reach := float(Profile.difficulty_state[spec.id]["reach"])
+		var br := UI.hbox(12)
+		var bar := UI.bar(reach, UIStyle.ACCENT, 6)
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.size_flags_stretch_ratio = 1.1
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		br.add_child(bar)
+		var rl := UI.label("Difficulty reached %d%%" % int(round(reach * 100.0)), "Small", false, HORIZONTAL_ALIGNMENT_RIGHT)
+		rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		br.add_child(rl)
+		v.add_child(br)
+	else:
+		v.add_child(UI.label("Difficulty reached: not trained yet", "Small", true))
+	var row := UI.hbox(10)
+	row.add_child(v)
+	var chev := UI.icon("chevron", UIStyle.MUTED, 18)
+	chev.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(chev)
+	return UI.tap_area(row, func(): _open_skill(sk), 64)
+
+
+static func _status_color(kind: String) -> Color:
+	match kind:
+		"none", "parts":
+			return UIStyle.PROGRESS
+		"start":
+			return UIStyle.TEXT
+		"better":
+			return UIStyle.ACCENT
+	return UIStyle.MUTED
+
+
+func _locked_line(col: VBoxContainer, locked: Array) -> void:
+	var lo := 999
+	var hi := 0
+	for e in locked:
+		var lv := SessionPlanner.unlock_level(e[1])
+		lo = mini(lo, lv)
+		hi = maxi(hi, lv)
+	var n := locked.size()
+	var text := "%d more skill%s unlock%s " % [n, "" if n == 1 else "s", "s" if n == 1 else ""]
+	text += ("at Level %d" % lo) if lo == hi else "between Levels %d and %d" % [lo, hi]
+	var card := UI.card(col, "Card", 10)
+	var row := UI.hbox(10)
+	row.add_child(UI.label(text, "Body", true))
+	var chev := UI.icon("chevron_down" if locked_open else "chevron", UIStyle.MUTED, 18)
+	chev.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(chev)
+	card.add_child(UI.tap_area(row, func():
+		locked_open = not locked_open
+		_build.call_deferred(), 44))
+	if not locked_open:
+		return
+	for e in locked:
+		card.add_child(UI.divider())
+		var r := UI.hbox(10)
+		var nl := UI.label(Tasks.skill_name(e[0]), "Body", true)
+		r.add_child(nl)
+		var gl := UI.label("%s · Level %d" % [e[1].display_name, SessionPlanner.unlock_level(e[1])], "Small")
+		gl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		r.add_child(gl)
+		var sk := str(e[0])
+		card.add_child(UI.tap_area(r, func(): _open_skill(sk), 44))
+
+
+func _open_skill(sk: String) -> void:
+	BackNav.skill_id = sk
+	UI.go_to("res://ui/skill.tscn")
 
 
 func go_back() -> void:

@@ -41,7 +41,7 @@ func _ready() -> void:
 	if not long_ok:
 		var lk := UI.hbox(8)
 		lk.add_child(UI.icon("lock", UIStyle.FAINT, 16))
-		lk.add_child(UI.label("20 min unlocks with %d tasks." % TASKS_FOR_LONG, "Small", true))
+		lk.add_child(UI.label("20 min unlocks once you have %d games." % TASKS_FOR_LONG, "Small", true))
 		c1.add_child(lk)
 	plan_label = UI.label("", "Muted", true)
 	c1.add_child(plan_label)
@@ -59,7 +59,7 @@ func _ready() -> void:
 	col.add_child(UI.spacer(2))
 	col.add_child(UI.primary("Start session", _start, "play"))
 	var gc := UI.card(col, "Card", 0)
-	gc.add_child(UI.nav_row("Games", "Play any open game, one round at a time.", func(): UI.go_to("res://ui/games.tscn")))
+	gc.add_child(UI.nav_row("Games", "Play any unlocked game, one round at a time.", func(): UI.go_to("res://ui/games.tscn")))
 	_banner(col)
 	var p: Dictionary = Profile.progression
 	col.add_child(UI.label("Level %d · %s XP" % [int(p.get("level", 1)), _thousands(int(p.get("xp", 0)))], "Small", false, HORIZONTAL_ALIGNMENT_CENTER))
@@ -95,7 +95,7 @@ func _refresh_plan() -> void:
 		parts.append("a warm-up")
 	var core := int(counts.get("core", 0)) + int(counts.get("challenge", 0))
 	if core > 0:
-		parts.append("%d main task%s" % [core, "s" if core != 1 else ""])
+		parts.append("%d main game%s" % [core, "s" if core != 1 else ""])
 	if counts.has("cool_down"):
 		parts.append("a cool-down")
 	var text := ""
@@ -106,8 +106,11 @@ func _refresh_plan() -> void:
 	part_label.visible = tid != ""
 	if tid != "":
 		var s := Profile.series(tid)
-		var kind := "check-up" if str(s.get("kind", "baseline")) == "checkup" else "baseline"
-		part_label.text = "Starts with %s %s, part %d of %d (about 1 min)." % [Tasks.get_spec(tid).display_name, kind, int(s.get("parts_done", 0)) + 1, Profile.PARTS]
+		# "First: Spatial Span assessment, part 1 of 3 (about 1 min). It sets your
+		# starting point." (mockup 6; the last sentence only for the first assessment)
+		part_label.text = "First: %s assessment, part %d of %d (about 1 min)." % [Tasks.get_spec(tid).display_name, int(s.get("parts_done", 0)) + 1, Profile.PARTS]
+		if str(s.get("kind", "baseline")) != "checkup":
+			part_label.text += " It sets your starting point."
 
 
 func _banner(col: VBoxContainer) -> void:
@@ -121,9 +124,10 @@ func _banner(col: VBoxContainer) -> void:
 		BackNav.assess_from = "res://ui/main.tscn"
 		UI.go_to("res://ui/assess.tscn")
 	if baseline > 0:
-		UI.banner(col, "target", "%d task%s still need a baseline assessment." % [baseline, "s" if baseline != 1 else ""], "Do it", go)
+		var t := "1 game doesn't have a starting point yet." if baseline == 1 else "%d games don't have a starting point yet." % baseline
+		UI.banner(col, "target", t, "Start", go)
 	elif due > 0:
-		UI.banner(col, "clock", "%d check-up%s due." % [due, "s" if due != 1 else ""], "Do it", go)
+		UI.banner(col, "clock", "1 assessment is due." if due == 1 else "%d assessments are due." % due, "Start", go)
 
 
 static func _thousands(n: int) -> String:

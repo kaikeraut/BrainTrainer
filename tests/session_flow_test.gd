@@ -40,6 +40,7 @@ class SessionDriver extends Node:
 	var before := {}
 	var titles := {}
 	var clock_seen := false
+	var hud := {}   # 14 Dec, mockup 7: every HUD title seen and how the difficulty bar behaved
 
 	func check(cond: bool, msg: String) -> void:
 		if not cond:
@@ -64,6 +65,7 @@ class SessionDriver extends Node:
 		tasks_seen = {}
 		overlay_texts = []
 		end_pressed = false
+		hud = {"titles": {}, "diff_in_assessment": false, "diff_seen": false, "diff_checked": 0, "diff_mismatch": 0, "arrow_seen": false}
 		sessions_before = Store.read_all("sessions").size()
 		runs_before = Store.read_all("task_runs").size()
 		match p:
@@ -104,6 +106,8 @@ class SessionDriver extends Node:
 		if phase == "F" and cs and cs.name == "Session":
 			titles[cs.title_label.text] = true
 			clock_seen = clock_seen or cs.time_pill.visible
+		if cs and cs.name == "Session":
+			_watch_hud(cs)
 		var elapsed := Time.get_unix_time_from_system() - started_at
 		if int(elapsed) % 10 == 0 and int(elapsed) != _last_debug_s and elapsed > 9.0:
 			_last_debug_s = int(elapsed)
@@ -145,6 +149,32 @@ class SessionDriver extends Node:
 				_end_session()
 			else:
 				_answer()
+
+	func _watch_hud(cs: Node) -> void:
+		## The HUD (mockup 7): "Game 2 of 3" titles; the difficulty bar only in
+		## training, always showing the game's difficulty now, with an arrow on a change.
+		if cs.title_label.text != "":
+			hud["titles"][cs.title_label.text] = true
+		if cs.current_mode == "assessment":
+			hud["diff_in_assessment"] = hud["diff_in_assessment"] or cs.diff_row.visible
+			return
+		var r = cs.current
+		if r == null or not is_instance_valid(r) or r.engine == null or r.aborted or not cs.diff_row.visible:
+			return
+		hud["diff_seen"] = true
+		hud["arrow_seen"] = hud["arrow_seen"] or cs.diff_arrow.visible
+		hud["diff_checked"] += 1
+		if absf(float(cs.diff_now) - r.spec.composite(r.engine.d)) > 1e-6 or cs.diff_value.text != "%d%%" % int(round(r.spec.composite(r.engine.d) * 100.0)):
+			hud["diff_mismatch"] += 1
+
+	func _hud_checks(plan_size: int, assessed: bool) -> void:
+		var ts: Array = hud["titles"].keys()
+		check(not ts.any(func(t): return str(t).contains("Task") or str(t).contains("Baseline") or str(t).contains("Check-up") or str(t).contains("Round 1 of 1")), "flow %s: no Task, Baseline or Round 1 of 1 in the HUD (%s)" % [phase, str(ts)])
+		if plan_size > 0:
+			check(ts.has("Game 1 of %d" % plan_size), "flow %s: the HUD says Game 1 of %d" % [phase, plan_size])
+		if assessed:
+			check(ts.has("Assessment · part 1 of 3") or ts.has("Assessment · part 2 of 3"), "flow %s: the HUD says Assessment · part N of 3" % phase)
+		check(not hud["diff_in_assessment"], "flow %s: no difficulty bar during an assessment" % phase)
 
 	# The helpers below wait before acting. Each one stops if a new phase started in
 	# the meantime: a late End from phase D once ended phase F's session.
@@ -221,6 +251,10 @@ class SessionDriver extends Node:
 				check(tasks_seen.size() >= 2, "flow A: session used %d different tasks" % tasks_seen.size())
 				check(int(Profile.progression["xp"]) > 0 and int(Profile.progression["streak_days"]) == 1, "flow A: points and streak written to progression only")
 				check(not overlay_texts.is_empty() and overlay_texts[0] == "Start", "flow A: first play shows full instructions with Start (%s)" % str(overlay_texts))
+				check(overlay_texts.has("Next game") and not overlay_texts.has("Next task"), "flow A: a finished game offers Next game (%s)" % str(overlay_texts))
+				_hud_checks(new_sessions[0]["plan"].size() if new_sessions.size() == 1 else 0, true)
+				check(hud["diff_seen"] and hud["diff_checked"] > 10 and hud["diff_mismatch"] == 0, "flow A: the difficulty bar shows each game's difficulty now (%d frames, %d off)" % [hud["diff_checked"], hud["diff_mismatch"]])
+				check(hud["arrow_seen"], "flow A: an arrow shows when the difficulty changes")
 				if OS.get_environment("MG_FLOW_ONLY") != "": _finish()
 				else: _start("E")
 			"E":
@@ -229,6 +263,8 @@ class SessionDriver extends Node:
 				check(overlay_texts.count("Next part now") == 1 and overlay_texts.has("Continue"), "flow E: Next part now after part 2, Continue after part 3 (%s)" % str(overlay_texts))
 				var rows := Store.read_all("assessments").filter(func(r): return r["task_id"] == "spatial_span")
 				check(rows.size() == 1 and rows[0]["is_baseline"] and int(rows[0]["details"]["parts"]) == 3, "flow E: baseline row written after part 3")
+				_hud_checks(0, true)
+				check(not hud["diff_seen"], "flow E: an assessment-only session never shows the difficulty bar")
 				check(Profile.series("spatial_span").is_empty() and Profile.assessment_status("spatial_span") == "ok", "flow E: series closed, status up to date")
 				if OS.get_environment("MG_FLOW_ONLY") != "": _finish()
 				else: _start("B")
@@ -267,6 +303,7 @@ class SessionDriver extends Node:
 				check(int(Profile.progression.get("xp", 0)) > int(before["xp"]), "flow F: XP earned (%d -> %d)" % [int(before["xp"]), int(Profile.progression.get("xp", 0))])
 				check(Profile.run_count("stroop_gonogo") == int(before["runs"]) + 1 and str(Profile.difficulty_state.get("stroop_gonogo", {}).get("updated_at", "")) != str(before["updated"]), "flow F: difficulty carried on and saved")
 				check(titles.has("Stroop Go/No-Go · Round 2") and not clock_seen, "flow F: header shows the game and round, no clock (%s)" % str(titles.keys()))
+				check(hud["diff_seen"] and hud["diff_mismatch"] == 0, "flow F: free play shows the difficulty bar too (%d frames, %d off)" % [hud["diff_checked"], hud["diff_mismatch"]])
 				check(str(Profile.last_session_summary.get("mode", "")) == "free_play", "flow F: summary marked free play")
 				var done := _find_button(get_tree().current_scene, "Done")
 				if done:

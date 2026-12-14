@@ -74,7 +74,9 @@ func reload() -> void:
 
 func check_age_bands() -> void:
 	## 13 Dec decision: a task whose age band changed (a birthday, an edited age) is
-	## a different task, so its baseline starts again. Its old assessments stay
+	## a different task, so its baseline starts again. 14 Dec: the same for a new
+	## assessment edition (Mental Rotation's levels 7 and 8); its training
+	## difficulty stays where it was, the limits being the same. Its old assessments stay
 	## stored but no longer count (Tasks.rows_in_band), a series in progress is
 	## dropped, and the training difficulty is kept where the new band allows.
 	if Store.base_dir == "":

@@ -6,10 +6,10 @@
   "description": "A square appears at one of nine positions in one of several colors. The player presses Position when the position matches the one N steps back, and Color when the color matches. Both modalities are visual in v1; the audio layer arrives in v2.",
   "instructions": [
     "A square appears in one of nine places, in one of several colours.",
-    "Tap Position when its place matches the square N steps back, and Colour when its colour does.",
+    "Tap Position when its place matches the square {steps} back, and Colour when its colour does.",
     "A turn can match on place, colour, both or neither."
   ],
-  "reminder": "Tap Position or Colour when it matches N steps back.",
+  "reminder": "Tap Position or Colour when it matches {steps} back.",
   "targets": {
     "primary": [
       "1.1.1.2"
@@ -38,7 +38,7 @@
         "max": 5,
         "start": 2,
         "step": 1,
-        "label": "N"
+        "label": "Steps back"
       },
       "isi_ms": {
         "type": "int",
@@ -46,7 +46,7 @@
         "max": 1500,
         "start": 2500,
         "step": -250,
-        "label": "Stimulus interval",
+        "label": "Time between squares",
         "unit": "ms"
       },
       "modalities_count": {
@@ -55,7 +55,7 @@
         "max": 2,
         "start": 2,
         "step": 1,
-        "label": "Streams"
+        "label": "Things to match", "values": ["place", "place and colour"]
       }
     },
     "order": [
@@ -167,7 +167,8 @@
     "stop_after_failed_levels": 1,
     "score": "ladder_level",
     "sigma_ref": 0.5,
-    "familiarization_trials": 6
+    "familiarization_trials": 6,
+    "unit": {"kind": "ladder_dim", "did": "kept track of", "dimension": "n", "name": "steps back", "phrase": "steps back", "describe": "How many steps back you can keep track of."}
   },
   "presentations": [
     {

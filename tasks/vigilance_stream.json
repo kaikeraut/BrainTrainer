@@ -18,10 +18,10 @@
   },
   "difficulty": {
     "dimensions": {
-      "target_rate": { "type": "float", "min": 0.3,  "max": 0.1, "start": 0.25, "step": -0.05, "label": "Target share" },
-      "isi_ms":      { "type": "int",   "min": 2000, "max": 900, "start": 1600, "step": -100,  "label": "Stimulus interval", "unit": "ms" },
-      "lure_rate":   { "type": "float", "min": 0.0,  "max": 0.3, "start": 0.0,  "step": 0.1,   "label": "Look-alike share" },
-      "exposure_ms": { "type": "int",   "min": 800,  "max": 300, "start": 600,  "step": -100,  "label": "Letter exposure", "unit": "ms" }
+      "target_rate": { "type": "float", "min": 0.3,  "max": 0.1, "start": 0.25, "step": -0.05, "label": "How often X comes", "format": "share20" },
+      "isi_ms":      { "type": "int",   "min": 2000, "max": 900, "start": 1600, "step": -100,  "label": "Time between letters", "unit": "ms" },
+      "lure_rate":   { "type": "float", "min": 0.0,  "max": 0.3, "start": 0.0,  "step": 0.1,   "label": "Letters that look like X", "format": "share10" },
+      "exposure_ms": { "type": "int",   "min": 800,  "max": 300, "start": 600,  "step": -100,  "label": "Time each letter shows", "unit": "ms" }
     },
     "order": ["isi_ms", "target_rate", "isi_ms", "lure_rate", "exposure_ms"],
     "weights": { "target_rate": 1.0, "isi_ms": 1.5, "lure_rate": 1.0, "exposure_ms": 1.0 }
@@ -62,7 +62,8 @@
     "score": "dprime",
     "direction": "higher_better",
     "sigma_ref": 0.5,
-    "familiarization_trials": 6
+    "familiarization_trials": 6,
+    "unit": {"kind": "points", "name": "points", "phrase": "on this game's own scale", "describe": "Your score on this game's own scale, where your start is 100."}
   },
   "presentations": [
     { "id": "letter_stream", "scene": "res://presentations/keyset_stream.tscn", "name": "Letter stream", "default": true,

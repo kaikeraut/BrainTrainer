@@ -61,6 +61,34 @@ func dims() -> Dictionary:
 	return data["difficulty"]["dimensions"]
 
 
+func dim_label(k: String) -> String:
+	return str(dims().get(k, {}).get("label", k))
+
+
+func format_dim(k: String, v: Variant) -> String:
+	## A setting's value as players read it (14 Dec, item 24): "0.75 s", "60°",
+	## "6 in 10", "none", "3×3", or the setting's own word ("+ and −").
+	var dim: Dictionary = dims().get(k, {})
+	var x := float(v)
+	var words: Array = dim.get("values", [])
+	if not words.is_empty():
+		var i := clampi(int(round((x - float(dim["min"])) / float(dim["step"]))), 0, words.size() - 1)
+		return str(words[i])
+	match str(dim.get("format", "")):
+		"share10":
+			return "none" if x <= 1e-9 else "%d\u00a0in\u00a010" % int(round(x * 10.0))   # kept on one line (mockup 7)
+		"share20":
+			return "none" if x <= 1e-9 else "%d\u00a0in\u00a020" % int(round(x * 20.0))
+		"grid":
+			return "%d×%d" % [int(x), int(x)]
+	match str(dim.get("unit", "")):
+		"ms":
+			return PlainUnits.seconds(x / 1000.0) + "\u00a0s"
+		"deg":
+			return "%d°" % int(round(x))
+	return str(int(round(x))) if absf(x - round(x)) < 1e-9 else str(snappedf(x, 0.01))
+
+
 func order() -> Array:
 	return data["difficulty"]["order"]
 
