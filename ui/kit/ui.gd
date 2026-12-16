@@ -227,6 +227,12 @@ static func nav_row(title: String, subtitle: String, cb: Callable) -> Button:
 	for c in row.find_children("*", "Control", true, false):
 		(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(row)
+	# 16 Dec: a Button doesn't grow with what's inside it, so a line that wraps ran
+	# over the card's edge (Home's Games card); the row's height now sets the button's
+	var fit := func():
+		b.custom_minimum_size.y = maxf(UIStyle.px(52), row.get_combined_minimum_size().y)
+	row.minimum_size_changed.connect(fit)
+	b.resized.connect(fit)
 	b.pressed.connect(cb)
 	return b
 

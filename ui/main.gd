@@ -8,6 +8,8 @@ extends Control
 ## average score of the games played that day), and "Which games?" moved off Home:
 ## Start session opens it as its own step (ui/which_games.gd), with the games, the
 ## line about an assessment part and the line when picked games need more time.
+## 16 Dec (user decision, option A of two drawn): the Games card is teal, so it
+## doesn't fade into the page and the other cards; they stay as they are.
 
 const LENGTHS := [5, 10, 20]
 const TASKS_FOR_LONG := 5
@@ -62,8 +64,14 @@ func _ready() -> void:
 
 	col.add_child(UI.spacer(2))
 	col.add_child(UI.primary("Start session", _start, "play"))
-	var gc := UI.card(col, "Card", 0)
-	gc.add_child(UI.nav_row("Games", "Play any unlocked game, one round at a time.", func(): UI.go_to("res://ui/games.tscn")))
+	var gc := UI.card(col, "CardTeal", 0)
+	var games := UI.nav_row("Games", "Play any unlocked game, one round at a time.", func(): UI.go_to("res://ui/games.tscn"))
+	for l in games.find_children("*", "Label", true, false):
+		if (l as Label).theme_type_variation == "Muted":
+			l.add_theme_color_override("font_color", UIStyle.ACCENT_SOFT)
+	for i in games.find_children("*", "UIIcon", true, false):
+		(i as UIIcon).set_color(UIStyle.ACCENT)
+	gc.add_child(games)
 	_banner(col)
 
 

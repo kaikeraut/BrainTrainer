@@ -92,6 +92,26 @@ func _run() -> void:
 	var long_btn := _find_button(home, "20 min")
 	check(long_btn != null and long_btn.disabled and _has_text(home, "20 min unlocks once you have 5 games."), "home: 20 min locked with fewer than 5 games (mockup 6)")
 	check(_has_text(home, "Games"), "home: has the Games row")
+	# 16 Dec: the Games card is teal; the other cards stay as they are
+	var teal: Array = home.find_children("*", "PanelContainer", true, false).filter(func(p): return (p as PanelContainer).theme_type_variation == "CardTeal")
+	var teal_sb := UIStyle.theme().get_stylebox("panel", "CardTeal") as StyleBoxFlat
+	check(teal.size() == 1 and _has_text(teal[0], "Games") and teal_sb.bg_color == UIStyle.ACCENT_DIM and teal_sb.border_color == UIStyle.ACCENT_MID, "home: the Games card is teal, and it is the only teal card")
+	var gl: Label = null
+	for l in teal[0].find_children("*", "Label", true, false) if teal.size() == 1 else []:
+		gl = l if (l as Label).text == "Play any unlocked game, one round at a time." else gl
+	check(gl != null and gl.get_theme_color("font_color") == UIStyle.ACCENT_SOFT, "home: the Games card's line is light teal")
+	# 16 Dec: a row whose line wraps grows to fit it, so the text stays inside its card
+	var narrow := VBoxContainer.new()
+	narrow.size = Vector2(UIStyle.px(200), 0)
+	narrow.theme = UIStyle.theme()   # the app's text sizes
+	add_child(narrow)
+	var nr := UI.nav_row("Games", "Play any unlocked game, one round at a time.", func(): pass)
+	narrow.add_child(nr)
+	for i in 3:
+		await get_tree().process_frame
+	var inner := nr.get_child(0) as Control
+	check(nr.size.y > UIStyle.px(52) + 1.0 and nr.size.y + 0.5 >= inner.get_combined_minimum_size().y, "rows: a line that wraps makes the row taller, so it stays inside its card (%d px for %d px of text)" % [int(nr.size.y), int(inner.get_combined_minimum_size().y)])
+	narrow.queue_free()
 	# round 10, 16 Dec: the level bar, This week, and Which games? on its own step
 	check(_has_text(home, "Level 1") and _has_text(home, "500 XP to level 2") and home.find_children("*", "UIBar", true, false).size() >= 1, "home: the level bar under the greeting")
 	check(_has_text(home, "This week") and home.week_chart != null and home.week_chart.days.size() == 7 and _has_text(home, "Each bar: the average score of the games you played that day."), "home: This week, one bar a day")
