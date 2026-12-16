@@ -1,9 +1,21 @@
 extends Control
-## A skill's page (round 7, 14 Dec, mockup 2): Your numbers first (the starting
-## point in the game's own unit, the next assessment, and Difficulty reached worked
-## out from the game's own settings), then the approved texts: what it is, why it
-## matters, where you use it, and which game checks and challenges it. No tab bar;
-## back returns to Profile. A locked skill shows its texts and when it unlocks.
+## A skill's page (round 7, 14 Dec, mockup 2; round 9, 16 Dec): Difficulty reached first,
+## with one plain line for each way the game gets harder ("Use plain lines"), then the
+## game's score and difficulty by day, week or month (one switch for both graphs; the score
+## graph's dashed line is the starting point, the first assessment's score), then the
+## approved texts: what it is, why it matters, where you use it, and which game checks and
+## challenges it. No tab bar; back returns to Profile, or to Reports when Your skills opened
+## it. A locked skill shows its texts and when it unlocks.
+
+const VIEWS := ["day", "week", "month"]
+
+var view := 0          # the graphs' period: 0 day, 1 week, 2 month
+var _plays: Array = []
+var _start := -1       # the starting point's score, -1 before the first assessment
+var _b := 0
+var _cap: Label
+var _score_chart       # UICharts.TrendChart
+var _reach_chart       # UICharts.TrendChart
 
 
 func _ready() -> void:
@@ -31,7 +43,9 @@ func _ready() -> void:
 		return
 	col.add_child(_game_line(spec))
 
-	_numbers(col, spec, b)
+	_numbers(col, spec)
+	if Profile.is_unlocked(spec.id):
+		_progress(col, spec, b)
 	if not t.is_empty():
 		_text_card(col, "What it is", str(t["what"]))
 		_text_card(col, "Why it matters", str(t["why"]))
@@ -68,50 +82,13 @@ static func _game_line(spec: TaskSpec) -> HBoxContainer:
 	return row
 
 
-func _numbers(col: VBoxContainer, spec: TaskSpec, b: int) -> void:
+func _numbers(col: VBoxContainer, spec: TaskSpec) -> void:
 	var card := UI.card(col, "Card", 8)
-	card.add_child(UI.label("Your numbers", "Subheading"))
 	if not Profile.is_unlocked(spec.id):
+		card.add_child(UI.label("Your numbers", "Subheading"))
 		card.add_child(_pair("Unlocks at", "Level %d, with %s" % [SessionPlanner.unlock_level(spec), spec.display_name]))
 		card.add_child(UI.label("You are at Level %d." % Profile.level(), "Small", true))
 		return
-	var rows := SkillView.own_rows(spec, Tasks.rows_in_band(Store.read_all("assessments")))
-	var olds := Reports.old_starts(spec, Store.read_all("assessments"))
-	if rows.is_empty():
-		var parts := int(Profile.series(spec.id).get("parts_done", 0))
-		if parts > 0:
-			card.add_child(_pair("Starting point", "%d of %d parts done" % [parts, Profile.PARTS], UIStyle.PROGRESS))
-			card.add_child(UI.label("Part %d comes first in your next session." % (parts + 1), "Small", true))
-		else:
-			card.add_child(_pair("Starting point", "not measured yet", UIStyle.PROGRESS))
-			var how := "It has 3 short parts of about a minute, and each session starts with the next part."
-			var first := "Your first assessment starts in your next session." if Profile.next_auto_part() == spec.id else "Your first assessment starts once the one before it is done."
-			if not olds.is_empty():
-				var change := SkillView.edition_change(spec)
-				first = (change.substr(0, 1).to_upper() + change.substr(1) if str(spec.data["assessment"].get("edition", "")) != "" else "The game now uses the settings for your age") + ", so it needs a new starting point."
-				if Profile.next_auto_part() == spec.id:
-					first += " It starts in your next session."
-			card.add_child(UI.label(first + " " + how, "Small", true))
-	else:
-		var start: Dictionary = rows[0]
-		if rows.size() == 1:
-			card.add_child(_pair("Starting point", PlainUnits.text(spec, float(start["raw_score"]))))
-			card.add_child(UI.label(SkillView.start_detail(spec, start, b), "Small", true))
-		else:
-			var latest: Dictionary = rows[-1]
-			var z := SkillView.z_change(spec, start, latest)
-			var v := PlainUnits.verdict(z)
-			card.add_child(_pair("Latest assessment", PlainUnits.VERDICT_WORDS[v], UIStyle.ACCENT if v == "better" else UIStyle.TEXT))
-			card.add_child(UI.label(SkillView.latest_detail(spec, start, latest, b), "Small", true))
-		var due := SkillView.due(spec.id, b)
-		if due["has"]:
-			card.add_child(UI.spacer(4))
-			card.add_child(_pair("Next assessment", str(due["text"])))
-			if rows.size() == 1:
-				card.add_child(UI.label("It will say whether you are better than your start, about the same, or not as good.", "Small", true))
-
-	card.add_child(UI.spacer(4))
-	card.add_child(UI.divider())
 	if not Profile.difficulty_state.has(spec.id):
 		card.add_child(_pair("Difficulty reached", "not trained yet", UIStyle.MUTED, true))
 		return
@@ -119,31 +96,76 @@ func _numbers(col: VBoxContainer, spec: TaskSpec, b: int) -> void:
 	card.add_child(_pair("Difficulty reached", "%d%%" % int(round(spec.composite(d) * 100.0)), UIStyle.TEXT, true))
 	card.add_child(UI.bar(spec.composite(d), UIStyle.ACCENT, 6))
 	card.add_child(UI.label("How far %s has moved from its easiest settings (0%%) to its hardest (100%%). It moves up when you get answers right, and back when you miss." % spec.display_name, "Small", true))
-	card.add_child(UI.spacer(2))
-	var th := UI.hbox(8)
-	th.add_child(_cell("SETTING", "Tiny", true))
-	th.add_child(_cell("YOURS", "Tiny", false, 70))
-	th.add_child(_cell("SHARE", "Tiny", false, 56))
-	card.add_child(th)
-	for r in SkillView.settings_rows(spec, d):
-		var row := UI.hbox(8)
-		var lv := UI.vbox(0)
-		lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lv.add_child(UI.label(str(r["label"]), "Body", true))
-		var sub := str(r["range"]) + (" · " + str(r["weight_words"]) if str(r["weight_words"]) != "" else "")
-		lv.add_child(UI.label(sub, "Tiny", true))
-		row.add_child(lv)
-		var y := _cell(str(r["yours"]), "Body", false, 70)
-		row.add_child(y)
-		var s := _cell("%d%%" % int(round(float(r["share"]) * 100.0)), "Body", false, 56)
-		s.add_theme_color_override("font_color", UIStyle.ACCENT)
-		s.add_theme_font_override("font", UIStyle.bold_font())
-		row.add_child(s)
-		card.add_child(row)
-	card.add_child(UI.divider())
-	card.add_child(UI.label(SkillView.formula(spec, d), "Small", true))
-	var start_row: Dictionary = rows[0] if not rows.is_empty() else {}
-	card.add_child(UI.label(SkillView.training_note(spec, d, start_row), "Small", true))
+	for line in SkillView.harder_lines(spec, d):
+		var v := UI.vbox(0)
+		v.add_child(UI.label(str(line["title"]), "Body", true))
+		v.add_child(UI.label(str(line["now"]), "Small", true))
+		card.add_child(v)
+
+
+# ---- Score and difficulty by day, week or month (round 9, 16 Dec) ----
+
+func _progress(col: VBoxContainer, spec: TaskSpec, b: int) -> void:
+	var runs := Store.read_all("task_runs").filter(func(r): return str(r.get("task_id", "")) == spec.id)
+	var tests := Store.read_all("assessments")
+	var by_run := {}
+	if ScoreHistory.needs_answers(runs, tests.filter(func(a): return str(a.get("task_id", "")) == spec.id)):
+		by_run = Reports.trials_by_run(Store.read_all("trials"))
+	_plays = ScoreHistory.plays(spec, runs, by_run)
+	_start = ScoreHistory.start_score(spec, tests, runs, by_run)
+	_b = b
+	var card := UI.card(col, "Card", 8)
+	if _plays.is_empty():
+		card.add_child(UI.label("Score", "Subheading"))
+		card.add_child(UI.label("Your score and difficulty show here once you play %s." % spec.display_name, "Small", true))
+		return
+	card.add_child(UI.segmented(["Day", "Week", "Month"], view, _on_view, 36))
+	_cap = UI.label("", "Small", true)
+	card.add_child(_cap)
+	card.add_child(_chart_title("Score"))
+	_score_chart = UICharts.TrendChart.new()
+	card.add_child(_score_chart)
+	card.add_child(_chart_title("Difficulty reached"))
+	_reach_chart = UICharts.TrendChart.new()
+	card.add_child(_reach_chart)
+	_fill()
+
+
+func _on_view(i: int) -> void:
+	view = i
+	_fill()
+
+
+func _fill() -> void:
+	## Both graphs for the chosen period: one dot per day, week or month, the average of its plays.
+	var kind: String = VIEWS[view]
+	var dots := ScoreHistory.buckets(_plays, kind, _b)
+	_cap.text = "Each dot is the average of that %s's plays." % kind
+	var labels: Array = dots.map(func(e): return str(e["label"]))
+	var scores: Array = dots.map(func(e): return float(e["score"]))
+	var reaches: Array = dots.map(func(e): return float(e["reach"]) * 100.0)
+	var axis_vals := scores.duplicate()
+	if _start >= 0:
+		axis_vals.append(float(_start))
+	_set_chart(_score_chart, scores, labels, ScoreHistory.axis(axis_vals, 100.0, float(PlayScore.MAX_SCORE)), "", float(_start), "Test: %d" % _start if _start >= 0 else "")
+	_set_chart(_reach_chart, reaches, labels, ScoreHistory.axis(reaches, 10.0, 100.0), "%", -1.0, "")
+
+
+static func _set_chart(c, vals: Array, labels: Array, ticks: Array, unit: String, ref: float, ref_label: String) -> void:
+	var pts: Array = []
+	for i in vals.size():
+		pts.append({"v": float(vals[i]), "label": str(labels[i])})
+	c.points = pts
+	c.ticks = ticks.map(func(t): return {"v": float(t), "label": str(int(round(float(t)))) + unit})
+	c.ref_v = ref
+	c.ref_label = ref_label
+	c.queue_redraw()
+
+
+static func _chart_title(text: String) -> Label:
+	var l := UI.label(text, "Body")
+	l.add_theme_font_override("font", UIStyle.bold_font())
+	return l
 
 
 static func _pair(left: String, right: String, color: Color = UIStyle.TEXT, strong: bool = false) -> HBoxContainer:
@@ -157,16 +179,6 @@ static func _pair(left: String, right: String, color: Color = UIStyle.TEXT, stro
 	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(r)
 	return row
-
-
-static func _cell(text: String, variation: String, expand: bool, width: float = 0.0) -> Label:
-	var l := UI.label(text, variation, false, HORIZONTAL_ALIGNMENT_LEFT if expand else HORIZONTAL_ALIGNMENT_RIGHT)
-	if expand:
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	else:
-		l.custom_minimum_size.x = UIStyle.px(width)
-	l.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	return l
 
 
 static func _text_card(col: VBoxContainer, title: String, text: String) -> void:
@@ -195,4 +207,4 @@ static func _rich(text: String, bold: String) -> RichTextLabel:
 
 
 func go_back() -> void:
-	UI.go_to("res://ui/profile.tscn")
+	UI.go_to(BackNav.skill_from)   # Profile, or Reports when opened from Your skills (round 9)

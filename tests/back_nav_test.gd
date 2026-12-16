@@ -86,6 +86,15 @@ class BackDriver extends Node:
 		await _go("res://ui/profile.tscn")
 		await _back()
 		check(_scene() == "Main", "profile: back goes Home")
+		BackNav.skill_id = "1.5.1"   # round 9: a game's page goes back where it was opened from
+		BackNav.skill_from = "res://ui/reports.tscn"
+		await _go("res://ui/skill.tscn")
+		await _back()
+		check(_scene() == "Reports", "game page opened from Reports: back goes to Reports")
+		BackNav.skill_from = "res://ui/profile.tscn"
+		await _go("res://ui/skill.tscn")
+		await _back()
+		check(_scene() == "ProfileScreen", "game page opened from Profile: back goes to Profile")
 		await _go("res://ui/reports.tscn")
 		await _system_back()
 		check(_scene() == "Main", "reports: the Android back notification goes Home")

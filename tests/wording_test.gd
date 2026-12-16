@@ -254,6 +254,13 @@ func _test_assessment_pages() -> void:
 	check(later_text == "Better than your start: about 5 squares now, 4 at the start.", "result: a later one compares with it (%s)" % later_text)
 	var sr := {"id": "s1", "task_id": "stroop_gonogo", "raw_score": 1043.8, "direction": "lower_better", "ts": "2026-12-14 03:38:16"}
 	check(SkillView.assessment_result_text(st, [sr], sr) == "Your starting point is 1.04 s per correct answer. You'll find it on Profile.", "result: a time game names its unit")
+	# round 9 (16 Dec): a test saved with its score shows the score
+	var first9 := first.merged({"play_score": 365}, true)
+	var later9 := later.merged({"play_score": 412}, true)
+	var t9 := SkillView.assessment_result_text(ss, [first9], first9)
+	check(t9 == "Your score is 365. That's your starting point: you'll see it on the game's page in Reports.", "result: the first test's score is the starting point (%s)" % t9)
+	t9 = SkillView.assessment_result_text(ss, [first9, later9], later9)
+	check(t9 == "Your score is 412. Your first assessment scored 365.", "result: a later test names the first one's score (%s)" % t9)
 	p2.show_completion({"mode": "assessment", "result_text": first_text})
 	await get_tree().process_frame
 	t = _texts(p2.overlay)

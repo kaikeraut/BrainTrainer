@@ -252,12 +252,22 @@ static func due(task_id: String, b: int) -> Dictionary:
 
 
 static func assessment_result_text(spec: TaskSpec, own: Array, row: Dictionary) -> String:
-	## After an assessment (mockups 6 and 7). The first one in a game sets the
-	## starting point: "Your starting point is about 4 squares. You'll find it on
-	## Profile." Later ones compare with it: "Better than your start: about 5
-	## squares now, 4 at the start." own: this game's rows that count now.
+	## After an assessment. Round 9 (16 Dec): its score, on the same scale as every play.
+	## The first one in a game is the starting point: "Your score is 365. That's your
+	## starting point: you'll see it on the game's page in Reports." Later ones name the
+	## first one's score: "Your score is 412. Your first assessment scored 365." A row with
+	## no score keeps the words of mockups 6 and 7 ("Your starting point is about 4
+	## squares. You'll find it on Profile."). own: this game's rows that count now.
 	var start: Dictionary = own[0] if not own.is_empty() else row
-	if str(start.get("id", "")) == str(row.get("id", "")):
+	var first := str(start.get("id", "")) == str(row.get("id", ""))
+	var score := int(row["play_score"]) if row.get("play_score") != null else -1
+	if score >= 0:
+		if first:
+			return "Your score is %d. That's your starting point: you'll see it on the game's page in Reports." % score
+		var was := int(start["play_score"]) if start.get("play_score") != null else ScoreHistory.test_score(
+			spec, start, Store.read_all("assessments"), Store.read_all("task_runs"), Reports.trials_by_run(Store.read_all("trials")))
+		return "Your score is %d. Your first assessment scored %d." % [score, was] if was >= 0 else "Your score is %d." % score
+	if first:
 		return "Your starting point is %s. You'll find it on Profile." % PlainUnits.short_text(spec, float(row["raw_score"]))
 	var z := z_change(spec, start, row)
 	return PlainUnits.compare_text(spec, float(start["raw_score"]), float(row["raw_score"]), z, index_of(z)) + "."
@@ -380,20 +390,23 @@ static func next_due_all(specs: Array, b: int) -> String:
 
 # ---- At a glance ----
 
-static func glance(specs: Array, difficulty_state: Dictionary) -> Dictionary:
-	## Strongest here and Most room to grow (mockup 1): how far each trained game's
-	## difficulty has gone, each game once, named by its first skill.
-	var trained: Array = []
-	for i in specs.size():
-		var s: TaskSpec = specs[i]
-		if difficulty_state.has(s.id):
-			trained.append({"skill": first_skill(s), "task_id": s.id, "reach": float(difficulty_state[s.id]["reach"]), "i": i})
-	var k := mini(3, trained.size() / 2)
-	var hi := trained.duplicate()
-	hi.sort_custom(func(a, b): return a["reach"] > b["reach"] or (a["reach"] == b["reach"] and a["i"] < b["i"]))
-	var lo := trained.duplicate()
-	lo.sort_custom(func(a, b): return a["reach"] < b["reach"] or (a["reach"] == b["reach"] and a["i"] < b["i"]))
-	return {"strongest": hi.slice(0, k), "room": lo.slice(0, k), "trained": trained.size()}
+static func glance(skills: Array) -> Dictionary:
+	## Strongest here and Most room to grow (Profile, mockup 1). Round 9 (16 Dec): from the
+	## same score as Reports' Your skills, the average of each game's last 3 plays. skills:
+	## ScoreHistory.skills rows, highest first. Each game once, named by its first skill;
+	## up to 3 in each list, and none until 2 games have a score.
+	var k := mini(3, skills.size() / 2)
+	var hi: Array = []
+	var lo: Array = []
+	for i in k:
+		hi.append(_glance_item(skills[i]))
+		lo.append(_glance_item(skills[skills.size() - 1 - i]))
+	return {"strongest": hi, "room": lo, "trained": skills.size()}
+
+
+static func _glance_item(r: Dictionary) -> Dictionary:
+	var spec: TaskSpec = r["spec"]
+	return {"skill": first_skill(spec), "task_id": spec.id, "score": int(round(float(r["score"])))}
 
 
 # ---- Difficulty reached, setting by setting (mockup 2) ----
@@ -473,6 +486,73 @@ static func training_note(spec: TaskSpec, d: Dictionary, start_row: Dictionary) 
 	if float(train) < best - 0.25:
 		var b := str(int(round(best))) if absf(best - round(best)) < 0.05 else "about %d" % int(round(best))
 		out += " That is why it is at %d %s while your assessment reached %s." % [train, str(PlainUnits.unit(spec)["name"]), b]
+	return out
+
+
+# ---- Plain lines under Difficulty reached (round 9, 16 Dec: "Use plain lines") ----
+
+## One line for each way a game gets harder: [what changes, the word for its hardest
+## value, and words after a value when the value alone reads oddly].
+const HARDER := {
+	"choice_reaction": {"alternatives": ["More colours to choose from", "most"],
+		"foreperiod_max_ms": ["Longer pauses before the circle", "longest"],
+		"response_window_ms": ["Less time to answer", "least"]},
+	"dual_nback": {"n": ["More steps back", "most"],
+		"isi_ms": ["Less time between squares", "least"],
+		"modalities_count": ["More things to match", "most"]},
+	"dual_task": {"isi_ms": ["Less time between turns", "least"],
+		"target_rate": ["Fewer vowels and even digits", "fewest"],
+		"exposure_ms": ["Less time on screen", "least"]},
+	"flanker_search": {"flankers": ["More arrows in the row", "most"],
+		"incongruent_ratio": ["More side arrows pointing the other way", "most"],
+		"response_window_ms": ["Less time to answer", "least"]},
+	"grid_recall": {"cells": ["More squares that light up", "most"],
+		"exposure_ms": ["Less time to look", "least"],
+		"grid": ["Bigger grid", "biggest"]},
+	"matrix_completion": {"rule_count": ["More hidden rules at once", "most"],
+		"response_window_ms": ["Less time to answer", "least"],
+		"distractor_similarity": ["Wrong choices look more alike", "most", " alike"]},
+	"mental_rotation": {"angle_max": ["Bigger turns", "biggest"],
+		"cells": ["More blocks per figure", "most"],
+		"response_window_ms": ["Less time to answer", "least"]},
+	"number_sprint": {"operand_max": ["Bigger numbers", "biggest"],
+		"operations": ["More kinds of sum", "most"],
+		"response_window_ms": ["Less time to answer", "least"]},
+	"pair_association": {"pair_count": ["More pairs per list", "most"],
+		"study_ms": ["Less study time per pair", "least"],
+		"response_window_ms": ["Less time to answer", "least"]},
+	"rule_switch": {"switch_rate": ["The question changes more often", "most"],
+		"response_window_ms": ["Less time to answer", "least"],
+		"cue_lead_ms": ["Less time to read the question first", "least"]},
+	"spatial_span": {"span": ["More squares to remember", "most"],
+		"isi_ms": ["Less time per square", "least"],
+		"grid": ["Bigger grid", "biggest"]},
+	"stroop_gonogo": {"incongruent_ratio": ["More words that don't match their ink", "most"],
+		"nogo_ratio": ["More grey words, where you wait", "most"],
+		"response_window_ms": ["Less time to answer", "least"]},
+	"symbol_coding": {"key_size": ["More symbols in the key", "most"],
+		"response_window_ms": ["Less time to answer", "least"]},
+	"vigilance_stream": {"target_rate": ["X comes less often", "fewest"],
+		"isi_ms": ["Less time between letters", "least"],
+		"lure_rate": ["More letters that look like X", "most"],
+		"exposure_ms": ["Letters show for less time", "least"]},
+}
+
+
+static func harder_lines(spec: TaskSpec, d: Dictionary) -> Array:
+	## [{title, now}] in the game's order of settings: "More words that don't match their
+	## ink" / "6 in 10 now · the most is 8 in 10"; at the hardest value "8 in 10 now ·
+	## that's the most".
+	var out: Array = []
+	var words: Dictionary = HARDER.get(spec.id, {})
+	for k in spec.dims():
+		var dim: Dictionary = spec.dims()[k]
+		var w: Array = words.get(k, [spec.dim_label(k), "hardest"])
+		var tail := str(w[2]) if w.size() > 2 else ""
+		var now := spec.format_dim(k, d.get(k, dim["start"])) + tail
+		var most := spec.format_dim(k, dim["max"]) + tail
+		var sub := "%s now · that's the %s" % [now, w[1]] if now == most else "%s now · the %s is %s" % [now, w[1], most]
+		out.append({"title": str(w[0]), "now": sub})
 	return out
 
 

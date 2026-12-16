@@ -3,7 +3,7 @@ extends Control
 ## Line icons drawn in code on a 24-unit grid (no image assets): round caps and
 ## joins, 2-unit strokes, like the mockup icons. kind: home, profile, reports,
 ## settings, play, flame, check, close, clock, arrow_up, arrow_down, info, star,
-## back, chevron, target, shield, lock, sparkle, minus.
+## back, chevron, target, shield, lock, sparkle, minus, trend_up, trend_same, trend_down.
 
 var kind := "home"
 var color := UIStyle.TEXT
@@ -98,6 +98,15 @@ func _draw() -> void:
 		"arrow_down":
 			_line([[12, 5], [12, 19]])
 			_line([[6, 13], [12, 19], [18, 13]])
+		"trend_up":   # round 9: Your skills' arrows (since 2 weeks ago)
+			_line([[7, 17], [17, 7]])
+			_line([[8, 7], [17, 7], [17, 16]])
+		"trend_same":
+			_line([[5, 12], [19, 12]])
+			_line([[13, 6], [19, 12], [13, 18]])
+		"trend_down":
+			_line([[7, 7], [17, 17]])
+			_line([[17, 8], [17, 17], [8, 17]])
 		"info":
 			_ring(12, 12, 9)
 			_line([[12, 11], [12, 16.5]])

@@ -278,6 +278,69 @@ class ReachChart extends Control:
 			UICharts.text_at(self, Vector2(lx, size.y - UIStyle.px(6)), str(points[i]["label"]), 12, UIStyle.MUTED, align)
 
 
+class TrendChart extends Control:
+	## Round 9 (16 Dec, mockup): a game's score or difficulty reached over days, weeks or
+	## months. points [{v, label}] oldest first, each the average of that period's plays;
+	## ticks [{v, label}] lowest first (the grid lines); ref_v >= 0 draws the dashed line
+	## of the first test's score, with ref_label at its right end. Dates under the first,
+	## middle and last dots.
+	var points: Array = []
+	var ticks: Array = []
+	var ref_v := -1.0
+	var ref_label := ""
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(0, UIStyle.px(130))
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		if ticks.size() < 2:
+			return
+		var axis_w := float(UIStyle.px(40))
+		var top := float(UIStyle.px(10))
+		var bottom := size.y - float(UIStyle.px(24))
+		var left := axis_w
+		var right := size.x - float(UIStyle.px(10))
+		var lo := float(ticks[0]["v"])
+		var hi := float(ticks[-1]["v"])
+		var y_of := func(v: float) -> float: return bottom - (bottom - top) * clampf((v - lo) / maxf(hi - lo, 1e-6), 0.0, 1.0)
+		for t in ticks:
+			var y: float = y_of.call(float(t["v"]))
+			draw_line(Vector2(left, y), Vector2(right, y), Color(UIStyle.BORDER, 0.55), 1.0)
+			UICharts.text_at(self, Vector2(axis_w - UIStyle.px(6), y + UIStyle.px(4)), str(t["label"]), 11, UIStyle.FAINT, HORIZONTAL_ALIGNMENT_RIGHT)
+		if ref_v >= 0.0:
+			var ry: float = y_of.call(ref_v)
+			draw_dashed_line(Vector2(left, ry), Vector2(right, ry), UIStyle.MUTED, 1.5, float(UIStyle.px(6)), true, true)
+			var below := ry + UIStyle.px(15) <= bottom - UIStyle.px(2)
+			UICharts.text_at(self, Vector2(right, ry + UIStyle.px(15) if below else ry - UIStyle.px(5)), ref_label, 11, UIStyle.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
+		var n := points.size()
+		if n == 0:
+			return
+		var pts: Array = []
+		for i in n:
+			var x := (left + right) / 2.0 if n == 1 else left + (right - left) * float(i) / float(n - 1)
+			pts.append(Vector2(x, y_of.call(float(points[i]["v"]))))
+		if n >= 2:
+			draw_polyline(PackedVector2Array(pts), UIStyle.ACCENT, 2.0, true)
+		for p in pts:
+			draw_circle(p, UIStyle.px(5.0), UIStyle.SURFACE, true, -1.0, true)
+			draw_circle(p, UIStyle.px(3.5), UIStyle.ACCENT, true, -1.0, true)
+		var shown: Array = range(n) if n <= 4 else [0, n / 2, n - 1]   # dates: all of up to 4, else first, middle, last
+		for i in shown:
+			var align := HORIZONTAL_ALIGNMENT_CENTER
+			if n > 1 and i == 0:
+				align = HORIZONTAL_ALIGNMENT_LEFT
+			elif n > 1 and i == n - 1:
+				align = HORIZONTAL_ALIGNMENT_RIGHT
+			var lx: float = pts[i].x
+			if align == HORIZONTAL_ALIGNMENT_LEFT:
+				lx = maxf(0.0, lx - UIStyle.px(4))
+			elif align == HORIZONTAL_ALIGNMENT_RIGHT:
+				lx = minf(size.x, lx + UIStyle.px(4))
+			UICharts.text_at(self, Vector2(lx, size.y - UIStyle.px(6)), str(points[i]["label"]), 11, UIStyle.FAINT, align)
+
+
 # ---- the difficulty card (round 7, mockup 7) ----
 
 static func seg(c: CanvasItem, x0: float, x1: float, full_w: float, h: float, color: Color) -> void:

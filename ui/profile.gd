@@ -76,8 +76,10 @@ func _build() -> void:
 func _glance(col: VBoxContainer, specs: Array, rows: Array, b: int) -> void:
 	var card := UI.card(col, "Card", 6)
 	card.add_child(UI.label("At a glance", "Subheading"))
-	card.add_child(UI.label("From how far each game's difficulty has gone.", "Small", true))
-	var g := SkillView.glance(specs, Profile.difficulty_state)
+	card.add_child(UI.label("From your score in each game: the average of your last 3 plays.", "Small", true))
+	var runs := Store.read_all("task_runs")
+	var by_run := Reports.trials_by_run(Store.read_all("trials")) if ScoreHistory.needs_answers(runs, []) else {}
+	var g := SkillView.glance(ScoreHistory.skills(SkillView.unlock_order(specs), runs, by_run, {}, int(Time.get_unix_time_from_system())))
 	if g["strongest"].is_empty():
 		card.add_child(UI.spacer(4))
 		card.add_child(UI.label("Shows once you've trained 2 games.", "Small", true))
@@ -105,7 +107,7 @@ func _glance_list(card: VBoxContainer, title: String, color: Color, list: Array)
 	card.add_child(UI.spacer(6))
 	card.add_child(_small_head(title, color))
 	for e in list:
-		card.add_child(_name_value(Tasks.skill_name(e["skill"]), "%d%%" % int(round(float(e["reach"]) * 100.0))))
+		card.add_child(_name_value(Tasks.skill_name(e["skill"]), str(int(e["score"]))))
 
 
 static func _small_head(text: String, color: Color) -> Label:
@@ -212,6 +214,7 @@ func _locked_line(col: VBoxContainer, locked: Array) -> void:
 
 func _open_skill(sk: String) -> void:
 	BackNav.skill_id = sk
+	BackNav.skill_from = "res://ui/profile.tscn"
 	UI.go_to("res://ui/skill.tscn")
 
 

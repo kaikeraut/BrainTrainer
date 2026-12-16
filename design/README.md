@@ -136,3 +136,18 @@ The decisions are in the scope change log (rows 2026-12-15); the approved mockup
 | Leaving before the first answer, the end screen's seconds | `ui/session.gd` (`_back_page`, `_keep_run`), `UI.came_from`, `TaskRunner.answered`, `ui/summary.gd` `time_text` |
 
 Tests: `tests/howto_test.tscn` (every game's cards, words and pictures; the rules page's first showing and How to play), `sim_test` (catch scoring, time to settle), `touch_test` (answers on touch, the new-look screens, the grid's lit presses, circles and right answers), `reports_test` (How you felt), `ui_smoke_test` (pictures, Games groups), `planner_test` (picked games), `session_flow_test` (leaving before the first answer; picked games when the time runs out) and `back_nav_test`, `wording_test`. Preview tools, not tests: `tests/game_tile_preview.tscn`, `howto_preview.tscn`, `howto_pics_c2.tscn`, `howto_pics_c3.tscn`, `choose_games_preview.tscn`.
+
+## Round 9 - a score for every play, Your skills, graphs on each game's page (16 Dec, user decisions, version 0.6.0)
+
+The decisions are in the scope change log (rows 2026-12-16); the mockup the user approved ("Build it") was the spec.
+
+| Piece | File |
+|---|---|
+| The play score, 0 to 1000, for every play and every assessment (saved as `play_score`) | `engine/play_score.gd` (`PlayScore.of_rows`), `TaskRunner` (task_runs and assessment rows, `_series_play_score`) |
+| Every setting can come back down: the steps made harder and the turn pointer are saved with the difficulty | `DifficultyEngine.memory`, `rebuilt_memory`; `PlayerProfile.start_point`, `store_difficulty` |
+| Each play's score and difficulty; scores worked out from saved answers for older plays; Your skills; the graphs' day, week and month dots | `engine/score_history.gd` (`ScoreHistory`) |
+| Reports: Your skills (score bar, difficulty reached beside it, arrows since 2 weeks ago, Going well / Practise more) and Practise next; a game opens its page | `ui/reports.gd` (`_skills`, `_skill_row`), `UIIcon` trend arrows, `BackNav.skill_from` |
+| The game's page: plain lines under Difficulty reached, Day / Week / Month graphs of the score and the difficulty, the first test as a dashed line | `ui/skill.gd` (`_numbers`, `_progress`), `SkillView.harder_lines` (`HARDER`), `UICharts.TrendChart` |
+| Profile's At a glance by score; the assessment's result in score | `SkillView.glance`, `assessment_result_text` |
+
+Tests: `tests/score_test.tscn` (the play score), `reports_test` (plays, Your skills, the dots, the plain lines, both pages with saved plays), `wording_test` (the result in score), `back_nav_test` (back from a game's page), `planner_test` and `sim_test` (settings coming back down).

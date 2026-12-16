@@ -35,6 +35,9 @@ func _run() -> void:
 	_test_view_sentences()
 	_test_how_you_felt()
 	await _test_how_you_felt_page()
+	_test_score_history()
+	_test_plain_lines()
+	await _test_score_pages()
 	print("")
 	if failures.is_empty():
 		print("ALL PASSED")
@@ -267,13 +270,6 @@ func _test_view_sentences() -> void:
 	check(SkillView.row_status(span, [], 0, b)["text"] == "Starting point not measured yet", "profile: no assessment reads 'not measured yet'")
 	var later := ss.merged({"id": "ss2", "raw_score": 3.0, "ts": "2026-12-28 03:31:33"}, true)
 	check(SkillView.row_status(span, [ss, later], 0, b)["kind"] == "better", "profile: a later, higher result is 'better'")
-	# At a glance (mockup 1)
-	var ds := {"spatial_span": {"reach": 0.1333}, "stroop_gonogo": {"reach": 0.48}, "flanker_search": {"reach": 0.45}, "choice_reaction": {"reach": 0.4333}, "number_sprint": {"reach": 0.3708}, "mental_rotation": {"reach": 0.1333}}
-	var g := SkillView.glance(Tasks.all(), ds)
-	var names := func(list): return list.map(func(e): return Tasks.skill_name(e["skill"]))
-	check(names.call(g["strongest"]) == ["Inhibitory Control", "Selective Attention", "Reaction Time"], "glance: strongest here, as in mockup 1 (%s)" % [names.call(g["strongest"])])
-	check(names.call(g["room"]) == ["Spatial Memory", "Mental Rotation", "Mental Arithmetic"], "glance: most room to grow, as in mockup 1 (%s)" % [names.call(g["room"])])
-	check(SkillView.glance(Tasks.all(), {"spatial_span": {"reach": 0.2}})["strongest"].is_empty(), "glance: one trained game makes no lists")
 	# Skill page (mockup 2)
 	check(SkillView.start_detail(span, ss, b) == "From your first assessment on 14 Dec: you repeated 5 squares in a row twice, and 3 once.", "skill page: the three tries in words (%s)" % SkillView.start_detail(span, ss, b))
 	var d := {"span": 3, "isi_ms": 800, "grid": 3}
@@ -356,6 +352,154 @@ func _test_how_you_felt_page() -> void:
 		check(charts[0].days.size() == 7 and str(charts[0].days[6]["top"]) == "Today" and charts[0].days[6]["values"] == [3] and charts[1].days[6]["values"] == [1], "felt page: today's dots are Sharp and Low; free play adds none")
 		check(charts[0].color == UIStyle.ACCENT and charts[1].color == UIStyle.PROGRESS and charts[0].axis_w == charts[1].axis_w, "felt page: teal and amber lines, days lined up")
 	page.queue_free()
+
+
+# ---- round 9, 16 Dec: a score for every play; Your skills; the game page's graphs ----
+
+static func _play(id: String, task: String, ts: String, score: Variant, reach: float, kept: bool = true) -> Dictionary:
+	var r := {"id": id, "task_id": task, "mode": "training", "slot": "main", "aborted": not kept, "kept": kept,
+		"kept_reach": reach if kept else -1.0, "started_at": ts, "ended_at": ts, "summary": {"reach": reach}}
+	if score != null:
+		r["play_score"] = score
+	return r
+
+
+static func _plays_for_tests() -> Array:
+	return [
+		_play("a", "spatial_span", "2026-12-01 03:00:00", 400, 0.30),
+		_play("b", "spatial_span", "2026-12-08 03:00:00", 460, 0.35),
+		_play("c", "spatial_span", "2026-12-14 03:00:00", 520, 0.40),
+		_play("d", "spatial_span", "2026-12-15 03:00:00", 580, 0.42),
+		_play("x", "spatial_span", "2026-12-15 04:00:00", 900, 0.50, false),   # stopped before its first round ended
+		_play("z", "spatial_span", "2026-12-15 06:00:00", null, 0.50),         # an old row whose answers are gone
+		_play("s1", "stroop_gonogo", "2026-12-15 05:00:00", 700, 0.46),
+		_play("c1", "choice_reaction", "2026-11-20 03:00:00", 600, 0.40),
+		_play("c2", "choice_reaction", "2026-12-15 03:00:00", 590, 0.41),
+		_play("n1", "number_sprint", "2026-11-25 03:00:00", 500, 0.30),
+		_play("n2", "number_sprint", "2026-12-15 03:00:00", 300, 0.28),
+	]
+
+
+func _test_score_history() -> void:
+	var ss := Tasks.get_spec("spatial_span")
+	var runs := _plays_for_tests()
+	var ps := ScoreHistory.plays(ss, runs, {})
+	check(ps.map(func(p): return int(p["score"])) == [400, 460, 520, 580], "score: a game's plays, oldest first; stopped games, other games and plays with no answers left out (%s)" % [ps])
+	check(ps.map(func(p): return int(round(float(p["reach"]) * 100.0))) == [30, 35, 40, 42], "score: each play keeps the difficulty it reached")
+	check(is_equal_approx(ScoreHistory.average_last(ps), 520.0), "score: Your skills uses the average of the last 3 plays (520)")
+	check(is_equal_approx(ScoreHistory.average_last(ps, "2026-12-10 00:00:00"), 430.0), "score: and 2 weeks ago, only the plays before then (430)")
+	check(is_equal_approx(ScoreHistory.average_last([]), -1.0), "score: no plays, no score")
+	var now := Time.get_unix_time_from_datetime_string("2026-12-16 12:00:00")
+	var specs := SkillView.unlock_order(Tasks.all())
+	var sk := ScoreHistory.skills(specs, runs, {}, {"spatial_span": 0.45}, now)
+	check(sk.map(func(r): return (r["spec"] as TaskSpec).id) == ["stroop_gonogo", "choice_reaction", "spatial_span", "number_sprint"], "your skills: highest score first (%s)" % [sk.map(func(r): return (r["spec"] as TaskSpec).id)])
+	check(sk.map(func(r): return int(round(float(r["score"])))) == [700, 595, 520, 400], "your skills: 700, 595, 520, 400")
+	check(sk.map(func(r): return str(r["trend"])) == ["", "same", "up", "down"], "your skills: arrows since 2 weeks ago: none with no play then, about the same within %d, up, down (%s)" % [ScoreHistory.ARROW_MIN, sk.map(func(r): return r["trend"])])
+	check(sk.map(func(r): return str(r["tag"])) == ["well", "well", "more", "more"], "your skills: the top 2 go well, the bottom 2 need practice")
+	check(is_equal_approx(float(sk[2]["reach"]), 0.45) and is_equal_approx(float(sk[0]["reach"]), 0.46), "your skills: the difficulty reached now, else the last play's")
+	var three := ScoreHistory.skills(specs, runs.filter(func(r): return str(r["task_id"]) != "number_sprint"), {}, {}, now)
+	check(three.map(func(r): return str(r["tag"])) == ["well", "", "more"], "your skills: with 3 games, one of each")
+	check(ScoreHistory.skills(specs, [runs[0]], {}, {}, now).map(func(r): return str(r["tag"])) == [""], "your skills: one game gets no tag")
+	# At a glance on Profile: the same score
+	var g := SkillView.glance(sk)
+	var names := func(list): return list.map(func(e): return Tasks.skill_name(e["skill"]))
+	check(names.call(g["strongest"]) == ["Inhibitory Control", "Reaction Time"] and g["strongest"].map(func(e): return e["score"]) == [700, 595], "glance: strongest here by score (%s)" % [names.call(g["strongest"])])
+	check(names.call(g["room"]) == ["Mental Arithmetic", "Spatial Memory"] and g["room"].map(func(e): return e["score"]) == [400, 520], "glance: most room to grow, lowest first (%s)" % [names.call(g["room"])])
+	check(SkillView.glance(ScoreHistory.skills(specs, [runs[0]], {}, {}, now))["strongest"].is_empty(), "glance: one game with a score makes no lists")
+	# the graphs' dots (an India clock, 5:30 ahead; 14 Dec 2026 is a Monday)
+	var day := ScoreHistory.buckets(ps, "day", 330)
+	check(day.map(func(e): return e["label"]) == ["1 Dec", "8 Dec", "14 Dec", "15 Dec"], "graph: one dot a day (%s)" % [day.map(func(e): return e["label"])])
+	var week := ScoreHistory.buckets(ps, "week", 330)
+	check(week.map(func(e): return e["label"]) == ["30 Nov", "7 Dec", "14 Dec"] and week.map(func(e): return int(e["score"])) == [400, 460, 550], "graph: one dot a week, named by its Monday, the average of its plays (%s)" % [week])
+	var month := ScoreHistory.buckets(ps + [{"ts": "2025-12-20 03:00:00", "score": 300, "reach": 0.2}, {"ts": "2026-01-05 03:00:00", "score": 340, "reach": 0.25}], "month", 330)
+	check(month.map(func(e): return e["label"]) == ["Dec 2025", "Jan", "Dec"] and is_equal_approx(float(month[2]["score"]), 490.0), "graph: one dot a month; another year says so (%s)" % [month.map(func(e): return e["label"])])
+	var many: Array = []
+	for i in 20:
+		many.append({"ts": Time.get_datetime_string_from_unix_time(Time.get_unix_time_from_datetime_string("2026-11-01 03:00:00") + i * SkillView.DAY, true), "score": 400 + i, "reach": 0.3})
+	var last := ScoreHistory.buckets(many, "day", 330)
+	check(last.size() == ScoreHistory.SHOWN["day"] and str(last[-1]["label"]) == "20 Nov", "graph: the latest 14 days at most")
+	check(ScoreHistory.axis([402.0, 478.0, 365.0], 100.0, 1000.0) == [300.0, 400.0, 500.0], "graph: score lines 300, 400, 500 (%s)" % [ScoreHistory.axis([402.0, 478.0, 365.0], 100.0, 1000.0)])
+	check(ScoreHistory.axis([40.0, 46.0], 10.0, 100.0) == [40.0, 50.0], "graph: difficulty lines 40% and 50%")
+	check(ScoreHistory.axis([0.0, 1000.0], 100.0, 1000.0) == [0.0, 250.0, 500.0, 750.0, 1000.0], "graph: the whole range in 4 steps")
+	check(ScoreHistory.axis([1000.0], 100.0, 1000.0) == [900.0, 1000.0] and ScoreHistory.axis([500.0], 100.0, 1000.0) == [500.0, 600.0], "graph: one value still gets 2 lines")
+	# a test's score: saved since round 9; an old row with no answers to read has none
+	var t1 := {"id": "t1", "task_id": "spatial_span", "ts": "2026-12-01 02:00:00", "raw_score": 3.0, "play_score": 365}
+	check(ScoreHistory.test_score(ss, t1, [t1], [], {}) == 365, "test score: the saved one")
+	var t0 := {"id": "t0", "task_id": "spatial_span", "ts": "2026-11-01 02:00:00", "raw_score": 3.0}
+	check(ScoreHistory.test_score(ss, t0, [t0, t1], [], {}) == -1, "test score: an old row with no answers left has none")
+	check(ScoreHistory.start_score(ss, [t1], [], {}) == 365, "test score: the starting point is the first test")
+
+
+func _test_plain_lines() -> void:
+	## "Use plain lines" (16 Dec): one line for each way the game gets harder, as in the mockup.
+	var st := Tasks.get_spec("stroop_gonogo")
+	var lines := SkillView.harder_lines(st, {"incongruent_ratio": 0.6, "nogo_ratio": 0.2, "response_window_ms": 1050})
+	var want := [
+		["More words that don't match their ink", "6\u00a0in\u00a010 now · the most is 8\u00a0in\u00a010"],
+		["More grey words, where you wait", "2\u00a0in\u00a010 now · the most is 4\u00a0in\u00a010"],
+		["Less time to answer", "1.05\u00a0s now · the least is 0.45\u00a0s"]]
+	check(lines.map(func(l): return [l["title"], l["now"]]) == want, "plain lines: Stroop, as in the mockup (%s)" % [lines])
+	var top := SkillView.harder_lines(st, {"incongruent_ratio": 0.8, "nogo_ratio": 0.2, "response_window_ms": 450})
+	check(str(top[0]["now"]) == "8\u00a0in\u00a010 now · that's the most" and str(top[2]["now"]) == "0.45\u00a0s now · that's the least", "plain lines: at the hardest value it says so")
+	var fl := Tasks.get_spec("flanker_search")
+	check(str(SkillView.harder_lines(fl, {"flankers": 2})[0]["now"]) == "3 now · the most is 7", "plain lines: Flanker counts the whole row (3, the most is 7)")
+	var mx := Tasks.get_spec("matrix_completion")
+	var low: Variant = mx.dims()["distractor_similarity"]["min"]
+	check(str(SkillView.harder_lines(mx, {"distractor_similarity": low})[2]["now"]) == "a little alike now · the most is very alike", "plain lines: Matrix's wrong choices read 'a little alike'")
+	var gr := Tasks.get_spec("grid_recall")
+	check(str(SkillView.harder_lines(gr, {"grid": 3})[2]["title"]) == "Bigger grid" and str(SkillView.harder_lines(gr, {"grid": 3})[2]["now"]) == "3×3 now · the biggest is 6×6", "plain lines: Grid Recall's grid, 3×3, the biggest is 6×6")
+	for spec in Tasks.all():
+		var ls := SkillView.harder_lines(spec, {})
+		check(ls.size() == spec.dims().size() and ls.all(func(l): return str(l["title"]) != "" and str(l["now"]).contains(" now · ")), "plain lines: every setting of %s has a line" % spec.display_name)
+
+
+func _test_score_pages() -> void:
+	## Reports' Your skills and Practise next, and the game page's two graphs, with saved plays.
+	Store.set_base_dir("user://test_reports_scores_%d" % int(Time.get_unix_time_from_system()))
+	Profile.reset_for_test()
+	Profile.progression["level"] = 9
+	for r in _plays_for_tests():
+		Store.append("task_runs", r)
+	var ss := Tasks.get_spec("spatial_span")
+	Store.append("assessments", {"id": "t1", "task_id": "spatial_span", "ts": "2026-11-30 02:00:00", "raw_score": 3.0, "direction": "higher_better", "play_score": 365})
+	Profile.difficulty_state["spatial_span"] = {"state": {"span": 4, "isi_ms": 800, "grid": 3}, "reach": ss.composite({"span": 4, "isi_ms": 800, "grid": 3})}
+	var page: Node = load("res://ui/reports.tscn").instantiate()
+	add_child(page)
+	await get_tree().process_frame
+	var t := _texts(page)
+	check(t.has("Your skills") and t.has("Score out of 1000: the average of your last 3 plays. Difficulty reached beside it. Arrows: since 2 weeks ago. Tap a game to see more."), "reports: Your skills comes first, with its line from the mockup")
+	check(t.find("Your skills") < t.find("Minutes trained") if t.has("Minutes trained") else t.find("Your skills") >= 0, "reports: Your skills sits above the minutes")
+	check(t.has("520") and t.has("Going well") and t.has("Practise more"), "reports: Spatial Span's score is 520, and the tags show")
+	var pn := t.find("Practise next")
+	check(pn >= 0 and pn + 2 < t.size() and t[pn + 1] == "Number Sprint" and t[pn + 2] == "Your lowest score right now.", "reports: Practise next names the lowest score (Number Sprint)")
+	check(not t.any(func(s): return str(s).begins_with("Starting point:") or str(s).begins_with("In training:")), "reports: the per-game cards moved out")
+	page.queue_free()
+	BackNav.skill_id = SkillView.first_skill(ss)
+	var sp: Node = load("res://ui/skill.tscn").instantiate()
+	add_child(sp)
+	await get_tree().process_frame
+	t = _texts(sp)
+	var charts := sp.find_children("*", "", true, false).filter(func(c): return c is UICharts.TrendChart)
+	check(charts.size() == 2, "game page: a score graph and a difficulty graph")
+	check(t.has("More squares to remember") and t.has("4 now · the most is 12") and not t.has("SETTING"), "game page: plain lines instead of the table")
+	check(t.has("Each dot is the average of that day's plays."), "game page: Day first, with its line")
+	if charts.size() == 2:
+		check(charts[0].points.size() == 4 and is_equal_approx(charts[0].ref_v, 365.0) and charts[0].ref_label == "Test: 365", "game page: 4 days of plays and the dashed test line at 365 (%s)" % charts[0].ref_label)
+		check(charts[1].points.map(func(p): return int(round(float(p["v"])))) == [30, 35, 40, 42] and charts[1].ref_v < 0.0, "game page: the difficulty graph, no test line")
+		sp._on_view(1)
+		check(charts[0].points.size() == 3 and _texts(sp).has("Each dot is the average of that week's plays."), "game page: Week puts the plays into 3 weeks")
+		sp._on_view(2)
+		check(charts[0].points.size() == 1 and _texts(sp).has("Each dot is the average of that month's plays."), "game page: Month, 1 dot")
+	sp.queue_free()
+	BackNav.skill_id = SkillView.first_skill(Tasks.get_spec("mental_rotation"))
+	Profile.progression["level"] = 20
+	sp = load("res://ui/skill.tscn").instantiate()
+	add_child(sp)
+	await get_tree().process_frame
+	t = _texts(sp)
+	check(sp.find_children("*", "", true, false).filter(func(c): return c is UICharts.TrendChart).is_empty() and t.has("Your score and difficulty show here once you play Mental Rotation."), "game page: before any play, a line instead of graphs")
+	sp.queue_free()
+	await get_tree().process_frame
 
 
 func _felt_charts(n: Node) -> Array:
