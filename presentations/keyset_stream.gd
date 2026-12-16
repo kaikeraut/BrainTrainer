@@ -8,6 +8,7 @@ signal _input_done
 
 const NEUTRAL := UIStyle.SURFACE_HI
 const PRESSED := Color("#2B4C7E")
+const RIGHT_BG := Color("#0F2E26")
 
 var params_: Dictionary = {}
 var view: StimulusView
@@ -92,7 +93,7 @@ func _build_keys(options: Array) -> void:
 			b.add_theme_stylebox_override(st, sb)
 		for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
 			b.add_theme_color_override(st, UIStyle.TEXT)
-		b.pressed.connect(_on_key.bind(id))
+		answer_on_touch(b, _on_key.bind(id))   # at touch-down, any finger (round 8)
 		keys_box.add_child(b)
 		buttons[id] = b
 		styles[id] = sb
@@ -157,6 +158,18 @@ func _on_key(id: String) -> void:
 		_input_done.emit()
 
 
+static func expected_keys(expected: Variant) -> Array:
+	## The keys that were right: a set (Dual N-Back, Dual Task) or "go" (Vigilance
+	## Stream); "none" when nothing was to be tapped.
+	var out: Array = []
+	if expected is Array:
+		for e in expected:
+			out.append(str(e))
+	elif str(expected) != "none" and str(expected) != "":
+		out.append(str(expected))
+	return out
+
+
 func is_accepting() -> bool:
 	return accepting
 
@@ -177,11 +190,21 @@ func show_feedback(result: Dictionary, _mode: String) -> void:
 		return
 	var ok: bool = result["correct"]
 	var tg := _trial_gen
-	for id in result.get("response", []):
-		if styles.has(str(id)):
-			_set_key(str(id), Color("#0F2E26") if ok else UIStyle.ERROR_DIM, UIStyle.SUCCESS if ok else UIStyle.ERROR)
-	if not ok:
-		show_chip("slow" if result.get("response", []).is_empty() else "wrong", "Missed" if result.get("response", []).is_empty() else "Not quite")
+	var resp: Array = result.get("response", [])
+	if ok:
+		for id in resp:
+			if styles.has(str(id)):
+				_set_key(str(id), RIGHT_BG, UIStyle.SUCCESS)
+	else:
+		# Round 8 (15 Dec, mockups 6 and 7): after a mistake every button that was
+		# right lights up green, a tapped one too; a wrong tap shows red.
+		var want := expected_keys(result.get("expected", []))
+		for id in styles:
+			if want.has(id):
+				_set_key(id, RIGHT_BG, UIStyle.SUCCESS)
+			elif resp.has(id):
+				_set_key(id, UIStyle.ERROR_DIM, UIStyle.ERROR)
+		show_chip("slow" if resp.is_empty() else "wrong", "Missed" if resp.is_empty() else "Not quite")
 	await wait(0.25)
 	if tg != _trial_gen:
 		return   # cancel_trial() already reset the keys

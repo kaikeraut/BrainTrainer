@@ -91,6 +91,8 @@ teardown()
 
 Shared pages come from `PresentationBase`: instructions (with an optional `instruction_extra()` example under the rules; Stroop shows a grey sample word, 13 Dec), between rounds, task complete, `show_part_done(info) -> bool` (Next part now or Later) and `show_replay_round(info) -> bool` (13 Dec: after each round of a replay, Another round or Done).
 
+Since 14 Dec (user decision) these pages use the plain words of `03_taskspec_schema.md`: the page between rounds and the end of a training run ("Game complete") carry the difficulty card of `04_difficulty_and_assessment.md` section 3.4; the end of an assessment says "Assessment complete" with the result against the starting point; tiles read right, typical answer (seconds) and points. During training the session shows the Difficulty bar under the answer dots; titles read "Game 2 of 3" (with "Round 1 of 2" only when a game has more than one round) and "Assessment · part 1 of 3".
+
 Back during play (13 Dec): the session calls `TaskRunner.hold()` while its "End session?" sheet is open and `release()` on Keep playing (End session aborts, as X does). `hold()` calls the presentation's `cancel_trial()`, which ends a pending answer or confidence question at once and clears the stimulus; steps of the dropped trial stop at their next pause. A trial dropped before its answer is stored leaves no row, and after Keep playing a new item (new seed) takes the same trial index. A trial already stored when back came still counts. A page between trials (instructions, round page) just waits under the sheet. Leaving the app during a game (Home, app switch, screen off, a call, the notification shade) holds the runner the same way: the session opens the sheet just after Android's pause or focus-loss notification (Godot cannot add the sheet while a notification goes through the tree), and coming back finds it open.
 
 Rules: a presentation receives the stimulus but never the expected answer until `show_feedback`. A task with two presentations must produce identical `trial` rows for identical seeds and inputs; this is the test that proves the task-versus-mechanic split.
@@ -118,7 +120,17 @@ feedback_shown(run_id, trial_index, feedback_kind)
 difficulty_changed(run_id, trial_index, dimension, old, new, reason)
 round_ended(run_id, round_index, round_summary)
 task_run_ended(run_id, summary, aborted)
+practice_turn(run_id, n, total)             # round 8: the top line says "Practice 3 of 6"
+new_look_shown(run_id, trial_index, look)   # round 8: before the item, see below
 ```
+
+Round 8 (15 Dec, user decisions):
+
+- **Practice.** A person's first training game of a task (no saved difficulty yet, even after an assessment of it) starts with the spec's `practice_trials`; practice never moves the level or counts for points.
+- **Time to settle.** When a step changes a dimension that has `new_look` words (design/03), the runner emits `new_look_shown` and awaits `presentation.show_new_look(stimulus, look)` before the next item: the new buttons, key, row or grid with a line naming the change, for `NEW_LOOK_S` (1.5 s). The engine then holds the level for 3 answers (`SETTLE_ANSWERS`).
+- **How-to-play cards.** `show_instructions` first shows the task's 4 cards (`ui/howto/howto_cards.gd`, words in `data/howto_cards.json`) when the person has not seen them, then the rules with a "How to play" button that shows them again with Skip.
+- **Leaving early.** The runner counts `answered` (practice included). A run aborted with nothing answered writes no `task_run` row; a session with nothing answered goes back to the page it was started from and counts nothing.
+- **Catch games** (`measures.catch`, design/03): each turn stores targets, caught and false_taps; the round and run scores are (caught - false_taps) / targets, never below 0. A turn with nothing to tap and no tap is outcome "none": no dot, no points, no confidence question.
 
 ## 9. Error types
 

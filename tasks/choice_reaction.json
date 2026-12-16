@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "choice_reaction",
-  "version": 1,
+  "version": 2,
   "name": "Choice Reaction",
   "description": "After a short pause a coloured circle appears. Tap the button of the same colour as quickly as you can. The pause varies, so stay ready.",
   "instructions": [
@@ -25,7 +25,8 @@
   },
   "difficulty": {
     "dimensions": {
-      "alternatives": { "type": "int", "min": 2, "max": 4, "start": 2, "step": 1, "label": "Colours to choose from" },
+      "alternatives": { "type": "int", "min": 2, "max": 4, "start": 2, "step": 1, "label": "Colours to choose from",
+        "new_look": { "up": "New colour: {added}", "down": "Back to {n} colours" } },
       "foreperiod_max_ms": { "type": "int", "min": 500, "max": 1500, "start": 750, "step": 250, "label": "Longest pause before the circle", "unit": "ms" },
       "response_window_ms": { "type": "int", "min": 1200, "max": 450, "start": 1050, "step": -150, "label": "Time to answer", "unit": "ms" }
     },
@@ -90,6 +91,6 @@
     "tags": ["speed", "reaction_time", "decision", "attention", "v1"],
     "paradigm": "Choice reaction time (Hick-Hyman) with variable foreperiod",
     "unlock": { "level": 4 },
-    "changelog": ["1: initial"]
+    "changelog": ["1: initial", "2: round 8 (15 Dec): a new colour shows on its own before the next circle (new_look), and the next 3 answers can't change the level"]
   }
 }

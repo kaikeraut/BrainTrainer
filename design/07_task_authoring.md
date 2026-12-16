@@ -51,6 +51,8 @@ A presentation must implement `is_accepting() -> bool` and `sim_respond(items: A
 
 Assessment: `ladder` for capacity tasks (levels are full difficulty vectors, non-decreasing in composite difficulty), `fixed_block` for speed and detection tasks (`ies` lower-better, `dprime` or `accuracy` higher-better). `sigma_ref` is a design guess of the typical session-to-session spread in raw-score units.
 
+Plain wording (14 Dec, design/03): give every dimension a `label` a 10-year-old can read ("Time to answer", not "Response window") and its `unit`, `format` or `values`; give the assessment a `unit` so the result reads in an everyday unit ("about 4 squares in a row", "1.04 s per correct answer"). Player text may use `{steps}` for the `n` dimension. If the task's primary skill is new, add its texts to `data/skill_texts.json` and list it in a group there; the texts describe the skill and the game that checks it, and claim nothing about getting better. Changing an assessment so old results can't be compared (new levels on top) needs a new `assessment.edition`.
+
 ## Check list
 
 ```

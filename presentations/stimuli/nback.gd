@@ -12,6 +12,12 @@ func set_stimulus(stim: Dictionary) -> void:
 	queue_redraw()
 
 
+func clear_stimulus() -> void:
+	## Round 8: the 9 squares stay; only the coloured square goes.
+	pos = -1
+	queue_redraw()
+
+
 func _draw() -> void:
 	var s := minf(size.x, size.y)
 	var cell := s / 3.0

@@ -3,6 +3,8 @@ extends Control
 ## arrow ("left"/"right"), stim.flanker_direction the flankers',
 ## stim.left_flankers / stim.right_flankers their counts. stim.style == "fish"
 ## draws simple fish instead of arrows. Optional stim.prompt.
+## Round 8: stim.preview draws grey dots where the arrows will go (a longer row
+## shows on its own before the next item).
 
 const ARROW := Color(0.92, 0.94, 0.98)
 const FISH := Color(0.98, 0.72, 0.25)
@@ -14,6 +16,7 @@ var flank_dir := 1
 var left_n := 1
 var right_n := 1
 var style := "arrows"
+var preview := false
 
 
 func _ready() -> void:
@@ -36,7 +39,8 @@ func set_stimulus(stim: Dictionary) -> void:
 	left_n = maxi(0, int(stim.get("left_flankers", 1)))
 	right_n = maxi(0, int(stim.get("right_flankers", 1)))
 	style = str(stim.get("style", "arrows"))
-	prompt.text = str(stim.get("prompt", ""))
+	preview = bool(stim.get("preview", false))
+	prompt.text = "" if preview else str(stim.get("prompt", ""))
 	queue_redraw()
 
 
@@ -51,7 +55,9 @@ func _draw() -> void:
 	for i in n:
 		var dir := center_dir if i == left_n else flank_dir
 		var c := Vector2(ox + i * cell, cy)
-		if style == "fish":
+		if preview:
+			draw_circle(c, cell * 0.1, UIStyle.MUTED, true, -1.0, true)
+		elif style == "fish":
 			_draw_fish(c, cell, dir)
 		else:
 			_draw_arrow(c, cell, dir)

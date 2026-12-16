@@ -10,6 +10,7 @@ var run_counts: Dictionary = {}         # task_id -> int
 var progression: Dictionary = {}
 var pending_session: Dictionary = {}    # handed from main menu to session scene
 var last_session_summary: Dictionary = {}
+var howto_seen_at: Dictionary = {}      # task_id -> when the how-to-play cards were first seen (round 8, 15 Dec)
 var ability_cache: Dictionary = {}      # task_id -> latest task index (AbilityIndex.task_index)
 var assessment_meta: Dictionary = {}    # task_id -> {ts, sessions_count, count}
 var sessions_count := 0
@@ -39,6 +40,7 @@ func load_state() -> void:
 		difficulty_state = s.get("difficulty_state", {})
 		run_counts = s.get("run_counts", {})
 		progression = s.get("progression", {})
+		howto_seen_at = s.get("howto_seen", {})
 		ability_cache = s.get("ability_cache", {})
 		assessment_meta = s.get("assessment_meta", {})
 		sessions_count = int(s.get("sessions_count", 0))
@@ -50,6 +52,7 @@ func save_state() -> void:
 	Store.save_json("state", {
 		"player": player, "difficulty_state": difficulty_state,
 		"run_counts": run_counts, "progression": progression,
+		"howto_seen": howto_seen_at,
 		"ability_cache": ability_cache, "assessment_meta": assessment_meta,
 		"sessions_count": sessions_count, "assessment_series": assessment_series,
 		"task_bands": task_bands,
@@ -58,6 +61,7 @@ func save_state() -> void:
 
 func reset_for_test() -> void:
 	ability_cache = {}
+	howto_seen_at = {}
 	assessment_meta = {}
 	sessions_count = 0
 	assessment_series = {}
@@ -97,8 +101,33 @@ func check_age_bands() -> void:
 		if before != band or not task_bands.has(spec.id):
 			task_bands[spec.id] = band
 			changed = true
+	if _snap_saved_levels():
+		changed = true
 	if changed:
 		save_state()
+
+
+func _snap_saved_levels() -> bool:
+	## Round 8 (15 Dec): Flanker's side arrows now come in pairs (step 2). A saved row of
+	## 4 or 6 arrows moves down to 3 or 5; every other saved setting is already on a step.
+	var changed := false
+	for spec in Tasks.all():
+		if not difficulty_state.has(spec.id):
+			continue
+		var st: Dictionary = difficulty_state[spec.id].get("state", {})
+		var moved := false
+		for k in spec.dims():
+			if st.has(k):
+				var v = spec.on_grid(k, spec.typed(k, st[k]))
+				if float(v) != float(st[k]):
+					st[k] = v
+					moved = true
+		if moved:
+			changed = true
+			difficulty_state[spec.id]["state"] = st
+			if st.size() == spec.dims().size():
+				difficulty_state[spec.id]["reach"] = spec.composite(st)
+	return changed
 
 
 func record_assessment(task_id: String, idx: Dictionary) -> void:
@@ -220,6 +249,17 @@ func bump_run(task_id: String) -> void:
 	save_state()
 
 
+func howto_seen(task_id: String) -> bool:
+	## Has this person seen the game's how-to-play cards (round 8, 15 Dec)?
+	return howto_seen_at.has(task_id)
+
+
+func mark_howto_seen(task_id: String) -> void:
+	if not howto_seen_at.has(task_id):
+		howto_seen_at[task_id] = Store.now()
+		save_state()
+
+
 func start_difficulty(spec: TaskSpec, ease_steps: int) -> Dictionary:
 	## Stored state eased on the lead dimension, or the spec start on a first run.
 	## Kept inside the spec's limits: an age band can move them (13 Dec).
@@ -230,13 +270,62 @@ func start_difficulty(spec: TaskSpec, ease_steps: int) -> Dictionary:
 			var dim: Dictionary = spec.dims()[k]
 			var lo := minf(float(dim["min"]), float(dim["max"]))
 			var hi := maxf(float(dim["min"]), float(dim["max"]))
-			typed[k] = spec.typed(k, clampf(float(st.get(k, dim["start"])), lo, hi))
+			typed[k] = spec.on_grid(k, spec.typed(k, clampf(float(st.get(k, dim["start"])), lo, hi)))   # round 8: between two steps moves down
 		return DifficultyEngine.eased(spec, typed, ease_steps)
 	return spec.start_difficulty()
 
 
 func planner_state() -> Dictionary:
-	return {"difficulty_state": difficulty_state, "run_counts": run_counts, "level": level()}
+	var st := {"difficulty_state": difficulty_state, "run_counts": run_counts, "level": level()}
+	if games_mode() == "choose":   # round 8: the session plays only the picked games
+		st["picks"] = game_picks()
+		st["pace"] = paces()
+	return st
+
+
+# ---- round 8, 15 Dec (change 8): Home's "Which games?", kept per person ----
+
+var _paces: Dictionary = {}
+var _paces_key := ""
+
+
+func games_mode() -> String:
+	## "choose" while this person plays the games they picked, else "auto".
+	return "choose" if str(player.get("games_mode", "auto")) == "choose" and not game_picks().is_empty() else "auto"
+
+
+func game_picks() -> Array:
+	## The picked games that are still open (the app sets the order they are played in).
+	var out: Array = []
+	for tid in player.get("game_picks", []):
+		if is_unlocked(str(tid)) and not out.has(str(tid)):
+			out.append(str(tid))
+	return out
+
+
+func set_games_mode(mode: String) -> void:
+	player["games_mode"] = mode
+	save_state()
+
+
+func set_game_picks(ids: Array) -> void:
+	## Done on Choose games: these games, and Choose games on Home.
+	player["game_picks"] = ids.duplicate()
+	player["games_mode"] = "choose"
+	save_state()
+
+
+func paces() -> Dictionary:
+	## This person's real seconds per answer in each game they have played
+	## (SessionPlanner.paces), worked out again only after a new finished run.
+	var n := 0
+	for v in run_counts.values():
+		n += int(v)
+	var key := "%s|%d" % [Store.base_dir, n]
+	if key != _paces_key:
+		_paces = SessionPlanner.paces(Store.read_all("task_runs"), Tasks.all())
+		_paces_key = key
+	return _paces
 
 
 func level() -> int:

@@ -17,6 +17,7 @@ func check(cond: bool, msg: String) -> void:
 
 
 func _ready() -> void:
+	HowToCards.auto = false   # round 8: this test presses through the rules page itself; howto_test checks the cards
 	_run.call_deferred()
 
 

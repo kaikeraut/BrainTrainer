@@ -29,6 +29,7 @@ func _ready() -> void:
 		col.add_child(UI.label(str(t["one_line"]), "Muted", true))
 	if spec == null:
 		return
+	col.add_child(_game_line(spec))
 
 	_numbers(col, spec, b)
 	if not t.is_empty():
@@ -53,6 +54,20 @@ func _ready() -> void:
 			UI.go_to("res://ui/session.tscn")))
 
 
+static func _game_line(spec: TaskSpec) -> HBoxContainer:
+	## Round 8 (15 Dec, mockup 3): a line of its own under the skill's name, with the
+	## game's picture and name (next to the big title there isn't room).
+	var row := UI.hbox(12)
+	row.add_child(GameTile.make(spec.id, 40))
+	var v := UI.vbox(2)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	v.add_child(UI.label(spec.display_name, "Subheading", true))
+	v.add_child(UI.label("The game for this skill", "Small", true))
+	row.add_child(v)
+	return row
+
+
 func _numbers(col: VBoxContainer, spec: TaskSpec, b: int) -> void:
 	var card := UI.card(col, "Card", 8)
 	card.add_child(UI.label("Your numbers", "Subheading"))
@@ -72,7 +87,8 @@ func _numbers(col: VBoxContainer, spec: TaskSpec, b: int) -> void:
 			var how := "It has 3 short parts of about a minute, and each session starts with the next part."
 			var first := "Your first assessment starts in your next session." if Profile.next_auto_part() == spec.id else "Your first assessment starts once the one before it is done."
 			if not olds.is_empty():
-				first = ("The assessment got harder levels" if str(spec.data["assessment"].get("edition", "")) != "" else "The game now uses the settings for your age") + ", so it needs a new starting point."
+				var change := SkillView.edition_change(spec)
+				first = (change.substr(0, 1).to_upper() + change.substr(1) if str(spec.data["assessment"].get("edition", "")) != "" else "The game now uses the settings for your age") + ", so it needs a new starting point."
 				if Profile.next_auto_part() == spec.id:
 					first += " It starts in your next session."
 			card.add_child(UI.label(first + " " + how, "Small", true))

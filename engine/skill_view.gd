@@ -223,6 +223,8 @@ static func start_detail(spec: TaskSpec, row: Dictionary, b: int) -> String:
 		"seconds":
 			return "%s: %s." % [head, _speed_detail(spec, det)]
 		"percent_right":
+			if det.has("targets"):   # round 8: Dual Task counts only what you should tap
+				return "%s: you got %d of %d right taps, and %s." % [head, int(det.get("caught", 0)), int(det.get("targets", 0)), plural(int(det.get("false_taps", 0)), "wrong tap")]
 			return "%s: %d of %d answers right." % [head, int(round(float(det.get("accuracy", 0.0)) * float(det.get("trials", 0)))), int(det.get("trials", 0))]
 		"points":
 			return "%s: you tapped %d of %d X's, and %s." % [head, int(det.get("hits", 0)), int(det.get("signals", 0)), plural(int(det.get("false_alarms", 0)), "other letter")]
@@ -524,20 +526,27 @@ static func _precise(spec: TaskSpec, raw: float, index: float, with_unit: bool) 
 	return str(int(round(index)))
 
 
+static func edition_change(spec: TaskSpec) -> String:
+	## What a new assessment edition changed (round 8: "the assessment started
+	## counting only what you should tap"); Mental Rotation's got harder levels.
+	return str(spec.data["assessment"].get("edition_change", "the assessment got harder levels"))
+
+
 static func old_start_text(spec: TaskSpec, old: Dictionary, new_rows: Array, b: int) -> String:
 	## Under the chart when a starting point no longer counts (mockup 4, state 3):
 	## a new assessment edition (Mental Rotation) or a new age band (Number Sprint).
 	var edition := str(spec.data["assessment"].get("edition", "")) != ""
+	var change := edition_change(spec)
 	var top := int(old.get("max_level", -1))
-	var reached := edition and top > 0 and float(old["raw"]) >= float(top) - 1e-6
+	var reached: bool = edition and not spec.data["assessment"].has("edition_change") and top > 0 and float(old["raw"]) >= float(top) - 1e-6
 	var why := "your first assessment reached the top level, so " if reached else ""
 	if not edition:
 		why = "your age group changed, so "
 	var s := ""
 	if new_rows.is_empty():
-		s = why + ("the assessment got harder levels" if edition else "the game uses the settings for your age") + " and needs a new starting point. The old one stays on the chart, greyed out."
+		s = why + (change if edition else "the game uses the settings for your age") + " and needs a new starting point. The old one stays on the chart, greyed out."
 	else:
-		s = why + "on %s " % day_text(str(new_rows[0]["ts"]), b) + ("the assessment got harder levels" if edition else "the game moved to the settings for your age") + " and set a new starting point. The old one stays on the chart, greyed out. Later assessments compare with the new one."
+		s = why + "on %s " % day_text(str(new_rows[0]["ts"]), b) + (change if edition else "the game moved to the settings for your age") + " and set a new starting point. The old one stays on the chart, greyed out. Later assessments compare with the new one."
 	return s.substr(0, 1).to_upper() + s.substr(1)
 
 

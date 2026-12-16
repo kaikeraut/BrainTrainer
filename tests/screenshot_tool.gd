@@ -15,6 +15,7 @@ extends Node
 ## the instructions overlay and the first stimulus with its options. Default: all.
 
 func _ready() -> void:
+	HowToCards.auto = false   # round 8: this test presses through the rules page itself; howto_test checks the cards
 	BackNav.pause_on_leave = false   # the window losing focus must not pause a game being captured
 	_run.call_deferred()
 

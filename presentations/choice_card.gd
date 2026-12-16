@@ -10,6 +10,7 @@ extends PresentationBase
 signal _input_done
 
 const NEUTRAL := UIStyle.SURFACE_HI
+const PREVIEW_KINDS := ["symbol_code", "arrows"]   # renderers that show the new key or row before the item (round 8)
 
 var params_: Dictionary = {}
 var view: StimulusView
@@ -132,7 +133,7 @@ func _build_options(options: Array, labels: Dictionary, colors: Dictionary) -> v
 		var fg := text_on(bg)
 		for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
 			b.add_theme_color_override(st, fg)
-		b.pressed.connect(_on_option.bind(id))
+		answer_on_touch(b, _on_option.bind(id))   # at touch-down, any finger (round 8)
 		options_box.add_child(b)
 		buttons[id] = b
 		styles[id] = sb
@@ -190,6 +191,41 @@ func present(stimulus: Dictionary, _difficulty: Dictionary) -> int:
 	if exposure > 0:
 		get_tree().create_timer(exposure / 1000.0).timeout.connect(func(): if hg == _hide_gen: view.clear())
 	return onset
+
+
+func show_new_look(stimulus: Dictionary, look: Dictionary) -> void:
+	## Round 8 (15 Dec, mockups 8 and 9): the buttons move to their new places now, not
+	## together with the item, and a new button has a ring. Symbol Coding shows the new
+	## key, Flanker grey dots where the arrows will go; otherwise the middle stays empty.
+	var tg := _trial_gen
+	accepting = false
+	_hide_gen += 1
+	stop_trial_bar()
+	status.text = ""
+	view.modulate.a = 1.0
+	var opts: Array = stimulus.get("options", [])
+	var added: Array = look.get("added", [])
+	if (spec_ref.data["input"] as Dictionary).has("options") and not opts.is_empty() and opts != current_options:
+		_build_options(opts, {}, {})
+	for id in added:
+		_mark(str(id), UIStyle.ACCENT)
+	if str(stimulus.get("kind", "")) in PREVIEW_KINDS:
+		var pv := stimulus.duplicate()
+		pv["preview"] = true
+		pv["ring"] = added
+		view.show_stimulus(pv)
+	else:
+		view.clear()
+	var dot: Variant = null
+	if added.size() == 1 and params_.get("option_colors", {}).has(str(added[0])):
+		dot = Settings.color_for(str(params_["option_colors"][str(added[0])]), UIStyle.ACCENT)
+	show_look_chip(str(look.get("text", "")), dot)
+	await wait(NEW_LOOK_S)
+	if tg != _trial_gen:
+		return   # cancel_trial() already reset the card
+	_reset_marks()
+	hide_chip()
+	view.clear()
 
 
 func open_input(window: Dictionary) -> Dictionary:

@@ -115,6 +115,16 @@ static func median(values: Array) -> float:
 	return float(v[n / 2]) if n % 2 == 1 else (float(v[n / 2 - 1]) + float(v[n / 2])) / 2.0
 
 
+static func catch_score(caught: int, false_taps: int, targets: int) -> float:
+	## Round 8 (15 Dec, mockup 10), for Dual N-Back, Dual Task and Vigilance Stream:
+	## what you caught, take away your wrong taps, out of everything you should have
+	## tapped. Doing nothing scores 0 and tapping all the time scores low too. With
+	## nothing to tap, no wrong tap scores 1 and any wrong tap 0.
+	if targets <= 0:
+		return 1.0 if false_taps == 0 else 0.0
+	return maxf(0.0, float(caught - false_taps)) / float(targets)
+
+
 static func fixed_block_score(score_type: String, trials: Array) -> Dictionary:
 	## trials: measurement rows (non-practice). Returns {raw_score, details}.
 	var n := trials.size()
@@ -124,7 +134,16 @@ static func fixed_block_score(score_type: String, trials: Array) -> Dictionary:
 	var signals := 0
 	var fas := 0
 	var noise := 0
+	var targets := 0   # round 8: rows of the games that count only what you should tap
+	var caught := 0
+	var false_taps := 0
+	var counted := false
 	for m in trials:
+		if m.has("targets"):
+			counted = true
+			targets += int(m["targets"])
+			caught += int(m["caught"])
+			false_taps += int(m["false_taps"])
 		var ok: bool = m["correct"]
 		if ok:
 			correct += 1
@@ -145,10 +164,16 @@ static func fixed_block_score(score_type: String, trials: Array) -> Dictionary:
 	var far := (fas + 0.5) / (noise + 1.0)
 	var dprime := z_from_p(hr) - z_from_p(far)
 	var details := {"trials": n, "accuracy": accuracy, "rt_median_ms": rt_med, "hits": hits, "signals": signals, "false_alarms": fas, "noise": noise, "dprime": dprime}
+	if counted:
+		details["targets"] = targets
+		details["caught"] = caught
+		details["false_taps"] = false_taps
 	var raw := 0.0
 	match score_type:
 		"accuracy":
 			raw = accuracy
+		"catch":
+			raw = catch_score(caught, false_taps, targets)
 		"rt_median":
 			raw = rt_med
 		"ies":

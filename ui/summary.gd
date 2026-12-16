@@ -20,8 +20,7 @@ func _ready() -> void:
 	elif s.get("stopped_early", false):
 		eyebrow = "Session ended early"
 	col.add_child(UI.label(eyebrow, "Eyebrow"))
-	var mins := _minutes(s)
-	col.add_child(UI.label("%d minute%s well spent" % [mins, "s" if mins != 1 else ""], "Title", true))
+	col.add_child(UI.label("%s well spent" % time_text(s), "Title", true))
 	if s.get("stopped_early", false):
 		col.add_child(UI.label("Every answer you finished is saved.", "Muted", true))
 
@@ -106,11 +105,22 @@ static func part_line(spec: TaskSpec, n: Dictionary) -> String:
 	return "%s assessment done. You'll find it on Profile." % spec.display_name
 
 
-static func _minutes(s: Dictionary) -> int:
-	var a := Time.get_unix_time_from_datetime_string(str(s.get("started_at", "")))
-	var b := Time.get_unix_time_from_datetime_string(str(s.get("ended_at", "")))
-	var secs: float = float(b - a) if a > 0 and b >= a else float(s.get("duration_planned_s", 60))
-	return maxi(1, int(round(secs / 60.0)))
+static func time_text(s: Dictionary) -> String:
+	## Round 8 (15 Dec): the time spent answering, the number Reports uses (pauses,
+	## rules and round pages not counted): "40 seconds", "1 minute", "12 minutes".
+	## Summaries without it (older tools) use the clock from start to end.
+	var secs: float
+	if s.has("active_s"):
+		secs = float(s["active_s"])
+	else:
+		var a := Time.get_unix_time_from_datetime_string(str(s.get("started_at", "")))
+		var b := Time.get_unix_time_from_datetime_string(str(s.get("ended_at", "")))
+		secs = float(b - a) if a > 0 and b >= a else float(s.get("duration_planned_s", 60))
+	var whole := maxi(1, int(round(secs)))
+	if whole < 60:
+		return "%d second%s" % [whole, "s" if whole != 1 else ""]
+	var mins := maxi(1, int(round(secs / 60.0)))
+	return "%d minute%s" % [mins, "s" if mins != 1 else ""]
 
 
 static func _slot_chip(slot: String) -> Control:

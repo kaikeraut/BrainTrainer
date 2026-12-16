@@ -71,7 +71,7 @@ Exit criterion met: a 5-minute session runs, difficulty adapts, trials are on di
 
 - `engine/ability_index.gd`: self-referenced index I = 100 + 15 * clamp(z); mu = the first finished 3-part series (13 Dec; was the mean of the first two assessments), sigma_ref per task from the spec; `skill_profile()` aggregates tasks to skills (median), trend as slope per week once three points exist. Worked numbers in `04_difficulty_and_assessment.md`.
 - `TaskRunner` mode `assessment`: ladder (levels of full difficulty vectors, pass_count or pass_accuracy, stop after N failed levels; raw = highest passed + partial credit) or fixed block (ies, accuracy, dprime, rt_median). Familiarization trials are logged as practice.
-- Profile screen (`ui/profile.tscn`): per-skill index, provisional flag, trend, reach; one Assess button per task with baseline / due / up-to-date. Reassessment due after 10 sessions or 14 days.
+- Profile screen (`ui/profile.tscn`): per-skill index, provisional flag, trend, reach; one Assess button per task with baseline / due / up-to-date. Reassessment due after 10 sessions or 14 days. Since 14 Dec (user decision) Profile shows no index or trend: At a glance, then each skill's starting point or latest result in the game's own unit and its Difficulty reached, each row opening a skill page; assessments are started from the Assessments page (see Round 7 below).
 - Decision: never show population comparisons; wording avoids the word IQ (scope section 6).
 
 ## Phase 4 - Task library (done)
@@ -91,7 +91,7 @@ Exit criterion met: a 5-minute session runs, difficulty adapts, trials are on di
 
 ## Phase 6 - Reports, accessibility, The Last Tank (done)
 
-- `engine/reports.gd` + `ui/reports.tscn`: minutes per week, confidence calibration, per task index trend, reach curve, error analysis with interference cost where the task has congruent/incongruent trials.
+- `engine/reports.gd` + `ui/reports.tscn`: minutes per week, confidence calibration, per task index trend, reach curve, error analysis with interference cost where the task has congruent/incongruent trials. Redrawn on 14 Dec (user decision, Round 7 below): minutes per day and week with numbers, one card per game in the game's own unit, mistakes in words, no interference cost.
 - `engine/settings.gd` autoload + `ui/settings.tscn`: reduced motion flag, left-handed flag, sounds flag (no audio assets yet), data location and how to erase, About. Text size and the colour-blind palette were removed on 13 Dec (user decision); `Settings.color_for` gives stimuli and answer buttons one standard palette.
 - Back (13 Dec, user decision): `ui/kit/back_nav.gd` autoload. `application/config/quit_on_go_back` is off; Android back (gesture or button) and Esc on the desktop call the current scene's `go_back()`. Home, Welcome and the launch screen close the app; tabs go Home; About goes to Settings, Games to Home, Assessments to where it was opened from, Summary to Done's target; Settings first cancels an open Erase question. In a game, back opens "End session?" (Keep playing / End session) and pauses the clock; see `02_task_anatomy.md` section 6. Leaving the app during a game (Android pause or focus loss: Home, app switch, screen off, a call, the notification shade) opens the same sheet, just after the notification (`Session._notification`). Test: `tests/back_nav_test.tscn`.
 - Touch (13 Dec, user decision): `ui/kit/touch_scroll.gd` autoload. Every control that enters a ScrollContainer switches from mouse filter STOP to PASS (scroll bars excepted), so a drag that starts on a card, row, chart or button scrolls the page; Godot cancels the button's press once the page starts moving. Each ScrollContainer gets `scroll_deadzone` = `UIStyle.px(8)` (about Android's 8 dp touch slop), so a tap may wobble a little. Every page change goes through `UI.go_to(path)`, which changes the scene at the end of the frame, one change per frame: on Android the end of a tap reaches Godot after the button has reacted, and an immediate change made Godot log `!is_inside_tree()` on every page change. Test: `tests/touch_test.tscn`.
@@ -99,3 +99,38 @@ Exit criterion met: a 5-minute session runs, difficulty adapts, trials are on di
 - Age bands (13 Dec, user decision): a TaskSpec may carry `age_bands` (design/03). `Tasks.set_age` serves each banded task as `TaskSpec.with_band(band)` for the person's age; `Tasks.rows_in_band` keeps only the current band's assessment rows, and `Profile.check_age_bands` restarts the baseline (and keeps training inside the new limits) when the band changes. Only Number Sprint has bands.
 - `08_last_tank_mapping.md`: skills exercised, why it is not a v1 task, how a v3 external-task hook would work.
 - Left for polish: reduced-motion and left-handed flags are stored and exposed but do not change behaviour yet; audio feedback not implemented; second Dual N-Back presentation.
+
+## Round 7 - plain words, skill pages, new Reports (14 Dec, user decision, version 0.3.0)
+
+The decisions are in the scope change log (rows 2026-12-14). What a player reads is set out in `03_taskspec_schema.md` (plain wording, assessment units, editions, skill texts), `04_difficulty_and_assessment.md` (3.4 the difficulty bar and card, 5.5 how a result is shown, section 6 At a glance) and `05_data_schema.md` (new fields and Reports' sources). The index, reach, staircase and assessment rules did not change.
+
+| Piece | File |
+|---|---|
+| Plain values and results: a setting's value ("0.75 s", "6 in 10", "3×3"), an assessment result ("about 4 squares in a row"), Better than / About the same as / Not as good as your start | `engine/plain_units.gd` |
+| What Profile, the skill pages, Assessments and the summary say: starting point, latest result, At a glance, trend per month, Difficulty reached setting by setting, the result after an assessment | `engine/skill_view.gd` |
+| Skill page, one per skill, opened from Profile (locked skills too) | `ui/skill.tscn`, `ui/skill.gd` |
+| The approved texts of 21 skills and Profile's groups (read by the app, checked by the validator) | `data/skill_texts.json` |
+| Charts: minutes by day or week, assessments against the starting point, difficulty reached after each game, the change bar of the difficulty card | `ui/kit/ui_charts.gd` |
+| Difficulty bar during play, "Game 2 of 3" titles | `ui/session.gd`, from `TaskRunner.difficulty_now` |
+| Difficulty card between rounds and at the end of a game, with every changed setting | `PresentationBase.difficulty_card_parts` and `change_lines`, from `TaskRunner.describe_changes` |
+| Minutes on screen and kept difficulty | `TaskRunner.active_ms` and `kept_difficulty`, stored as task_run `active_s`, `kept`, `kept_reach` |
+| Mental Rotation's levels 7 and 8 | `tasks/mental_rotation.json` (version 2, edition `8-levels`); `Tasks.band_of` returns the edition |
+
+Tests: `tests/reports_test.tscn` (each game against its own starting point, stopped games, results in each game's unit, minutes on screen, plain setting names, every changed setting, Mental Rotation's levels, the skill texts) and `tests/wording_test.tscn` (the game pages and every page's new sentences with the numbers from the 14 Dec games; no page may still say task, trial, baseline, check-up, index or calibration). `session_flow_test` also checks the game screen's titles and Difficulty bar. `tools/run_tests.ps1` fails on any SCRIPT ERROR line.
+
+## Round 8 - taps, new scoring, time to settle, how to play, pictures, Choose games (15 Dec, user decisions, version 0.4.0)
+
+The decisions are in the scope change log (rows 2026-12-15); the approved mockups in `build/mockups/r8/` (gitignored) were the spec. Engine rules are in `02_task_anatomy.md` section 8, `03_taskspec_schema.md` (round 8 fields, rules 16 and 17), `04_difficulty_and_assessment.md` (3.2, 3.1a, 4.1) and `05_data_schema.md`.
+
+| Piece | File |
+|---|---|
+| Answers on touch, any finger; part-right shows red; the grid opens when the lights go off and ignores repeat taps | `PresentationBase.answer_on_touch`, `presentations/choice_card.gd`, `keyset_stream.gd`, `spatial_span/grid_classic.gd` |
+| Catch games: turns, tallies and the score; tiles and lit keys on the round page | `TaskRunner.catch_counts` and `tally_score`, `AbilityIndex.catch_score`, `PresentationBase._catch_tiles` |
+| Time to settle: the new look on its own, then 3 answers at the same level | `TaskRunner.new_look_shown`, `PresentationBase.show_new_look` (and in `choice_card.gd`, `grid_classic.gd`, `stimuli/symbol_code.gd`, `stimuli/arrows.gd`), `DifficultyEngine._settle` (`SETTLE_ANSWERS`) |
+| How-to-play cards, their words and pictures, seen per person | `ui/howto/howto_cards.gd`, `howto_pictures.gd`, `ui/howto/pics/*.gd`, `data/howto_cards.json`, `PlayerProfile.howto_seen` |
+| Game pictures, drawn in code | `ui/kit/game_tile.gd` (`GameTile.make(id, size, faded)`) |
+| Games in Profile's skill groups; pictures on Profile, the skill page, Assessments, the rules page and the round pages | `ui/games.gd`, `ui/profile.gd`, `ui/skill.gd`, `ui/assess.gd`, `PresentationBase._title_with_picture`, `_game_line` |
+| Home's Auto or Choose games, the Choose games page, planning the picked games | `ui/main.gd`, `ui/choose_games.gd`, `SessionPlanner.plan_picks`, `paces`, `picks_minutes`; `PlayerProfile.games_mode`, `game_picks` |
+| Leaving before the first answer, the end screen's seconds | `ui/session.gd` (`_back_page`, `_keep_run`), `UI.came_from`, `TaskRunner.answered`, `ui/summary.gd` `time_text` |
+
+Tests: `tests/howto_test.tscn` (every game's cards, words and pictures; the rules page's first showing and How to play), `sim_test` (catch scoring, time to settle), `touch_test` (answers on touch, the new-look screens), `ui_smoke_test` (pictures, Games groups), `planner_test` (picked games), `session_flow_test` (leaving before the first answer; picked games when the time runs out) and `back_nav_test`, `wording_test`. Preview tools, not tests: `tests/game_tile_preview.tscn`, `howto_preview.tscn`, `howto_pics_c2.tscn`, `howto_pics_c3.tscn`, `choose_games_preview.tscn`.

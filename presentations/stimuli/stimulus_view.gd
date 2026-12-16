@@ -26,5 +26,10 @@ func show_stimulus(stim: Dictionary) -> void:
 
 
 func clear() -> void:
+	## Takes the stimulus away. A renderer with clear_stimulus() keeps its frame on
+	## screen (round 8: Dual N-Back's 9 squares and Dual Task's two boxes stay).
 	if _renderer:
-		_renderer.visible = false
+		if _renderer.has_method("clear_stimulus"):
+			_renderer.clear_stimulus()
+		else:
+			_renderer.visible = false

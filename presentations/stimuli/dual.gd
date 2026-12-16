@@ -46,6 +46,14 @@ func set_stimulus(stim: Dictionary) -> void:
 	queue_redraw()
 
 
+func clear_stimulus() -> void:
+	## Round 8: the two boxes stay; only the letter and the number go.
+	if prompt == null:
+		_ready()
+	top_label.text = ""
+	bottom_label.text = ""
+
+
 func _draw() -> void:
 	var mid := size.y / 2.0
 	var inset := 24.0

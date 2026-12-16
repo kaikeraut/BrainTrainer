@@ -83,6 +83,8 @@ func _run() -> void:
 	check(again.is_empty(), "achievements: not awarded twice")
 	check(Profile.progression["achievements"].size() == got.size(), "achievements: stored in progression only")
 
+	_test_picks(specs, by_id)
+
 	print("")
 	if failures.is_empty():
 		print("ALL PASSED")
@@ -90,3 +92,115 @@ func _run() -> void:
 	else:
 		printerr("%d FAILURES" % failures.size())
 		get_tree().quit(1)
+
+
+func _test_picks(specs: Array, by_id: Dictionary) -> void:
+	## Round 8, 15 Dec (change 8): the games picked on Home's Choose games.
+	Store.set_base_dir("user://test_planner_picks_%d" % int(Time.get_unix_time_from_system()))
+	Profile.reset_for_test()
+	var specs_of := func(ids: Array) -> Array: return ids.map(func(id): return by_id[id])
+	# one round's minutes, as mockup 5 shows them at Level 5
+	var mins := {}
+	for id in ["spatial_span", "pair_association", "flanker_search", "choice_reaction", "stroop_gonogo", "mental_rotation", "number_sprint"]:
+		mins[id] = SessionPlanner.round_minutes(by_id[id])
+	check(mins.values() == [1, 1, 1, 2, 1, 1, 2], "picks: one round takes about 1, 1, 1, 2, 1, 1 and 2 min, as on mockup 5 (%s)" % str(mins))
+	var three := ["spatial_span", "stroop_gonogo", "number_sprint"]
+	check(SessionPlanner.picks_minutes(specs_of.call(three)) == 4, "picks: Spatial Span, Stroop Go/No-Go and Number Sprint use about 4 min (mockup 4)")
+
+	# only the picked games, once each, and more rounds fill the time
+	var st := {"difficulty_state": {"stroop_gonogo": {"reach": 0.7}}, "run_counts": {"spatial_span": 2, "stroop_gonogo": 4, "number_sprint": 1}, "level": 5}
+	for dur in [300, 600, 1200]:
+		var plan := SessionPlanner.plan(dur, specs, st.merged({"picks": three}))
+		var ids: Array = plan.map(func(s): return s["task_id"])
+		check(ids.size() == 3 and three.all(func(id): return ids.has(id)), "picks %ds: only the picked games, once each (%s)" % [dur, str(ids)])
+		var total := SessionPlanner.total_estimate_s(plan, by_id)
+		var full := true
+		for s in plan:
+			var spec: TaskSpec = by_id[s["task_id"]]
+			if total + SessionPlanner.estimate_s(spec, int(s["rounds"]) + 1) - SessionPlanner.estimate_s(spec, int(s["rounds"])) <= dur:
+				full = false
+		var rounds: Array = plan.map(func(s): return int(s["rounds"]))
+		check(total <= dur and full, "picks %ds: more rounds fill the time until no other round fits (rounds %s, about %.0f s)" % [dur, str(rounds), total])
+		if dur > 300:
+			check(rounds.all(func(r): return r >= 2), "picks %ds: every game gets more rounds (%s)" % [dur, str(rounds)])
+		for s in plan:
+			check(by_id[s["task_id"]].data["presentations"].any(func(p): return p["id"] == s["presentation_id"]), "picks %ds: presentation id valid for %s" % [dur, s["task_id"]])
+
+	# the app sets the order: the quickest game first, then the one that needs it most
+	var a := SessionPlanner.plan(600, specs, st.merged({"picks": three}))
+	var b := SessionPlanner.plan(600, specs, st.merged({"picks": ["number_sprint", "stroop_gonogo", "spatial_span"]}))
+	check(a == b, "picks: the app sets the order, not the order they were picked in")
+	check(a.map(func(s): return s["task_id"]) == ["spatial_span", "number_sprint", "stroop_gonogo"], "picks: quickest first, then lowest difficulty first (%s)" % str(a.map(func(s): return s["task_id"])))
+	# the first game starts easier, like today's warm-up; the others as main games
+	check(a[0]["slot"] == "warm_up" and int(a[0]["ease_steps"]) == 2, "picks: the first game starts two steps easier, like the warm-up")
+	check(a.slice(1).all(func(s): return s["slot"] == "core" and int(s["ease_steps"]) == 1), "picks: the other games start like main games, no challenge or cool-down added")
+	check(a.all(func(s): return s.get("picked", false)) and not SessionPlanner.plan(600, specs, st).any(func(s): return s.has("picked")), "picks: each slot of a picked plan says so, Auto's don't")
+	var span: TaskSpec = by_id["spatial_span"]
+	Profile.difficulty_state["spatial_span"] = {"state": {"span": 6, "isi_ms": 600, "grid": 4}, "reach": 0.5, "updated_at": ""}
+	check(span.composite(Profile.start_difficulty(span, int(a[0]["ease_steps"]))) < span.composite(Profile.start_difficulty(span, 0)), "picks: the first game's start difficulty is eased")
+	Profile.difficulty_state.erase("spatial_span")
+	# the first game gets its extra rounds last
+	var two := SessionPlanner.plan(480, specs, st.merged({"picks": three}))
+	check(two.map(func(s): return int(s["rounds"])) == [1, 2, 2], "picks: extra rounds go to the main games before the first one (%s)" % str(two.map(func(s): return int(s["rounds"]))))
+
+	# picks that don't fit: no game is dropped, one round each, and Home learns how long they need
+	var five := ["spatial_span", "stroop_gonogo", "number_sprint", "flanker_search", "choice_reaction"]
+	var pf := SessionPlanner.plan(300, specs, st.merged({"picks": five}))
+	check(pf.size() == 5 and pf.all(func(s): return int(s["rounds"]) == 1), "picks that don't fit: all 5 games stay, one round each")
+	check(SessionPlanner.picks_minutes(specs_of.call(five)) == 7, "picks that don't fit: they need about 7 min (mockup 4: 'Your 5 games need about 7 min.')")
+	# locked picks are left out; with no open game picked the plan is Auto's
+	var pl := SessionPlanner.plan(300, specs, {"level": 1, "picks": ["dual_task", "stroop_gonogo"]})
+	check(pl.size() == 1 and pl[0]["task_id"] == "stroop_gonogo" and int(pl[0]["rounds"]) == 3, "picks: a locked game is left out; one game fills 5 min with 3 rounds")
+	check(SessionPlanner.plan(300, specs, {"level": 1, "picks": ["dual_task"]}) == SessionPlanner.plan(300, specs, {"level": 1}), "picks: with no open game picked the plan is Auto's")
+
+	# minutes follow the player's real speed: seconds per answer from their stored runs
+	var runs := [
+		{"task_id": "stroop_gonogo", "mode": "assessment", "aborted": false, "active_s": 30.0, "summary": {"trials": 12}},
+		{"task_id": "stroop_gonogo", "mode": "training", "aborted": false, "active_s": 96.0, "summary": {"trials": 24}},
+		{"task_id": "stroop_gonogo", "mode": "training", "aborted": true, "active_s": 50.0, "summary": {"trials": 2}},
+		{"task_id": "spatial_span", "mode": "training", "aborted": false, "active_s": 99.0, "summary": {"trials": 8}},
+		{"task_id": "number_sprint", "mode": "training", "aborted": false, "active_s": 240.0, "summary": {"trials": 20}},
+		{"task_id": "number_sprint", "mode": "training", "aborted": false, "active_s": 60.0, "summary": {"trials": 20}},
+		{"task_id": "number_sprint", "mode": "training", "aborted": false, "active_s": 80.0, "summary": {"trials": 20}},
+		{"task_id": "number_sprint", "mode": "training", "aborted": false, "active_s": 100.0, "summary": {"trials": 20}},
+		{"task_id": "choice_reaction", "mode": "training", "aborted": false, "active_s": 1000.0, "summary": {"trials": 30}},
+		{"task_id": "flanker_search", "mode": "training", "aborted": false, "summary": {"trials": 24}},
+	]
+	var pace := SessionPlanner.paces(runs, specs)
+	check(is_equal_approx(float(pace.get("stroop_gonogo", 0.0)), 4.0), "pace: Stroop 96 s over 24 answers is 4 s each; assessments and stopped games don't count (%s)" % str(pace.get("stroop_gonogo")))
+	check(is_equal_approx(float(pace.get("spatial_span", 0.0)), 9.0), "pace: a first game's practice answers count too (99 s over 8 + 3 answers)")
+	check(is_equal_approx(float(pace.get("number_sprint", 0.0)), 4.0), "pace: only the last 3 games count (240 s over 60 answers)")
+	check(is_equal_approx(float(pace.get("choice_reaction", 0.0)), 3.0 * SessionPlanner.usual_pace_s(by_id["choice_reaction"])), "pace: one very slow game counts as 3 times the usual pace at most")
+	check(not pace.has("flanker_search") and not pace.has("mental_rotation"), "pace: games without timed play keep the usual minutes")
+	check(SessionPlanner.round_minutes(by_id["stroop_gonogo"], float(pace["stroop_gonogo"])) == 2 and SessionPlanner.round_minutes(by_id["stroop_gonogo"]) == 1, "pace: at 4 s an answer Stroop shows about 2 min instead of 1")
+	var slow := SessionPlanner.plan(300, specs, {"level": 1, "picks": ["stroop_gonogo"], "pace": {"stroop_gonogo": 5.0}})
+	check(int(slow[0]["rounds"]) == 2 and int(pl[0]["rounds"]) == 3, "pace: the rounds that fill the time follow the real pace too")
+
+	# Profile: the choice is kept per person, and the session's plan follows it
+	check(Profile.games_mode() == "auto" and not Profile.planner_state().has("picks"), "choice: a new person starts on Auto")
+	Profile.set_game_picks(["number_sprint", "stroop_gonogo"])
+	Profile.reset_for_test()   # read back from the person's own file
+	check(Profile.games_mode() == "choose" and Profile.game_picks() == ["number_sprint", "stroop_gonogo"], "choice: Choose games and the picks are saved")
+	var ps := Profile.planner_state()
+	check(ps.get("picks", []) == ["number_sprint", "stroop_gonogo"] and ps.has("pace"), "choice: the session's planner state carries the picks and the pace")
+	var sp := SessionPlanner.plan(300, specs, ps)
+	check(sp.size() == 2 and sp.all(func(s): return ["number_sprint", "stroop_gonogo"].has(s["task_id"])), "choice: the session plays only the picked games")
+	# a waiting assessment part still comes first: the session runs it before the plan, off the clock
+	check(Profile.next_auto_part() == "spatial_span" and not sp.any(func(s): return s["task_id"] == "spatial_span"), "choice: the waiting Spatial Span assessment part still opens the session, outside the picked games")
+	check(SessionPlanner.total_estimate_s(sp, by_id) <= 300.0, "choice: the picked games alone fill the session time, the assessment part is not counted")
+	for i in 4:   # the player's own pace, worked out after each finished run
+		Store.append("task_runs", {"task_id": "stroop_gonogo", "mode": "assessment" if i == 0 else "training", "aborted": false, "active_s": 30.0 if i == 0 else 120.0, "summary": {"trials": 12 if i == 0 else 24}})
+		Profile.bump_run("stroop_gonogo")
+	check(is_equal_approx(float(Profile.paces().get("stroop_gonogo", 0.0)), 5.0), "choice: Profile works out the pace from this person's runs (%s)" % str(Profile.paces()))
+	Profile.set_games_mode("auto")
+	check(Profile.games_mode() == "auto" and Profile.game_picks() == ["number_sprint", "stroop_gonogo"] and not Profile.planner_state().has("picks"), "choice: Auto keeps the picks for next time")
+	Profile.set_games_mode("choose")
+	var mine := Store.base_dir
+	Store.set_base_dir(mine + "_other")
+	Profile.reload()
+	check(Profile.games_mode() == "auto" and Profile.game_picks().is_empty() and Profile.paces().is_empty(), "choice: another person has their own choice and pace")
+	Store.set_base_dir(mine)
+	Profile.reload()
+	check(Profile.games_mode() == "choose" and Profile.game_picks() == ["number_sprint", "stroop_gonogo"], "choice: back to the first person, their games are still picked")
+	Profile.player["game_picks"] = ["dual_task"]
+	check(Profile.games_mode() == "auto" and Profile.game_picks().is_empty(), "choice: picks that are all locked mean Auto")

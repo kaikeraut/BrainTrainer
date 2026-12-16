@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "flanker_search",
-  "version": 1,
+  "version": 2,
   "name": "Flanker Search",
   "description": "A row of arrows appears. Tap the direction of the MIDDLE arrow only; the arrows beside it may point the same way or the opposite way. Answer as fast as you can.",
   "instructions": [
@@ -23,7 +23,8 @@
   },
   "difficulty": {
     "dimensions": {
-      "flankers": { "type": "int", "min": 2, "max": 6, "start": 2, "step": 1, "label": "Arrows beside the middle one" },
+      "flankers": { "type": "int", "min": 2, "max": 6, "start": 2, "step": 2, "label": "Arrows in the row", "format": "row",
+        "new_look": { "up": "Longer rows: {n} arrows", "down": "Back to {n} arrows" } },
       "incongruent_ratio": { "type": "float", "min": 0.3, "max": 0.8, "start": 0.4, "step": 0.1, "label": "Side arrows pointing the other way", "format": "share10" },
       "response_window_ms": { "type": "int", "min": 1500, "max": 500, "start": 1200, "step": -100, "label": "Time to answer", "unit": "ms" }
     },
@@ -97,6 +98,6 @@
     "tags": ["attention", "selective", "executive", "speed", "v1"],
     "paradigm": "Eriksen flanker task (arrow version)",
     "unlock": { "level": 2 },
-    "changelog": ["1: initial"]
+    "changelog": ["1: initial", "2: round 8 (15 Dec): side arrows come in pairs, so rows have 3, 5 or 7 arrows (step 2, format row; saved odd counts move down); a longer row shows on its own first (new_look)"]
   }
 }

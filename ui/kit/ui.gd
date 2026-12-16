@@ -7,6 +7,7 @@ extends RefCounted
 
 
 static var _go_frame := -1
+static var came_from := ""   # round 8 (15 Dec): the page the last change left, so a session left before its first answer goes back there
 
 
 static func go_to(path: String) -> void:
@@ -19,6 +20,8 @@ static func go_to(path: String) -> void:
 	if frame == _go_frame:
 		return
 	_go_frame = frame
+	var cs := (Engine.get_main_loop() as SceneTree).current_scene
+	came_from = cs.scene_file_path if cs != null else ""
 	(Engine.get_main_loop() as SceneTree).change_scene_to_file.call_deferred(path)
 
 

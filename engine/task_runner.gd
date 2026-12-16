@@ -20,6 +20,8 @@ signal difficulty_changed(run_id: String, trial_index: int, dimension: String, o
 signal round_ended(run_id: String, round_index: int, summary: Dictionary)
 signal difficulty_now(run_id: String, value: float, change: int)   # the HUD's difficulty bar (14 Dec): value 0..1, change +1 up, -1 down, 0 at the start
 signal task_run_ended(run_id: String, summary: Dictionary, aborted: bool)
+signal practice_turn(run_id: String, n: int, total: int)   # round 8: the top line says "Practice 3 of 6"
+signal new_look_shown(run_id: String, trial_index: int, look: Dictionary)   # round 8: a change you can see shows on its own first
 
 var spec: TaskSpec
 var presentation: Node
@@ -44,6 +46,7 @@ var conf_rng := RandomNumberGenerator.new()   # picks the confidence trial; kept
 var aborted := false
 var kept_difficulty: Dictionary = {}   # what Profile kept from this run, saved on its task_run row (14 Dec)
 var active_ms := 0   # time on screen answering (14 Dec): instructions, round pages and pauses not counted
+var answered := 0    # items answered and stored, practice included (round 8: a game left before its first answer counts nothing)
 var rows: Array[Dictionary] = []
 var started_at := ""
 var assessment_result: Dictionary = {}
@@ -51,6 +54,9 @@ var _generator: GDScript
 var _scorer: GDScript
 var _gen_ctx: Dictionary = {}
 var _last_round_info: Dictionary = {}
+var _look_d: Dictionary = {}      # the difficulty the screen last showed an item at (round 8)
+var _look_stim: Dictionary = {}   # and that item
+var _labels: Dictionary = {}      # answer button labels from the presentation's params
 var series_complete := false
 var part_done := 0
 
@@ -163,9 +169,52 @@ static func climb_score(c: Dictionary, max_level: int, tpl: int) -> float:
 	var partial := 0.0
 	if ffp > 0.0:
 		partial = ffp
+	elif int(c.get("t", 0)) > 0 and c.has("targets"):   # round 8: a catch game's score so far, as a floor
+		partial = tally_score(c) * float(c["t"]) / float(tpl)
 	elif int(c.get("t", 0)) > 0:
 		partial = float(c.get("ok", 0)) / float(tpl)
 	return float(highest) + (partial if highest < max_level else 0.0)
+
+
+static func catch_game(s: TaskSpec) -> bool:
+	## Round 8 (15 Dec, mockup 10): Dual N-Back, Dual Task and Vigilance Stream count
+	## only what you should tap (measures.catch in the game file).
+	return s != null and s.data.get("measures", {}).has("catch")
+
+
+static func catch_label(s: TaskSpec) -> String:
+	## What the round page counts: "matches caught", "right taps", "X's caught".
+	return str(s.data.get("measures", {}).get("catch", {}).get("label", "caught"))
+
+
+static func catch_counts(stim: Dictionary, items: Array, anticipated: bool) -> Dictionary:
+	## One turn of a catch game: {targets, caught, false_taps}. targets are the keys
+	## to tap (a set) or 1 for "go"; a tap on one of them is caught, any other tap is
+	## a wrong tap. A tap that came too early (anticipation) counts as wrong.
+	var exp = stim.get("expected", [])
+	var want: Array = []
+	if exp is Array:
+		for e in exp:
+			want.append(str(e))
+	elif str(exp) != "none" and str(exp) != "":
+		want.append(str(exp))
+	var caught := 0
+	var wrong := 0
+	for it in items:
+		if want.has(str(it)) and not anticipated:
+			caught += 1
+		else:
+			wrong += 1
+	return {"targets": want.size(), "caught": caught, "false_taps": wrong}
+
+
+static func _add_counts(tally: Dictionary, m: Dictionary) -> void:
+	for k in ["targets", "caught", "false_taps"]:
+		tally[k] = int(tally.get(k, 0)) + int(m.get(k, 0))
+
+
+static func tally_score(tally: Dictionary) -> float:
+	return AbilityIndex.catch_score(int(tally.get("caught", 0)), int(tally.get("false_taps", 0)), int(tally.get("targets", 0)))
 
 
 static func assessment_minutes(s: TaskSpec) -> int:
@@ -174,11 +223,27 @@ static func assessment_minutes(s: TaskSpec) -> int:
 
 
 static func outcome_of(m: Dictionary) -> String:
-	## correct / slow / wrong, for the trial strip between rounds.
+	## correct / slow / wrong, for the trial strip between rounds. In a catch game
+	## (round 8, mockup 10) "slow" is a miss (nothing tapped when something should
+	## be) and "none" a turn with nothing to tap, left alone: it gets no dot.
+	if m.has("targets"):
+		var tg := int(m["targets"])
+		var c := int(m["caught"])
+		var f := int(m["false_taps"])
+		if f == 0 and c == tg:
+			return "none" if tg == 0 else "correct"
+		if f == 0 and c == 0:
+			return "slow"
+		return "wrong"   # a wrong tap, or only part of what to tap (mockup 7: "Not quite")
 	if m.get("success", false):
 		return "correct"
+	if m.get("correct", false):
+		return "slow"   # right, but after the time limit
+	var resp = m.get("response", [])
+	if resp is Array and not (resp as Array).is_empty():
+		return "wrong"   # round 8 (point 9): an answer only part right is wrong, not too slow
 	var et := str(m.get("error_type", ""))
-	if et == "timeout" or et == "omission" or m.get("correct", false):
+	if et == "timeout" or et == "omission":
 		return "slow"
 	return "wrong"
 
@@ -209,6 +274,40 @@ static func describe_changes(s: TaskSpec, before: Dictionary, after: Dictionary)
 	if not changed.is_empty():
 		direction = "up" if to > from + 1e-9 else ("down" if to < from - 1e-9 else ("up" if changed[0]["harder"] else "down"))
 	return {"direction": direction, "from": from, "to": to, "changed": changed, "unchanged": unchanged}
+
+
+static func new_look(s: TaskSpec, labels: Dictionary, before: Dictionary, after: Dictionary, prev_stim: Dictionary, stim: Dictionary) -> Dictionary:
+	## Round 8 (15 Dec, mockups 8 and 9): has a setting with new_look changed since the
+	## last item on screen? Then {dimension, old, new, up, text, added}: added are the new
+	## answer buttons (only when the game has a fixed set of buttons), text the words at the top.
+	if before.is_empty():
+		return {}
+	for k in s.dims():
+		var dim: Dictionary = s.dims()[k]
+		if not dim.has("new_look") or not before.has(k) or not after.has(k) or float(before[k]) == float(after[k]):
+			continue
+		var up := (float(after[k]) - float(before[k])) * signf(float(dim["step"])) > 0.0
+		var added: Array = []
+		if (s.data["input"] as Dictionary).has("options"):
+			var old_opts: Array = prev_stim.get("options", [])
+			for o in stim.get("options", []):
+				if not old_opts.has(o):
+					added.append(str(o))
+		var names: Array = []
+		var symbols: Array = []
+		var legend: Array = stim.get("legend", [])
+		for id in added:
+			names.append(str(labels.get(id, id)))
+			var i := int(id) - 1 if str(id).is_valid_int() else -1
+			if i >= 0 and i < legend.size():
+				symbols.append(str(legend[i]))
+		var w = (dim["new_look"] as Dictionary).get("up" if up else "down", "")
+		if w is Array:
+			var i := int(round((float(after[k]) - float(dim["min"])) / float(dim["step"])))
+			w = w[clampi(i, 0, w.size() - 1)] if not w.is_empty() else ""
+		var text := str(w).replace("{n}", str(s.shown_number(k, after[k]))).replace("{added}", ", ".join(names)).replace("{symbol}", ", ".join(symbols))
+		return {"dimension": k, "old": before[k], "new": after[k], "up": up, "text": text, "added": added}
+	return {}
 
 
 static func display_order(s: TaskSpec) -> Array:
@@ -269,6 +368,9 @@ func _fill_context(first_run: bool) -> void:
 	ctx["trials"] = trials
 	ctx["practice"] = practice
 	ctx["typical_trial_s"] = float(spec.data.get("metadata", {}).get("typical_trial_s", 2.0))
+	var rd := _rules_difficulty()
+	if rd.has("n"):
+		ctx["steps"] = int(rd["n"])   # round 8: the how-to-play cards use your number of steps, like the rules
 
 
 func run() -> Dictionary:
@@ -296,11 +398,16 @@ func run() -> Dictionary:
 
 	# START + INSTRUCTIONS (full text for the first plays, then a one-line reminder)
 	presentation.setup(spec, pres.get("params", {}))
+	_labels = (pres.get("params", {}) as Dictionary).get("option_labels", {})
 	var plays := Profile.run_count(spec.id)
 	var first_run := plays == 0
+	if mode == "training":
+		# Round 8 (15 Dec): the first game played to its end starts with practice,
+		# even when an assessment came first (it leaves no training difficulty).
+		first_run = not Profile.difficulty_state.has(spec.id)
 	var full := plays < FULL_INSTRUCTIONS_PLAYS
 	_fill_context(first_run)
-	await _step(presentation.show_instructions.bind(instructions_text(spec, full, engine.d), full))
+	await _step(presentation.show_instructions.bind(instructions_text(spec, full, _rules_difficulty()), full))
 
 	if not aborted:
 		if mode == "assessment":
@@ -318,14 +425,17 @@ func run() -> Dictionary:
 			Profile.store_difficulty(spec, engine.d)
 			kept_difficulty = engine.d.duplicate()
 		Profile.bump_run(spec.id)
-	Store.append("task_runs", {
-		"id": run_id, "session_id": session_id, "player_id": Profile.player.get("id", ""),
-		"task_id": spec.id, "spec_version": spec.version, "mode": mode, "slot": slot,
-		"presentation_id": str(pres["id"]), "started_at": started_at, "ended_at": Store.now(),
-		"start_difficulty": start_difficulty, "end_difficulty": engine.d.duplicate(),
-		"rng_seed": run_seed, "summary": summary, "aborted": aborted, "active_s": summary["active_s"],
-		"kept": not kept_difficulty.is_empty(), "kept_reach": spec.composite(kept_difficulty) if not kept_difficulty.is_empty() else -1.0,
-	})
+	# Round 8 (15 Dec): a game left before its first answer counts nothing: no row,
+	# so no time in Reports and no card there.
+	if not (aborted and answered == 0):
+		Store.append("task_runs", {
+			"id": run_id, "session_id": session_id, "player_id": Profile.player.get("id", ""),
+			"task_id": spec.id, "spec_version": spec.version, "mode": mode, "slot": slot,
+			"presentation_id": str(pres["id"]), "started_at": started_at, "ended_at": Store.now(),
+			"start_difficulty": start_difficulty, "end_difficulty": engine.d.duplicate(),
+			"rng_seed": run_seed, "summary": summary, "aborted": aborted, "active_s": summary["active_s"],
+			"kept": not kept_difficulty.is_empty(), "kept_reach": spec.composite(kept_difficulty) if not kept_difficulty.is_empty() else -1.0,
+		})
 	if mode == "assessment" and not aborted and not assessment_result.is_empty():
 		_record_assessment(summary)
 	var in_series := not assessment_series.is_empty()
@@ -353,15 +463,33 @@ func run() -> Dictionary:
 	return summary
 
 
+func _rules_difficulty() -> Dictionary:
+	## The difficulty the rules page describes (round 8: "1 step back" at the first
+	## level of Dual N-Back's assessment, not the training start).
+	if mode != "assessment":
+		return engine.d
+	var a: Dictionary = spec.data["assessment"]
+	if str(a.get("type", "")) == "ladder":
+		var levels: Array = a["levels"]
+		var li := int((assessment_series.get("climb", {}) as Dictionary).get("li", 0))
+		return _typed_vector(levels[clampi(li, 0, levels.size() - 1)])
+	return _typed_vector(a.get("difficulty", {}))
+
+
+func _practice(count: int) -> void:
+	for i in count:
+		if aborted:
+			break
+		practice_turn.emit(run_id, i + 1, count)
+		await _play_trial(i, 0, true)
+
+
 # ---------------- training ----------------
 
 func _run_training(first_run: bool) -> void:
 	var tr := spec.training()
 	if first_run and practice_allowed:
-		for i in int(tr.get("practice_trials", 0)):
-			if aborted:
-				break
-			await _play_trial(i, 0, true)
+		await _practice(int(tr.get("practice_trials", 0)))
 	var rounds := rounds_override if rounds_override > 0 else int(tr["rounds"])
 	if open_ended:
 		rounds = OPEN_ENDED_MAX_ROUNDS
@@ -375,6 +503,8 @@ func _run_training(first_run: bool) -> void:
 		var ok := 0
 		var outcomes: Array = []
 		var rts: Array = []
+		var cg := catch_game(spec)
+		var tally := {"targets": 0, "caught": 0, "false_taps": 0}
 		var ask_at := conf_rng.randi_range(0, tpr - 1) if bool(spec.training().get("confidence_overlay", false)) else -1
 		for t in tpr:
 			if aborted:
@@ -385,10 +515,17 @@ func _run_training(first_run: bool) -> void:
 				continue
 			if m.get("success", false):
 				ok += 1
-			outcomes.append(outcome_of(m))
+			var oc := outcome_of(m)
+			if oc == "none":
+				if t == ask_at:
+					ask_at += 1   # a turn that does not count asks nothing: the next one asks
+			else:
+				outcomes.append(oc)
+			if cg:
+				_add_counts(tally, m)
 			if m.get("correct", false) and int(m.get("rt_ms", -1)) >= 0:
 				rts.append(int(m["rt_ms"]))
-		var acc := float(ok) / float(tpr)
+		var acc := tally_score(tally) if cg else float(ok) / float(tpr)
 		var before_round := spec.composite(engine.d)
 		var ch := engine.on_round(acc)
 		if not ch.is_empty():
@@ -400,6 +537,9 @@ func _run_training(first_run: bool) -> void:
 			"outcomes": outcomes, "change": describe_change(spec, d_before, engine.d), "reach": spec.composite(engine.d),
 			"changes": describe_changes(spec, d_before, engine.d),
 		}
+		if cg:   # round 8 (mockup 10): "9 of 12 matches caught", "2 wrong taps"
+			tally["label"] = catch_label(spec)
+			_last_round_info["catch"] = tally
 		if open_ended:
 			if aborted:
 				break
@@ -429,10 +569,7 @@ func _run_assessment(first_run: bool) -> void:
 			engine.d = _typed_vector(a["levels"][0])
 		else:
 			engine.d = _typed_vector(a["difficulty"])
-		for i in fam:
-			if aborted:
-				break
-			await _play_trial(i, 0, true)
+		await _practice(fam)
 	if str(a["type"]) == "ladder":
 		await _run_ladder(a)
 	else:
@@ -454,6 +591,7 @@ func _run_ladder(a: Dictionary) -> void:
 		engine.d = _typed_vector(levels[li])
 		round_started.emit(run_id, li, engine.d.duplicate())
 		var ok := 0
+		var tally := {"targets": 0, "caught": 0, "false_taps": 0}
 		for t in tpl:
 			if aborted:
 				break
@@ -461,20 +599,25 @@ func _run_ladder(a: Dictionary) -> void:
 			idx += 1
 			if m.get("success", false):
 				ok += 1
+			_add_counts(tally, m)
+		var frac := tally_score(tally) if catch_game(spec) else float(ok) / tpl   # round 8: a catch game's own score
 		var passed: bool
 		if a.has("pass_count"):
 			passed = ok >= int(a["pass_count"])
 		else:
-			passed = float(ok) / tpl >= float(a["pass_accuracy"])
-		level_results.append({"level": li + 1, "successes": ok, "passed": passed})
-		round_ended.emit(run_id, li, {"accuracy": float(ok) / tpl, "difficulty": engine.d.duplicate(), "passed": passed})
+			passed = frac >= float(a["pass_accuracy"])
+		var lr := {"level": li + 1, "successes": ok, "passed": passed}
+		if catch_game(spec):
+			lr["score"] = frac
+		level_results.append(lr)
+		round_ended.emit(run_id, li, {"accuracy": frac, "difficulty": engine.d.duplicate(), "passed": passed})
 		if passed:
 			highest = li + 1
 			failed_streak = 0
 		else:
 			failed_streak += 1
 			if first_failed_partial < 0.0:
-				first_failed_partial = float(ok) / tpl
+				first_failed_partial = frac
 			if failed_streak >= stop_after:
 				break
 	var raw := float(highest) + (first_failed_partial if first_failed_partial > 0.0 and highest < levels.size() else 0.0)
@@ -510,10 +653,7 @@ func _run_assessment_part(first_run: bool) -> void:
 	var fam := int(a.get("familiarization_trials", 0))
 	if first_run and fam > 0:
 		engine.d = _typed_vector(a["levels"][0] if ladder else a["difficulty"])
-		for i in fam:
-			if aborted:
-				break
-			await _play_trial(i, 0, true)
+		await _practice(fam)
 	var work: Dictionary = assessment_series.duplicate(true)
 	var n := trials_override if trials_override > 0 else part_trials(spec)
 	if ladder:
@@ -556,6 +696,9 @@ func _ladder_part(a: Dictionary, n: int, work: Dictionary) -> void:
 	var climb: Dictionary = work.get("climb", {})
 	if climb.is_empty():
 		climb = {"li": 0, "ok": 0, "t": 0, "highest": 0, "first_failed_partial": -1.0, "failed_streak": 0, "levels": []}
+	var cg := catch_game(spec)
+	if cg and not climb.has("targets"):   # round 8: the climb also counts what was caught
+		climb.merge({"targets": 0, "caught": 0, "false_taps": 0})
 	var done := 0
 	var idx := 0
 	while done < n and not aborted:
@@ -570,17 +713,23 @@ func _ladder_part(a: Dictionary, n: int, work: Dictionary) -> void:
 			break
 		if m.get("success", false):
 			climb["ok"] = int(climb["ok"]) + 1
+		if cg:
+			_add_counts(climb, m)
 		climb["t"] = int(climb["t"]) + 1
 		if int(climb["t"]) < tpl:
 			continue
 		var ok := int(climb["ok"])
+		var frac := tally_score(climb) if cg else float(ok) / tpl
 		var passed: bool
 		if a.has("pass_count"):
 			passed = ok >= int(a["pass_count"])
 		else:
-			passed = float(ok) / tpl >= float(a["pass_accuracy"])
-		(climb["levels"] as Array).append({"level": li + 1, "successes": ok, "passed": passed})
-		round_ended.emit(run_id, li, {"accuracy": float(ok) / tpl, "difficulty": engine.d.duplicate(), "passed": passed})
+			passed = frac >= float(a["pass_accuracy"])
+		var lr := {"level": li + 1, "successes": ok, "passed": passed}
+		if cg:
+			lr["score"] = frac
+		(climb["levels"] as Array).append(lr)
+		round_ended.emit(run_id, li, {"accuracy": frac, "difficulty": engine.d.duplicate(), "passed": passed})
 		var ended := false
 		if passed:
 			climb["highest"] = li + 1
@@ -588,12 +737,14 @@ func _ladder_part(a: Dictionary, n: int, work: Dictionary) -> void:
 		else:
 			climb["failed_streak"] = int(climb["failed_streak"]) + 1
 			if float(climb["first_failed_partial"]) < 0.0:
-				climb["first_failed_partial"] = float(ok) / tpl
+				climb["first_failed_partial"] = frac
 			if int(climb["failed_streak"]) >= stop_after:
 				ended = true
 		climb["li"] = li + 1
 		climb["ok"] = 0
 		climb["t"] = 0
+		if cg:
+			climb.merge({"targets": 0, "caught": 0, "false_taps": 0}, true)
 		if int(climb["li"]) >= levels.size():
 			ended = true
 		if ended:
@@ -717,6 +868,17 @@ func _trial(index: int, round_index: int, practice: bool, ask_conf: bool = false
 
 	# STIMULUS
 	presentation.refresh_hint(d)   # the reminder line follows the difficulty ({steps}, 14 Dec)
+	var look := new_look(spec, _labels, _look_d, d, _look_stim, stim)
+	if not look.is_empty():
+		# round 8 (15 Dec): the new look comes first, on its own, for about 1.5 s; no tap
+		new_look_shown.emit(run_id, index, look)
+		await _step(presentation.show_new_look.bind(stim, look))
+		if aborted:
+			return {}
+		if interrupted:
+			return {"void": true}
+	_look_d = d
+	_look_stim = stim
 	var onset_v = await _step(presentation.present.bind(stim, d))
 	if aborted:
 		return {}
@@ -751,8 +913,12 @@ func _trial(index: int, round_index: int, practice: bool, ask_conf: bool = false
 		sc = {"correct": false, "credit": 0.0, "error_type": "anticipation", "responded": true}
 	var success := _success(sc, rt_ms, d)
 	var kind := _feedback_kind(sc)
+	var cc := {}
+	if catch_game(spec):   # round 8 (mockup 10): what to tap, what was caught, wrong taps
+		cc = catch_counts(stim, raw.get("items", []), str(sc.get("error_type", "")) == "anticipation")
+	var none_turn := not cc.is_empty() and int(cc["targets"]) == 0 and int(cc["false_taps"]) == 0
 	var confidence: Variant = null
-	if ask_conf and not practice and mode == "training":   # one random trial per round (13 Dec)
+	if ask_conf and not practice and mode == "training" and not none_turn:   # one random trial per round (13 Dec); never on a turn that does not count
 		confidence = await _step(presentation.ask_confidence)
 		if aborted:
 			return {}
@@ -768,9 +934,11 @@ func _trial(index: int, round_index: int, practice: bool, ask_conf: bool = false
 		"stimulus_kind": stim.get("kind", spec.generator_type()), "congruent": stim.get("congruent", null),
 		"feedback_kind": kind, "ts": Store.now(),
 	}
+	m.merge(cc)
 	response_received.emit(run_id, index, m["response"], rt_ms)
 	trial_scored.emit(run_id, index, m)
 	Store.append("trials", m)
+	answered += 1
 	if not practice:
 		rows.append(m)
 
@@ -825,8 +993,15 @@ func _summary() -> Dictionary:
 		"calibration": float(conf_correct_sure) / conf_n if conf_n > 0 else -1.0,
 		"start_difficulty": start_difficulty, "end_difficulty": engine.d.duplicate(),
 		"reach": spec.composite(engine.d), "aborted": aborted,
-		"active_s": snappedf(active_ms / 1000.0, 0.1),
+		"active_s": snappedf(active_ms / 1000.0, 0.1), "answered": answered,
 	}
+	if catch_game(spec):   # round 8 (mockup 10): the whole game's catches and wrong taps
+		var tally := {"targets": 0, "caught": 0, "false_taps": 0}
+		for m in rows:
+			_add_counts(tally, m)
+		tally["label"] = catch_label(spec)
+		s["catch"] = tally
+		s["accuracy"] = tally_score(tally) if n > 0 else 0.0
 	if not assessment_result.is_empty():
 		s["raw_score"] = assessment_result["raw_score"]
 		s["score_type"] = assessment_result["score_type"]

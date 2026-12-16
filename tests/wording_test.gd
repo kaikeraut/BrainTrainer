@@ -4,7 +4,8 @@ extends Node
 ## the end of a game, the difficulty card going up, down and steady, the
 ## assessment pages, the confidence sheet, and the new words on Home, Assessments,
 ## the end of a session, Welcome and Games. No page may still say task, trial,
-## baseline, check-up, index or calibration.
+## baseline, check-up, index or calibration. Round 8 (15 Dec): Home's "Which games?"
+## and the Choose games page, with the words of mockups 4 and 5.
 ## Run: godot --headless --path . res://tests/wording_test.tscn
 
 var failures: Array[String] = []
@@ -21,6 +22,7 @@ func check(cond: bool, msg: String) -> void:
 
 
 func _ready() -> void:
+	HowToCards.auto = false   # round 8: this test presses through the rules page itself; howto_test checks the cards
 	old_re.compile("(?i)" + OLD_WORDS)
 	_run.call_deferred()
 
@@ -36,6 +38,7 @@ func _run() -> void:
 	await _test_assessments_page()
 	await _test_summary()
 	await _test_other_pages()
+	await _test_choose_games()
 	print("")
 	if failures.is_empty():
 		print("ALL PASSED")
@@ -354,6 +357,12 @@ func _test_summary() -> void:
 	t = _texts(page)
 	_expect("end of a replay", t, ["Game finished", "Choice Reaction assessment done. Better than your start: 0.56 s now, 0.65 s at the start."])
 	page.queue_free()
+	# round 8 (15 Dec): the title counts the time spent answering, in seconds under a minute
+	for c in [[40.2, "40 seconds well spent"], [0.6, "1 second well spent"], [59.4, "59 seconds well spent"], [59.6, "1 minute well spent"], [150.0, "3 minutes well spent"]]:
+		Profile.last_session_summary = base.merged({"mode": "training", "active_s": c[0]}, true)
+		page = await _page("res://ui/summary.tscn")
+		_expect("end of a session after %.1f s of answers" % c[0], _texts(page), [c[1]])
+		page.queue_free()
 
 
 func _test_other_pages() -> void:
@@ -372,3 +381,65 @@ func _test_other_pages() -> void:
 		var p := await _page(scene)
 		_no_old_words(scene.get_file(), _texts(p))
 		p.queue_free()
+
+
+# ---- round 8, 15 Dec: Home's "Which games?" and Choose games (mockups 4 and 5) ----
+
+func _test_choose_games() -> void:
+	Profile.reset_for_test()
+	Profile.progression["level"] = 5
+	Profile.player["last_length_min"] = 5
+	Profile.set_game_picks(["number_sprint", "spatial_span", "stroop_gonogo"])
+	var home := await _page("res://ui/main.tscn")
+	var t := _texts(home)
+	_expect("home, picks that fit", t, ["Which games?", "Auto", "Choose games", "Change",
+		"Spatial Span, Stroop Go/No-Go and Number Sprint: about 4 of 5 min. More rounds fill the rest."])
+	check(not home.start_button.disabled, "home, picks that fit: Start session can be tapped")
+	check(not home.plan_label.visible and home.picks_label.visible and not home.warn_label.visible, "home, picks that fit: the picks line, not the Auto plan")
+	check(home.picks_tiles.get_child_count() == 3, "home, picks that fit: one picture for each picked game")
+	_no_old_words("home, choose games", t)
+	home.queue_free()
+
+	Profile.set_game_picks(["spatial_span", "stroop_gonogo", "number_sprint", "flanker_search", "choice_reaction"])
+	home = await _page("res://ui/main.tscn")
+	t = _texts(home)
+	_expect("home, picks that don't fit", t, ["Your 5 games need about 7 min. Pick 10 min, or change your games."])
+	check(home.warn_label.visible and not home.picks_label.visible, "home, picks that don't fit: the orange line shows")
+	check(home.warn_label.get_theme_color("font_color") == UIStyle.PROGRESS, "home, picks that don't fit: the line is orange")
+	check(home.start_button.disabled and home.start_button.modulate.a < 0.5, "home, picks that don't fit: Start session is dimmed")
+	check(home.picks_tiles.get_child_count() == 5, "home, picks that don't fit: no game is dropped")
+	_no_old_words("home, picks that don't fit", t)
+	_find_button(home, "10 min").pressed.emit()
+	await get_tree().process_frame
+	check(home.picks_label.visible and not home.warn_label.visible and not home.start_button.disabled and is_equal_approx(home.start_button.modulate.a, 1.0), "home, the same games after picking 10 min: they fit, Start session can be tapped")
+	_expect("home, the same games after picking 10 min", _texts(home), ["Spatial Span, Stroop Go/No-Go, Number Sprint, Flanker Search and Choice Reaction: about 7 of 10 min. More rounds fill the rest."])
+	_find_button(home, "5 min").pressed.emit()
+	await get_tree().process_frame
+	check(home.warn_label.visible and home.start_button.disabled and home.picks_tiles.get_child_count() == 5, "home, back to 5 min: the orange line again, Start waits, no game dropped")
+	home.queue_free()
+
+	Profile.set_games_mode("auto")
+	home = await _page("res://ui/main.tscn")
+	check(home.plan_label.visible and not home.picks_row.visible and not home.warn_label.visible and not home.start_button.disabled, "home, Auto: the plan line as before, Start ready")
+	home.queue_free()
+
+	Profile.set_game_picks(["spatial_span", "stroop_gonogo", "number_sprint"])
+	var page := await _page("res://ui/choose_games.tscn")
+	t = _texts(page)
+	_expect("choose games", t, ["Choose games",
+		"Pick the games for your 5 min session. More rounds fill any time left over. The app sets the order, and the first game starts a little easier.",
+		"Memory", "Attention", "Processing Speed", "Executive Function", "Visuospatial Ability", "Numerical Ability",
+		"Spatial Span", "Pair Association", "Choice Reaction", "about 1 min", "about 2 min", "about 2 min, more than the 1 min left", "4 of 5 min used", "Done"])
+	check(not t.has("Reasoning"), "choose games: groups with no unlocked game are left out")
+	check(not page.hint_label.visible and not page.done_button.disabled, "choose games, some picked: Done can be tapped")
+	_no_old_words("choose games", t)
+	page.queue_free()
+
+	Profile.player["game_picks"] = []
+	Profile.set_games_mode("auto")
+	page = await _page("res://ui/choose_games.tscn")
+	t = _texts(page)
+	_expect("choose games, nothing picked", t, ["0 of 5 min used", "Pick at least 1 game"])
+	check(page.hint_label.visible and page.done_button.disabled, "choose games, nothing picked: Done waits")
+	_no_old_words("choose games, nothing picked", t)
+	page.queue_free()

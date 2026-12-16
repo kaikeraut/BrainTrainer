@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "spatial_span",
-  "version": 2,
+  "version": 3,
   "name": "Spatial Span",
   "description": "A sequence of cells lights up on a grid; the player taps them back in the same order. Corsi block paradigm.",
   "instructions": [
@@ -20,7 +20,8 @@
     "dimensions": {
       "span":   { "type": "int", "min": 2,    "max": 12,  "start": 3,   "step": 1,    "label": "Squares to remember" },
       "isi_ms": { "type": "int", "min": 1000, "max": 400, "start": 800, "step": -100, "label": "Time per square", "unit": "ms" },
-      "grid":   { "type": "int", "min": 3,    "max": 5,   "start": 3,   "step": 1,    "label": "Grid size", "format": "grid" }
+      "grid":   { "type": "int", "min": 3,    "max": 5,   "start": 3,   "step": 1,    "label": "Grid size", "format": "grid",
+        "new_look": { "up": "Bigger grid: {n} by {n}", "down": "Back to {n} by {n}" } }
     },
     "order": ["span", "span", "isi_ms", "span", "grid"],
     "weights": { "span": 2.0, "isi_ms": 1.0, "grid": 1.0 }
@@ -34,7 +35,7 @@
   "input": {
     "type": "tap_sequence",
     "timeout_ms": "per_item:2000",
-    "open_after_ms": 300,
+    "open_after_ms": 0,
     "devices": ["mouse", "touch"]
   },
   "response": { "type": "sequence", "scoring": "exact_order", "partial_credit": true },
@@ -83,6 +84,6 @@
     "tags": ["memory", "spatial", "sequence", "v1"],
     "paradigm": "Corsi block-tapping",
     "unlock": { "level": 1 },
-    "changelog": ["1: initial"]
+    "changelog": ["1: initial", "3: round 8 (15 Dec): the grid takes taps as soon as the last light goes off (open_after_ms 0); a bigger grid shows on its own before the next item (new_look)"]
   }
 }

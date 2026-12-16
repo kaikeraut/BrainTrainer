@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "about": "How to play: 4 picture cards per game (round 8, 15 Dec; words from mockups 6, 7 and 9). Shown the first time each person meets a game, and from \"How to play\" on its rules page. {steps} is the player's number of steps in Dual N-Back: \"{steps} squares\" reads \"2 squares\", or \"1 square\" for one step. The pictures are drawn in code: ui/howto/pics/<game id>.gd.",
+  "games": {
+    "spatial_span": [
+      "Squares on the grid light up, one at a time.",
+      "Watch the order. Here it's 1, 2, 3.",
+      "When the lights go off, tap the same squares in the same order.",
+      "Get it right and there are more squares to remember. Later the grid gets bigger."
+    ],
+    "dual_nback": [
+      "A square lights up in one of 9 places, in a colour. Then another one, and another.",
+      "Look {steps} squares back. Is the new square in the same place? Tap Position.",
+      "Is it the same colour as {steps} squares back? Tap Colour.",
+      "Both the same? Tap both. Nothing the same? Don't tap. If you miss one, the right button lights up."
+    ],
+    "grid_recall": [
+      "Some squares light up, all at the same time.",
+      "Remember where they were before the lights go off.",
+      "Then tap every square that lit up, in any order.",
+      "Get it right and more squares light up. Later the grid gets bigger."
+    ],
+    "pair_association": [
+      "First you study pairs: a symbol and a word, one pair at a time.",
+      "Try to remember which word goes with each symbol.",
+      "Then a symbol comes back alone. Tap the word that went with it.",
+      "When every pair has been asked, a new list starts. Get it right and the lists get longer."
+    ],
+    "vigilance_stream": [
+      "Letters show up one at a time.",
+      "When you see X, tap the TAP button.",
+      "Any other letter: don't tap. Later K and Y show up; they look a bit like X.",
+      "X doesn't come often, so stay alert all the way."
+    ],
+    "flanker_search": [
+      "A row of arrows shows up. Look only at the middle one.",
+      "The middle arrow points right, so tap RIGHT >.",
+      "The arrows beside it may point the other way. Don't let them fool you: here the middle one points left.",
+      "Later the row gets longer: 5 arrows, then 7. Still tap the middle one, as fast as you can."
+    ],
+    "symbol_coding": [
+      "At the top, a key pairs each symbol with a number.",
+      "A big symbol shows up. Find it in the key and tap its number. Here: 3.",
+      "The key stays the same, so you can learn it and go faster.",
+      "Get it right and a new symbol joins the key. The old ones stay where they are."
+    ],
+    "choice_reaction": [
+      "After a short pause, a coloured circle shows up.",
+      "Tap the button of the same colour, as fast as you can.",
+      "The pause is sometimes short and sometimes long, so stay ready.",
+      "Get it right and more colours join. A new colour shows up on its own first."
+    ],
+    "stroop_gonogo": [
+      "A colour word shows up, written in a colour.",
+      "Tap the colour of the ink, not the word. Here: BLUE.",
+      "Grey ink? Don't tap anything. Just wait.",
+      "Sometimes the word and the ink match. Still tap the ink. Be quick: each word stays only a short time."
+    ],
+    "rule_switch": [
+      "A question shows up, then a coloured shape under it.",
+      "SHAPE? means tap its shape. Here: Square.",
+      "COLOUR? means tap its colour. Here: Red.",
+      "The question can change at any time, so read it every time."
+    ],
+    "mental_rotation": [
+      "Two block shapes show up side by side.",
+      "Is the right one the left one, just turned? Tap Same shape.",
+      "Is it a mirror copy? Tap Mirror image. No turn can make a mirror copy match.",
+      "Turn it in your head before you answer. Later the shapes have more blocks and turn further."
+    ],
+    "number_sprint": [
+      "A sum shows up with four answers. Tap the right one.",
+      "7 + 5 = 12, so tap 12. Answer before the time bar runs out.",
+      "Sometimes two numbers show up instead. Tap the larger one.",
+      "As you get better, the numbers get bigger, and take-away and times sums join in."
+    ],
+    "matrix_completion": [
+      "A grid of 9 shapes shows up, with the last one missing.",
+      "Each row follows a pattern. Here the number of dots goes 1, 2, 3.",
+      "Pick the shape, A to D, that fits the pattern.",
+      "Later two or three patterns work at once. Look along the rows and down the columns."
+    ],
+    "dual_task": [
+      "A letter and a number show up together: the letter on top, the number below.",
+      "Is the letter a vowel: A, E, I, O or U? Tap LETTER.",
+      "Is the number even: 2, 4, 6 or 8? Tap NUMBER.",
+      "Both? Tap both. Neither one? Don't tap. If you miss one, the right button lights up."
+    ]
+  }
+}

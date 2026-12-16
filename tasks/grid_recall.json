@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "grid_recall",
-  "version": 2,
+  "version": 3,
   "name": "Grid Recall",
   "description": "Several cells light up at the same time. Memorise the pattern, then tap every cell that was lit. Order does not matter.",
   "instructions": [
@@ -17,7 +17,8 @@
     "dimensions": {
       "cells":       { "type": "int", "min": 2,    "max": 14,  "start": 3,    "step": 1,    "label": "Squares that light up" },
       "exposure_ms": { "type": "int", "min": 2500, "max": 700, "start": 2000, "step": -300, "label": "Time to look", "unit": "ms" },
-      "grid":        { "type": "int", "min": 3,    "max": 6,   "start": 3,    "step": 1,    "label": "Grid size", "format": "grid" }
+      "grid":        { "type": "int", "min": 3,    "max": 6,   "start": 3,    "step": 1,    "label": "Grid size", "format": "grid",
+        "new_look": { "up": "Bigger grid: {n} by {n}", "down": "Back to {n} by {n}" } }
     },
     "order": ["cells", "cells", "exposure_ms", "cells", "grid"],
     "weights": { "cells": 2.0, "exposure_ms": 1.0, "grid": 1.0 }
@@ -31,7 +32,7 @@
   "input": {
     "type": "tap_sequence",
     "timeout_ms": "per_item:2500",
-    "open_after_ms": 300,
+    "open_after_ms": 0,
     "devices": ["touch", "mouse"]
   },
   "response": { "type": "set", "scoring": "exact_set", "partial_credit": true },
@@ -82,6 +83,6 @@
     "tags": ["memory", "visual", "pattern", "v1"],
     "paradigm": "Visual pattern span",
     "unlock": { "level": 6 },
-    "changelog": ["1: initial"]
+    "changelog": ["1: initial", "3: round 8 (15 Dec): the grid takes taps as soon as the last light goes off (open_after_ms 0); a bigger grid shows on its own before the next item (new_look)"]
   }
 }

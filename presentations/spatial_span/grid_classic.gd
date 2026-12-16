@@ -19,6 +19,7 @@ var buttons: Array[Button] = []
 var status: Label
 
 var accepting := false
+var pattern := false   # Grid Recall: squares lit together, so a square counts once
 var taps: Array[int] = []
 var want := 0
 var first_tap_us := 0
@@ -73,7 +74,7 @@ func _build_grid(n: int) -> void:
 		sb.set_corner_radius_all(size / 2 if theme_name == "constellation" else UIStyle.px(14))
 		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 			b.add_theme_stylebox_override(state, sb)
-		b.pressed.connect(_on_cell.bind(i))
+		answer_on_touch(b, _on_cell.bind(i))   # at touch-down, any finger (round 8)
 		if theme_name == "constellation":
 			var cell := 640.0 / n
 			var jitter := (cell - size) * 0.5
@@ -103,6 +104,20 @@ func cancel_trial() -> void:
 		_input_done.emit()
 
 
+func show_new_look(stimulus: Dictionary, look: Dictionary) -> void:
+	## Round 8 (15 Dec, mockup 9): a bigger or smaller grid shows on its own first,
+	## with "Bigger grid: 4 by 4" or "Back to 3 by 3" at the top.
+	var tg := _trial_gen
+	accepting = false
+	if int(stimulus.get("grid", grid_n)) != grid_n:
+		_build_grid(int(stimulus["grid"]))
+	_all(IDLE)
+	status.text = str(look.get("text", ""))
+	await wait(NEW_LOOK_S)
+	if tg == _trial_gen:
+		status.text = ""
+
+
 func present(stimulus: Dictionary, _difficulty: Dictionary) -> int:
 	if int(stimulus["grid"]) != grid_n:
 		_build_grid(int(stimulus["grid"]))
@@ -115,7 +130,8 @@ func present(stimulus: Dictionary, _difficulty: Dictionary) -> int:
 		return 0
 	var onset := 0
 	var exposure := float(stimulus["exposure_ms"]) / 1000.0
-	if stimulus.has("cells"):
+	pattern = stimulus.has("cells")
+	if pattern:
 		# simultaneous pattern (Grid Recall): light every cell at once
 		for c in stimulus["cells"]:
 			_set_color(int(c), LIT)
@@ -125,14 +141,18 @@ func present(stimulus: Dictionary, _difficulty: Dictionary) -> int:
 			return 0
 		_all(IDLE)
 		return onset
-	for c in stimulus["sequence"]:
-		_set_color(int(c), LIT)
+	var seq: Array = stimulus["sequence"]
+	for k in seq.size():
+		var c := int(seq[k])
+		_set_color(c, LIT)
 		if onset == 0:
 			onset = await first_frame_us()
 		await wait(exposure)
 		if tg != _trial_gen:
 			return 0
-		_set_color(int(c), IDLE)
+		_set_color(c, IDLE)
+		if k == seq.size() - 1:
+			break   # round 8: the grid takes taps as soon as the last light goes off
 		await wait(GAP_S)
 		if tg != _trial_gen:
 			return 0
@@ -166,7 +186,12 @@ func open_input(window: Dictionary) -> Dictionary:
 
 
 func _on_cell(i: int) -> void:
+	## Round 8 (15 Dec, point 9): a repeat tap on the same square is ignored. In Grid
+	## Recall every lit square counts once; in Spatial Span a square never lights twice
+	## in a row, so a second tap straight after the first is a double tap.
 	if not accepting:
+		return
+	if (pattern and taps.has(i)) or (not pattern and not taps.is_empty() and taps[taps.size() - 1] == i):
 		return
 	if first_tap_us == 0:
 		first_tap_us = Time.get_ticks_usec()

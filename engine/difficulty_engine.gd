@@ -18,6 +18,9 @@ var min_trials := 0
 var round_harder := 0.85
 var round_easier := 0.6
 
+const SETTLE_ANSWERS := 3   # round 8 (15 Dec): after a change you can see, the next 3 answers can't change the level
+var hold := 0               # answers left before the level can change again
+
 
 func _init(p_spec: TaskSpec, start: Dictionary) -> void:
 	spec = p_spec
@@ -33,6 +36,12 @@ func _init(p_spec: TaskSpec, start: Dictionary) -> void:
 
 func on_trial(success: bool) -> Dictionary:
 	trials_seen += 1
+	if hold > 0:
+		# settling in after a new look (round 8): this answer counts toward no streak
+		hold -= 1
+		consecutive_ok = 0
+		consecutive_fail = 0
+		return {}
 	if success:
 		consecutive_ok += 1
 		consecutive_fail = 0
@@ -55,7 +64,7 @@ func on_round(accuracy: float) -> Dictionary:
 		return {}
 	if accuracy >= round_harder:
 		return harder("round_accuracy")
-	if accuracy <= round_easier:
+	if accuracy < round_easier:   # round 8 (15 Dec): down under the threshold, not at it
 		return easier("round_accuracy")
 	return {}
 
@@ -91,6 +100,7 @@ func harder(reason: String) -> Dictionary:
 			var old = d[k]
 			d[k] = spec.typed(k, _clamp(k, float(d[k]) + _step(k)))
 			undo.append(k)
+			_settle(k)
 			return {"dimension": k, "old": old, "new": d[k], "reason": reason}
 	return {}
 
@@ -101,7 +111,15 @@ func easier(reason: String) -> Dictionary:
 		return {}
 	var old = d[k]
 	d[k] = spec.typed(k, _clamp(k, float(d[k]) - _step(k)))
+	_settle(k)
 	return {"dimension": k, "old": old, "new": d[k], "reason": reason}
+
+
+func _settle(k: String) -> void:
+	## Round 8 (15 Dec): a setting with new_look changes what's on screen, so the
+	## player gets the next SETTLE_ANSWERS answers to settle in (design/04 section 3).
+	if (spec.dims()[k] as Dictionary).has("new_look"):
+		hold = SETTLE_ANSWERS
 
 
 static func eased(p_spec: TaskSpec, state: Dictionary, steps: int) -> Dictionary:

@@ -3,6 +3,8 @@ extends Node
 ## the driver watches which cells light up and taps them back through the buttons.
 ## Run: godot --headless --path . res://tests/ui_smoke_test.tscn
 
+const ErrorLog = preload("res://tests/error_log.gd")
+
 var failures: Array[String] = []
 var pres: Control
 var runner: TaskRunner
@@ -23,6 +25,7 @@ func check(cond: bool, msg: String) -> void:
 
 
 func _ready() -> void:
+	HowToCards.auto = false   # round 8: this test presses through the rules page itself; howto_test checks the cards
 	Store.set_base_dir("user://test_ui_%d" % int(Time.get_unix_time_from_system()))
 	Profile.reset_for_test()
 	_run.call_deferred()
@@ -65,7 +68,7 @@ func _run() -> void:
 	running = false
 	# every screen instantiates and builds its tree without error
 	BackNav.skill_id = "1.1.4.2"   # Spatial Memory's page (14 Dec)
-	for scene in ["res://ui/launch.tscn", "res://ui/welcome.tscn", "res://ui/main.tscn", "res://ui/profile.tscn", "res://ui/skill.tscn", "res://ui/assess.tscn", "res://ui/summary.tscn", "res://ui/reports.tscn", "res://ui/settings.tscn", "res://ui/about.tscn", "res://ui/games.tscn", "res://ui/who.tscn", "res://ui/passcode.tscn", "res://ui/people.tscn", "res://ui/person.tscn"]:
+	for scene in ["res://ui/launch.tscn", "res://ui/welcome.tscn", "res://ui/main.tscn", "res://ui/profile.tscn", "res://ui/skill.tscn", "res://ui/assess.tscn", "res://ui/summary.tscn", "res://ui/reports.tscn", "res://ui/settings.tscn", "res://ui/about.tscn", "res://ui/games.tscn", "res://ui/who.tscn", "res://ui/passcode.tscn", "res://ui/people.tscn", "res://ui/person.tscn", "res://ui/choose_games.tscn"]:
 		var n: Node = load(scene).instantiate()
 		add_child(n)
 		await get_tree().process_frame
@@ -90,6 +93,7 @@ func _run() -> void:
 	check(long_btn != null and long_btn.disabled and _has_text(home, "20 min unlocks once you have 5 games."), "home: 20 min locked with fewer than 5 games (mockup 6)")
 	check(_has_text(home, "First: Spatial Span assessment, part 1 of 3 (about 1 min). It sets your starting point."), "home: says the session opens with an assessment part (mockup 6)")
 	check(_has_text(home, "Games"), "home: has the Games row")
+	check(_has_text(home, "Which games?") and _find_button(home, "Auto") != null and _find_button(home, "Auto").button_pressed and _find_button(home, "Choose games") != null, "home: Which games? starts on Auto (round 8, mockup 4)")
 	home.queue_free()
 	var games: Node = load("res://ui/games.tscn").instantiate()
 	add_child(games)
@@ -117,6 +121,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	check(_has_text(asm, "Unlocks at Level 2") and _has_text(asm, "Unlocks at Level 12"), "assessments: locked tasks show their unlock level")
 	asm.queue_free()
+	await _round8()
 	print("")
 	if failures.is_empty():
 		print("ALL PASSED")
@@ -124,6 +129,130 @@ func _run() -> void:
 	else:
 		printerr("%d FAILURES" % failures.size())
 		get_tree().quit(1)
+
+
+func _round8() -> void:
+	## Round 8 (15 Dec, mockups 1 to 3): every game's picture, Games in Profile's
+	## groups, and the pictures on Profile, a game page and Assessments.
+	var errlog := ErrorLog.new()
+	OS.add_logger(errlog)
+	# every game in tasks/manifest.json makes its tile at 40, 48 and 64, faded or not
+	var manifest = JSON.parse_string(FileAccess.get_file_as_string("res://tasks/manifest.json"))
+	var ids: Array = manifest.get("tasks", []) if manifest is Dictionary else []
+	var flow := HFlowContainer.new()
+	add_child(flow)
+	var drew := {}
+	var made := 0
+	var sized := true
+	for id in ids:
+		for side in [40, 48, 64]:
+			for faded in [false, true]:
+				var t := GameTile.make(str(id), side, faded) as GameTile
+				var painter: CanvasItem = t
+				if faded:
+					painter = t._painter
+				painter.draw.connect(func(): drew[t.get_instance_id()] = true)
+				sized = sized and t.custom_minimum_size == Vector2.ONE * UIStyle.px(side) and not GameTile._shapes(str(id)).is_empty()
+				flow.add_child(t)
+				made += 1
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var errs := errlog.take()
+	check(ids.size() == 14 and made == ids.size() * 6 and drew.size() == made and sized and errs.is_empty(), "pictures: all %d games in the manifest draw a tile at 40, 48 and 64, faded or not, with no error (%d of %d drew) %s" % [ids.size(), drew.size(), made, errs])
+	flow.queue_free()
+
+	# Games (mockup 2), at Level 9: Profile's 7 groups in Profile's order; each game
+	# once, in the group of its first main skill; in unlock order inside a group
+	Profile.progression["level"] = 9
+	# a 390 px phone (720 x 1600) with the app's theme, which doesn't reach the
+	# pages through this test's root (a Node)
+	var holder := Control.new()
+	holder.size = Vector2(720, 1600)
+	holder.theme = UIStyle.theme()
+	add_child(holder)
+	var games: Node = load("res://ui/games.tscn").instantiate()
+	holder.add_child(games)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var heads: Array = []
+	var seen_names: Array = []
+	for n in games.find_children("*", "Label", true, false):
+		var l := n as Label
+		if l.theme_type_variation == "Eyebrow":
+			heads.append(l.text)
+		elif l.theme_type_variation == "Subheading":
+			seen_names.append(l.text)
+	var want_heads: Array = []
+	var want_names: Array = []
+	for g in Tasks.skill_groups():
+		want_heads.append(str(g["name"]))
+		for spec in SkillView.unlock_order(Tasks.all()):
+			if (g["skills"] as Array).has(SkillView.first_skill(spec)):
+				want_names.append(spec.display_name)
+	check(want_heads.size() == 7 and heads == want_heads, "games: the 7 group headings, in Profile's order %s" % [heads])
+	var once := want_names.size() == Tasks.all().size()
+	for spec in Tasks.all():
+		once = once and seen_names.count(spec.display_name) == 1
+	check(once and seen_names == want_names, "games: each game once, in the group of its first main skill, in unlock order %s" % [seen_names])
+	var play := _find_button(games, "Play")
+	check(play != null and is_equal_approx(play.size.x, UIStyle.px(84)) and _count_buttons(games, "Play") == 11, "games: 11 games open at Level 9, Play is 84 px wide (%s)" % [play.size.x if play else -1.0])
+	var mc := _find_label(games, "Matrix Completion")
+	var mc_w := mc.get_theme_font("font").get_string_size(mc.text, HORIZONTAL_ALIGNMENT_LEFT, -1, mc.get_theme_font_size("font_size")).x if mc else 0.0
+	check(mc != null and mc.get_line_count() == 1, "games: \"Matrix Completion\" fits on one line at Level 9 (%d px of text, %d px of room)" % [int(mc_w), int(mc.size.x) if mc else 0])
+	check(games.find_children("*", "GameTile", true, false).size() == Tasks.all().size() and _tiles_ok(games), "games: every game has its picture; a locked one fades as one piece and nothing fades it twice")
+	games.queue_free()
+
+	# the pictures in place (mockup 3): Profile, a game page, Assessments
+	var prof: Node = load("res://ui/profile.tscn").instantiate()
+	holder.add_child(prof)
+	await get_tree().process_frame
+	var rows := 0
+	for spec in Tasks.all():
+		if Profile.is_unlocked(spec.id):
+			for sk in spec.data["targets"]["primary"]:
+				rows += 1 if SkillView.group_name(str(sk)) != "" else 0
+	var pt := prof.find_children("*", "GameTile", true, false)
+	check(rows > 0 and pt.size() == rows and _tiles_ok(prof), "profile: each open skill shows its game's picture, and nothing else does (%d of %d)" % [pt.size(), rows])
+	prof.queue_free()
+	BackNav.skill_id = "1.5.1"   # Inhibitory Control
+	var page: Node = load("res://ui/skill.tscn").instantiate()
+	holder.add_child(page)
+	await get_tree().process_frame
+	var st := page.find_children("*", "GameTile", true, false)
+	check(st.size() == 1 and (st[0] as GameTile).game == "stroop_gonogo" and _has_text(page, "Stroop Go/No-Go") and _has_text(page, "The game for this skill"), "game page: the game's picture and name on a line under the skill's name")
+	page.queue_free()
+	var asm: Node = load("res://ui/assess.tscn").instantiate()
+	holder.add_child(asm)
+	await get_tree().process_frame
+	var wide := true
+	for b in asm.find_children("*", "Button", true, false):
+		if (b as Button).text in ["Start", "Redo", "Continue"]:
+			wide = wide and is_equal_approx((b as Button).custom_minimum_size.x, UIStyle.px(104))
+	check(asm.find_children("*", "GameTile", true, false).size() == Tasks.all().size() and _tiles_ok(asm) and wide, "assessments: every game has its picture, locked ones faded as one piece; the buttons stay 104 px")
+	var amc := _find_label(asm, "Matrix Completion")
+	if amc:
+		print("info Assessments at Level 9: \"Matrix Completion\" takes %d line(s) (%d px of room)" % [amc.get_line_count(), int(amc.size.x)])
+	asm.queue_free()
+	holder.queue_free()
+	await get_tree().process_frame
+	errs = errlog.take()
+	OS.remove_logger(errlog)
+	check(errs.is_empty(), "round 8 pages: no engine error %s" % [errs])
+
+
+func _tiles_ok(page: Node) -> bool:
+	## Every tile on the page: faded exactly when its game is locked, and no parent
+	## between it and the page fades it a second time (mockup 2, note 3).
+	for n in page.find_children("*", "GameTile", true, false):
+		var t := n as GameTile
+		if (t._painter != null) == Profile.is_unlocked(t.game):
+			return false
+		var p := t.get_parent()
+		while p != null and p != page:
+			if p is CanvasItem and (p as CanvasItem).modulate.a < 1.0:
+				return false
+			p = p.get_parent()
+	return true
 
 
 func _press_overlay_when_visible() -> void:

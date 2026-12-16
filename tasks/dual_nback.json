@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "dual_nback",
-  "version": 2,
+  "version": 3,
   "name": "Dual N-Back",
   "description": "A square appears at one of nine positions in one of several colors. The player presses Position when the position matches the one N steps back, and Color when the color matches. Both modalities are visual in v1; the audio layer arrives in v2.",
   "instructions": [
@@ -114,6 +114,9 @@
     "anticipation_ms": 150,
     "success": {
       "rule": "correct"
+    },
+    "catch": {
+      "label": "matches caught"
     }
   },
   "training": {
@@ -122,8 +125,8 @@
     "practice_trials": 6,
     "adaptation": {
       "scope": "round",
-      "round_harder_accuracy": 0.85,
-      "round_easier_accuracy": 0.6
+      "round_harder_accuracy": 0.8,
+      "round_easier_accuracy": 0.5
     },
     "feedback": {
       "immediate": true,
@@ -163,11 +166,13 @@
       }
     ],
     "trials_per_level": 14,
-    "pass_accuracy": 0.75,
+    "pass_accuracy": 0.6,
     "stop_after_failed_levels": 1,
     "score": "ladder_level",
     "sigma_ref": 0.5,
     "familiarization_trials": 6,
+    "edition": "catch-score",
+    "edition_change": "the assessment started counting only what you should tap",
     "unit": {"kind": "ladder_dim", "did": "kept track of", "dimension": "n", "name": "steps back", "phrase": "steps back", "describe": "How many steps back you can keep track of."}
   },
   "presentations": [
@@ -196,7 +201,8 @@
     "paradigm": "Dual n-back (Jaeggi style, visual-visual variant)",
     "unlock": { "level": 11 },
     "changelog": [
-      "1: initial"
+      "1: initial",
+      "3: round 8 (15 Dec): only what you should tap counts (measures.catch); level up at 80%, down under 50%; an assessment step passes at 60%; new assessment edition"
     ]
   }
 }

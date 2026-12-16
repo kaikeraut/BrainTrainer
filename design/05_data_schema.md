@@ -55,8 +55,14 @@ CREATE TABLE task_run (
   end_difficulty_json   TEXT,
   rng_seed              INTEGER NOT NULL,
   summary_json          TEXT,              -- accuracy, median rt, trials, points earned (training)
-  aborted               INTEGER NOT NULL DEFAULT 0
+  aborted               INTEGER NOT NULL DEFAULT 0,
+  active_s              REAL,              -- 14 Dec: seconds on screen answering; instructions, round pages and pauses are not counted. Reports' minutes. Missing on older rows: they count from the first answer to the last
+  kept                  INTEGER,           -- 14 Dec: 1 when Profile kept this run's difficulty (a training run that ended normally, or a replay with a finished round); 0 otherwise, including assessments
+  kept_reach            REAL               -- 14 Dec: composite D of the kept vector, -1 when nothing was kept; Reports' difficulty chart
 );
+-- Round 8 (15 Dec): a run left before its first answer (practice included) writes no task_run row and
+-- no trial rows, so it is in no chart and no "Games played" list. summary_json carries `answered`
+-- (items answered, practice included) and, for a catch game, `catch` {targets, caught, false_taps}.
 
 CREATE TABLE trial (
   id               INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -77,6 +83,9 @@ CREATE TABLE trial (
   error_type       TEXT,                   -- see 02_task_anatomy.md section 9
   confidence       INTEGER,                -- 1..3 overlay, NULL if off
   feedback_kind    TEXT,                   -- 'none' | 'correctness' | 'correct_answer'
+  targets          INTEGER,                -- round 8, catch games only (Dual N-Back, Dual Task, Vigilance Stream): things to tap this turn
+  caught           INTEGER,                -- of those, tapped
+  false_taps       INTEGER,                -- taps on anything else, or too early
   ts               TEXT NOT NULL
 );
 CREATE INDEX trial_run_idx ON trial(task_run_id, trial_index);
@@ -100,6 +109,7 @@ CREATE TABLE assessment (                      -- F3.2, F11.5
   raw_score     REAL NOT NULL,
   direction     TEXT NOT NULL,               -- 'higher_better' | 'lower_better'
   is_baseline   INTEGER NOT NULL DEFAULT 0,
+  band          TEXT,                        -- 13 Dec: the age band (Number Sprint); 14 Dec: or the assessment edition (Mental Rotation '8-levels'). Rows of another band or an earlier edition no longer count for the starting point
   ts            TEXT NOT NULL
 );
 
@@ -148,7 +158,11 @@ CREATE TABLE meta (
 | Error analysis 11.7 | trial | error_type distribution by difficulty level |
 | Training effectiveness 11.9 | trial, difficulty_state | reach over time; sessions to each reach milestone |
 | Learning curve (2.x) | trial | success rate against cumulative trials, per task |
-| Calibration (10.3) | trial | accuracy at each confidence level; Brier-style gap |
+| Calibration (10.3) | trial | accuracy at each confidence level; Brier-style gap. Shown since 14 Dec as plain sentences with counts, each level only from 10 answers |
+| Minutes trained (14 Dec) | task_run, trial | per day for the last 7 days, or per week: the sum of `active_s` over every run, assessments and replays included; rows without it count from their first answer to their last |
+| Difficulty reached per game (14 Dec) | task_run | `kept_reach` of each run that kept its difficulty, with its date |
+| Assessments per game (14 Dec) | assessment | that game's own rows in its current band or edition, in the game's unit, against its own starting point; rows of an earlier band or edition drawn greyed |
+| Mistakes in words (14 Dec) | trial | training answers only: answers, right, and the counts of each error type in one sentence |
 
 ## People on one phone (13 Dec, user decision; JSON Lines backend)
 
@@ -164,7 +178,7 @@ Up to 4 people share one phone. `user://data/people.json` lists them; each perso
 | `pass_salt`, `pass_hash` | Optional 4-digit passcode: SHA-256 of salt and code, iterated 1,000 times. Empty when there is none. The digits are never stored |
 | `fails`, `locked_until` | Wrong tries in a row; after 5 the person waits 30 s |
 
-`state.json` adds `task_bands`: for a task with age bands, the band its current baseline belongs to. Assessment rows of such a task carry `band`.
+`state.json` adds `task_bands`: for a task with age bands, the band its current baseline belongs to. Round 8 (15 Dec) adds `howto_seen` (task id to the time the person first reached Got it on its how-to-play cards), and the player record `games_mode` ("auto" or "choose") and `game_picks` (task ids picked on Choose games; locked ones are skipped when read). Assessment rows of such a task carry `band`. Since 14 Dec a task with an assessment `edition` (Mental Rotation) writes the edition into `band` the same way.
 
 A single-person install (before 13 Dec the files sat straight in `user://data/`) becomes person 1, the owner, on its first start: the list is written first, then each file is moved (never overwritten), so a move cut short finishes on the next start.
 

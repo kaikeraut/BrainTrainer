@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "number_sprint",
-  "version": 1,
+  "version": 2,
   "name": "Number Sprint",
   "description": "A sum appears: tap the correct answer among four before time runs out. Now and then two numbers appear instead: tap the larger one.",
   "instructions": [
@@ -22,7 +22,8 @@
   "difficulty": {
     "dimensions": {
       "operand_max": { "type": "int", "min": 10, "max": 99, "start": 20, "step": 10, "label": "Biggest number" },
-      "operations": { "type": "int", "min": 1, "max": 3, "start": 1, "step": 1, "label": "Kinds of sum", "values": ["+ only", "+ and −", "+, − and ×"] },
+      "operations": { "type": "int", "min": 1, "max": 3, "start": 1, "step": 1, "label": "Kinds of sum", "values": ["+ only", "+ and −", "+, − and ×"],
+        "new_look": { "up": ["", "New: take-away sums", "New: times sums"], "down": ["Back to plus sums only", "Back to plus and take-away sums", ""] } },
       "response_window_ms": { "type": "int", "min": 6000, "max": 2000, "start": 5000, "step": -500, "label": "Time to answer", "unit": "ms" }
     },
     "order": ["operand_max", "response_window_ms", "operations", "operand_max", "response_window_ms"],
@@ -113,6 +114,6 @@
     "tags": ["numeric", "arithmetic", "speed", "fluency", "v1"],
     "paradigm": "Timed mental arithmetic with numerical comparison catch trials",
     "unlock": { "level": 1 },
-    "changelog": ["1: initial"]
+    "changelog": ["1: initial", "2: round 8 (15 Dec): a new kind of sum is named on its own before the next sum (new_look)"]
   }
 }

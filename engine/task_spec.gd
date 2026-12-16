@@ -81,12 +81,35 @@ func format_dim(k: String, v: Variant) -> String:
 			return "none" if x <= 1e-9 else "%d\u00a0in\u00a020" % int(round(x * 20.0))
 		"grid":
 			return "%d×%d" % [int(x), int(x)]
+		"row":
+			return str(shown_number(k, v))   # round 8: the whole row, "Arrows in the row: 5, was 3"
 	match str(dim.get("unit", "")):
 		"ms":
 			return PlainUnits.seconds(x / 1000.0) + "\u00a0s"
 		"deg":
 			return "%d°" % int(round(x))
 	return str(int(round(x))) if absf(x - round(x)) < 1e-9 else str(snappedf(x, 0.01))
+
+
+func shown_number(k: String, v: Variant) -> int:
+	## A setting's value as one number for the player (round 8): format "row" counts the
+	## side arrows plus the middle one, so 4 side arrows read as a row of 5.
+	var n := int(round(float(v)))
+	return n + 1 if str(dims().get(k, {}).get("format", "")) == "row" else n
+
+
+func on_grid(k: String, v: Variant) -> Variant:
+	## Round 8: a whole number of steps from min. A saved value between two steps (Flanker
+	## rows of 4 or 6 before side arrows came in pairs) moves down to the easier step.
+	var dim: Dictionary = dims()[k]
+	if dim["type"] != "int":
+		return v
+	var lo := int(dim["min"])
+	var st := int(dim["step"])
+	if absi(st) <= 1:
+		return v
+	var k_steps := floori(float(int(v) - lo) / float(st) + 1e-9)
+	return lo + maxi(0, k_steps) * st
 
 
 func order() -> Array:

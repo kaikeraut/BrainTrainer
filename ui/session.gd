@@ -43,12 +43,16 @@ var time_left_s := 0.0
 var time_up := false
 var clock_started := false   # starts at the first training trial (13 Dec decision)
 var timed := false
+var picks_plan := false   # round 8 (mockups 4 and 5): the session plays the games the person picked
 var slot_index := 0
 var slot_count := 0
 var round_index := -1
 var round_count := 0
 var round_trials := 0
 var round_outcomes: Array = []
+var practice_n := 0       # round 8: "Practice 3 of 6" in the top line while practice runs
+var practice_total := 0
+var catch_dots := false   # round 8 (mockup 10): only the turns that count get a dot, no dots ahead
 var assess_done := 0
 var assess_total := 0
 var session_mode := "training"
@@ -57,6 +61,8 @@ var part_title := "Assessment"   # "Baseline · Part 1 of 3", set before the par
 var part_summaries: Array = []
 var part_notes: Array = []
 var free_name := ""   # free play: the game's name for the HUD title
+var answered := 0   # round 8 (15 Dec): answers in this session, practice included; none = it counts nothing
+var back_to := ""   # where a session left before its first answer goes (the page it was started from)
 var back_sheet: Control   # "End session?" (13 Dec: back during a game asks first)
 var sheet_text: Label
 var sheet_open := false
@@ -291,8 +297,8 @@ func _process(dt: float) -> void:
 	time_left_s -= dt
 	if time_left_s <= 0.0:
 		time_left_s = 0.0
-		time_up = true   # the current run finishes, then the session ends
-		if current_pres and current_pres.get("context") is Dictionary:
+		time_up = true   # the current run finishes, then the session ends (picked games: the rest get one round each)
+		if not picks_plan and current_pres and current_pres.get("context") is Dictionary:
 			current_pres.context["next_label"] = "See summary"
 	_hud()
 
@@ -304,13 +310,13 @@ func _run_session() -> void:
 	var specs: Array = Tasks.all()
 	session_mode = str(cfg.get("mode", "training"))
 	var plan: Array = []
+	back_to = _back_page(session_mode)
 	if session_mode == "training":
 		plan = SessionPlanner.plan(int(cfg["duration_s"]), specs, Profile.planner_state())
-		Profile.touch_streak()
-		Profile.bump_session()
-		time_left_s = float(cfg["duration_s"])
+		time_left_s = float(cfg["duration_s"])   # round 8: the streak and session count wait for the first answer
 		timed = true
 	time_pill.visible = timed
+	picks_plan = plan.any(func(s): return s.get("picked", false))
 	slot_count = plan.size()
 	var unlocked_before := Profile.unlocked_ids()
 	session_id = Store.uuid()
@@ -334,20 +340,26 @@ func _run_session() -> void:
 		var pid := SessionPlanner._presentation_for(fspec, Profile.planner_state())
 		plan = [{"task_id": fspec.id, "slot": "free_play", "ease_steps": FREE_PLAY_EASE, "presentation_id": pid}]
 		free_name = fspec.display_name
-		run_summaries.append(await _run_one(fspec, "training", "free_play", 0,
+		_keep_run(await _run_one(fspec, "training", "free_play", 0,
 			Profile.start_difficulty(fspec, FREE_PLAY_EASE), pid, {}, false, true))
 
 	if session_mode == "training":
 		for i in plan.size():
-			if stop_requested or time_up:
-				break
-			slot_index = i + 1
 			var slot: Dictionary = plan[i]
+			if stop_requested or (time_up and not slot.get("picked", false)):
+				break   # round 8: every picked game is played, even when the time is up
+			slot_index = i + 1
 			var spec: TaskSpec = Tasks.get_spec(str(slot["task_id"]))
-			var summary := await _run_one(spec, "training", str(slot["slot"]), int(slot["rounds"]),
-				Profile.start_difficulty(spec, int(slot["ease_steps"])), str(slot.get("presentation_id", "")), {}, i < plan.size() - 1)
-			run_summaries.append(summary)
+			var rounds := 1 if time_up else int(slot["rounds"])   # after the time is up, one round of each picked game left
+			_keep_run(await _run_one(spec, "training", str(slot["slot"]), rounds,
+				Profile.start_difficulty(spec, int(slot["ease_steps"])), str(slot.get("presentation_id", "")), {}, i < plan.size() - 1))
 
+	if answered == 0:
+		# Round 8 (15 Dec): left before the first answer: straight back to where it was
+		# started, and nothing counts (no end screen, streak, session or Reports card).
+		Profile.last_session_summary = {}
+		UI.go_to(back_to)
+		return
 	if session_mode == "assessment":
 		Profile.last_session_summary = {"mode": "assessment", "runs": part_summaries, "assessment_parts": part_notes}
 		UI.go_to("res://ui/assess.tscn")
@@ -377,6 +389,20 @@ func _run_session() -> void:
 	Store.append("sessions", row)
 	Profile.last_session_summary = summary
 	UI.go_to("res://ui/summary.tscn")
+
+
+func _keep_run(summary: Dictionary) -> void:
+	## A game left before its first answer is not one of the games played (round 8).
+	if not (summary.get("aborted", false) and int(summary.get("answered", 0)) == 0):
+		run_summaries.append(summary)
+
+
+static func _back_page(mode: String) -> String:
+	## The page this session was started from (round 8): Home for a training session,
+	## Games or a skill page for a replay, Assessments for an assessment.
+	var pages: Array = {"free_play": ["res://ui/games.tscn", "res://ui/skill.tscn"],
+		"assessment": ["res://ui/assess.tscn"]}.get(mode, ["res://ui/main.tscn"])
+	return UI.came_from if pages.has(UI.came_from) else str(pages[0])
 
 
 func _run_parts(task_id: String) -> void:
@@ -433,17 +459,21 @@ func _run_one(spec: TaskSpec, mode: String, slot_name: String, rounds: int, star
 	round_trials = int(trn.get("trials_per_round", 0))
 	round_index = -1
 	round_outcomes = []
+	practice_n = 0
+	practice_total = 0
+	catch_dots = TaskRunner.catch_game(spec)
 	points_run = 0
 	points_round = 0
 	assess_done = 0
 	current_mode = mode
 	diff_now = -1.0   # the bar shows this game's difficulty once the runner gives it
 	if pres.get("context") is Dictionary:
-		pres.context["next_label"] = "Next game" if has_next and not time_up else "See summary"
+		pres.context["next_label"] = "Next game" if has_next and (picks_plan or not time_up) else "See summary"
 		pres.context["points_round"] = 0
 		pres.context["points_run"] = 0
 	runner.trial_scored.connect(_on_trial_scored)
 	runner.round_started.connect(_on_round_started)
+	runner.practice_turn.connect(_on_practice_turn)
 	runner.difficulty_now.connect(_on_difficulty_now)
 	add_child(runner)
 	current = runner
@@ -461,9 +491,16 @@ func _run_one(spec: TaskSpec, mode: String, slot_name: String, rounds: int, star
 	return summary
 
 
+func _on_practice_turn(_run_id: String, n: int, total: int) -> void:
+	practice_n = n
+	practice_total = total
+	_hud()
+
+
 func _on_round_started(_run_id: String, ri: int, _d: Dictionary) -> void:
 	round_index = ri
 	round_outcomes = []
+	practice_n = 0
 	points_round = 0
 	if current_pres and current_pres.get("context") is Dictionary:
 		current_pres.context["points_round"] = 0
@@ -471,12 +508,19 @@ func _on_round_started(_run_id: String, ri: int, _d: Dictionary) -> void:
 
 
 func _on_trial_scored(_run_id: String, _index: int, m: Dictionary) -> void:
+	answered += 1
+	if answered == 1 and session_mode == "training":
+		Profile.touch_streak()   # round 8 (15 Dec): a session counts from its first answer
+		Profile.bump_session()
 	if m.get("practice", false):
 		return
 	if m.get("mode", "training") == "assessment":
 		assess_done += 1
 		_hud()
 		return
+	var outcome := TaskRunner.outcome_of(m)
+	if outcome == "none":
+		return   # round 8 (mockup 10): nothing to tap and left alone: no dot, no points, the streak stays
 	trials_total += 1
 	if m["correct"]:
 		correct_total += 1
@@ -484,14 +528,17 @@ func _on_trial_scored(_run_id: String, _index: int, m: Dictionary) -> void:
 	else:
 		streak = 0
 	var mult := minf(1.0 + 0.1 * (streak - 1), 2.0) if streak > 0 else 1.0
-	var p := int(round(10.0 * (1.0 + float(m["difficulty_index"])) * float(m["credit"]) * mult))
+	var credit := float(m["credit"])
+	if m.has("targets"):   # round 8: points only from what you caught
+		credit = float(m["caught"]) / float(m["targets"]) if int(m["targets"]) > 0 else 0.0
+	var p := int(round(10.0 * (1.0 + float(m["difficulty_index"])) * credit * mult))
 	points += p
 	points_run += p
 	points_round += p
 	if current_pres and current_pres.get("context") is Dictionary:
 		current_pres.context["points_round"] = points_round
 		current_pres.context["points_run"] = points_run
-	round_outcomes.append(TaskRunner.outcome_of(m))
+	round_outcomes.append(outcome)
 	_hud()
 
 
@@ -518,9 +565,14 @@ func _hud() -> void:
 			t = "Game %d of %d" % [slot_index, slot_count]
 			if round_index >= 0 and round_count > 1:   # "Round 1 of 1" is left out (mockup 7)
 				t += " · Round %d of %d" % [round_index + 1, round_count]
+		if round_index < 0 and practice_n > 0:   # round 8 (mockups 6 and 7), where the round goes
+			t += " · Practice %d of %d" % [practice_n, practice_total]
 		title_label.text = t
 		var cols: Array = []
-		if round_index >= 0:
+		if round_index >= 0 and catch_dots:
+			for o in round_outcomes:
+				cols.append(UIStyle.ACCENT if o == "correct" else (UIStyle.PROGRESS if o == "slow" else UIStyle.ERROR))
+		elif round_index >= 0:
 			for i in round_trials:
 				if i < round_outcomes.size():
 					var o: String = round_outcomes[i]

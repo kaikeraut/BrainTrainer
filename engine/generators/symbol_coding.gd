@@ -1,14 +1,15 @@
 extends RefCounted
 ## generator.type == "symbol_coding". A legend maps key_size symbols to the
 ## digits 1..key_size; one probe symbol is shown and its digit is the answer.
-## The mapping lives in ctx.mapping for the whole run and is reshuffled only
-## when key_size changes, so the legend is stable and can be learned.
+## The mapping lives in ctx.mapping for the whole run, so the legend can be learned.
+## Round 8 (15 Dec): when key_size changes the old pairs keep their places: a new
+## symbol joins at the end, and going back takes the last one away.
 
 
 static func generate(d: Dictionary, params: Dictionary, rng: RandomNumberGenerator, ctx: Dictionary = {}) -> Dictionary:
 	var pool: Array = params.get("symbols", ["⌂", "∆", "◊", "⊕", "⌘", "♪", "⊗", "≈", "∞", "∑"])
 	var k := clampi(int(d["key_size"]), 1, pool.size())
-	if not ctx.has("mapping") or int(ctx.get("key_size", -1)) != k:
+	if not ctx.has("mapping"):
 		var shuffled := pool.duplicate()
 		for i in range(shuffled.size() - 1, 0, -1):
 			var j := rng.randi_range(0, i)
@@ -19,6 +20,16 @@ static func generate(d: Dictionary, params: Dictionary, rng: RandomNumberGenerat
 		ctx["key_size"] = k
 		ctx["probe_run"] = 0
 		ctx["last_probe"] = -1
+	elif int(ctx.get("key_size", -1)) != k:
+		var kept: Array = (ctx["mapping"] as Array).slice(0, mini(k, (ctx["mapping"] as Array).size()))
+		var unused := pool.filter(func(s): return not kept.has(s))
+		while kept.size() < k and not unused.is_empty():
+			kept.append(unused.pop_at(rng.randi_range(0, unused.size() - 1)))
+		ctx["mapping"] = kept
+		ctx["key_size"] = k
+		if int(ctx.get("last_probe", -1)) >= k:
+			ctx["probe_run"] = 0
+			ctx["last_probe"] = -1
 	var mapping: Array = ctx["mapping"]
 	var max_run := int(params.get("max_same_probe_run", 2))
 	var idx := rng.randi_range(0, k - 1)

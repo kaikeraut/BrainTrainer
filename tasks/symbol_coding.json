@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "symbol_coding",
-  "version": 1,
+  "version": 2,
   "name": "Symbol Coding",
   "description": "A key at the top pairs each symbol with a digit. A large symbol appears in the middle: tap its digit as quickly as you can. The key stays the same for the whole run, so you can learn it.",
   "instructions": [
@@ -24,7 +24,8 @@
   },
   "difficulty": {
     "dimensions": {
-      "key_size": { "type": "int", "min": 4, "max": 9, "start": 5, "step": 1, "label": "Symbols in the key" },
+      "key_size": { "type": "int", "min": 4, "max": 9, "start": 5, "step": 1, "label": "Symbols in the key",
+        "new_look": { "up": "New symbol: {symbol} = {added}", "down": "Back to {n} symbols" } },
       "response_window_ms": { "type": "int", "min": 3000, "max": 1200, "start": 2400, "step": -300, "label": "Time to answer", "unit": "ms" }
     },
     "order": ["response_window_ms", "key_size", "response_window_ms"],
@@ -86,6 +87,6 @@
     "tags": ["speed", "perceptual_speed", "associative", "coding", "v1"],
     "paradigm": "Symbol-digit coding (digit symbol substitution / SDMT style)",
     "unlock": { "level": 7 },
-    "changelog": ["1: initial"]
+    "changelog": ["1: initial", "2: round 8 (15 Dec): the key keeps its pairs when a symbol joins or leaves (no reshuffle); a new symbol shows on its own first (new_look)"]
   }
 }

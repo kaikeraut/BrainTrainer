@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "vigilance_stream",
-  "version": 1,
+  "version": 2,
   "name": "Vigilance Stream",
   "description": "Letters appear one after another. Tap only when the target letter X appears, and never for anything else. Targets are rare, so stay alert.",
   "instructions": [
@@ -45,13 +45,14 @@
     "secondary": ["accuracy", "rt_median", "commission_rate", "rt_variability"],
     "error_types": ["omission", "commission", "anticipation"],
     "anticipation_ms": 150,
-    "success": { "rule": "correct" }
+    "success": { "rule": "correct" },
+    "catch": { "label": "X's caught" }
   },
   "training": {
     "trials_per_round": 40,
     "rounds": 3,
     "practice_trials": 10,
-    "adaptation": { "scope": "round", "round_harder_accuracy": 0.92, "round_easier_accuracy": 0.75 },
+    "adaptation": { "scope": "round", "round_harder_accuracy": 0.8, "round_easier_accuracy": 0.5 },
     "feedback": { "immediate": true, "show_correct_answer": false, "sound": true, "end_of_round_summary": true },
     "confidence_overlay": true
   },
@@ -75,6 +76,6 @@
     "tags": ["attention", "vigilance", "sustained", "v1"],
     "paradigm": "Continuous performance task (single-target CPT)",
     "unlock": { "level": 8 },
-    "changelog": ["1: initial"]
+    "changelog": ["1: initial", "2: round 8 (15 Dec): only what you should tap counts in training (measures.catch); level up at 80%, down under 50%; the assessment keeps d'"]
   }
 }

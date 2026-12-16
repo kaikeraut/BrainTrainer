@@ -2,6 +2,8 @@ extends Control
 ## kind "symbol_code": a legend row at the top mapping stim.legend[i] (symbol)
 ## to the digit i+1, and one large probe symbol (stim.probe) in the middle.
 ## Optional stim.prompt. The legend is rebuilt only when stim.legend changes.
+## Round 8: stim.preview shows the key alone (no probe), and stim.ring (digits as
+## text) puts a blue-green ring round those pairs: a new symbol before the next item.
 
 const LEGEND_BG := Color(0.2, 0.23, 0.3)
 
@@ -10,6 +12,7 @@ var prompt: Label
 var legend_row: HBoxContainer
 var probe: Label
 var current_legend: Array = []
+var cell_styles: Array[StyleBoxFlat] = []
 
 
 func _ready() -> void:
@@ -42,14 +45,21 @@ func set_stimulus(stim: Dictionary) -> void:
 	var legend: Array = stim.get("legend", [])
 	if legend != current_legend:
 		_build_legend(legend)
-	probe.text = str(stim.get("probe", ""))
-	prompt.text = str(stim.get("prompt", ""))
+	var preview := bool(stim.get("preview", false))
+	var ring: Array = stim.get("ring", [])
+	for i in cell_styles.size():
+		var ringed := ring.has(str(i + 1))
+		cell_styles[i].border_color = UIStyle.ACCENT
+		cell_styles[i].set_border_width_all(3 if ringed else 0)
+	probe.text = "" if preview else str(stim.get("probe", ""))
+	prompt.text = "" if preview else str(stim.get("prompt", ""))
 
 
 func _build_legend(legend: Array) -> void:
 	for c in legend_row.get_children():
 		c.queue_free()
 	current_legend = legend.duplicate()
+	cell_styles.clear()
 	var n := legend.size()
 	var cell_w := 96.0 if n <= 6 else 76.0
 	for i in n:
@@ -62,6 +72,7 @@ func _build_legend(legend: Array) -> void:
 		sb.content_margin_top = 6
 		sb.content_margin_bottom = 6
 		panel.add_theme_stylebox_override("panel", sb)
+		cell_styles.append(sb)
 		panel.custom_minimum_size = Vector2(cell_w, 0)
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 2)

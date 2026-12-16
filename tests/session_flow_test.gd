@@ -1,14 +1,18 @@
 extends Node
-## Headless end-to-end flow through the real session scene, in five phases:
+## Headless end-to-end flow through the real session scene, in eight phases:
 ##   A  new player's 5-minute session: baseline part 1 of spatial_span first, "Later",
 ##      then training -> summary (plan, rows, achievements, progression)
 ##   E  Assessments: parts 2 and 3 back to back ("Next part now") -> baseline final
-##   B  End session pressed while a trial waits for input -> summary at once, partial results
+##   B  one answer, then End session pressed while a trial waits for input -> summary at once, partial results
 ##   C  1-second session -> time runs out, current run finishes, session ends
 ##   D  task played 3 times -> one-line reminder with a "Go" button (first plays show "Start");
 ##      ending there leaves the new check-up at 0 parts
 ##   F  free play from Games (13 Dec): Stroop, "Another round" once, then "Done" -> summary;
 ##      XP and difficulty saved, no session count or streak, summary's Done opens Games
+##   G  round 8 (15 Dec): a training session ended before its first answer -> straight back
+##      Home; nothing stored or counted (no session or game row, session count, streak)
+##   H  round 8: Choose games with two picked games and a 1-second session -> the time is
+##      up in the first game, and the second picked game still gets its round
 ## Assessment parts run 4 trials here (runner.trials_override) to keep the test short.
 ## The driver lives under the root so it survives scene changes; it answers through the
 ## runner's trial_stimulus hook and the presentation's sim_respond.
@@ -16,6 +20,7 @@ extends Node
 
 
 func _ready() -> void:
+	HowToCards.auto = false   # round 8: this test presses through the rules page itself; howto_test checks the cards
 	var driver := SessionDriver.new()
 	driver.name = "SessionDriver"
 	get_tree().root.add_child.call_deferred(driver)
@@ -36,6 +41,7 @@ class SessionDriver extends Node:
 	var overlay_texts: Array = []
 	var end_pressed_at := 0.0
 	var end_pressed := false
+	var b_answered := 0
 	var _last_debug_s := -1
 	var before := {}
 	var titles := {}
@@ -65,6 +71,7 @@ class SessionDriver extends Node:
 		tasks_seen = {}
 		overlay_texts = []
 		end_pressed = false
+		b_answered = 0
 		hud = {"titles": {}, "diff_in_assessment": false, "diff_seen": false, "diff_checked": 0, "diff_mismatch": 0, "arrow_seen": false}
 		sessions_before = Store.read_all("sessions").size()
 		runs_before = Store.read_all("task_runs").size()
@@ -92,6 +99,22 @@ class SessionDriver extends Node:
 				titles = {}
 				clock_seen = false
 				Profile.pending_session = {"mode": "free_play", "task_id": "stroop_gonogo"}
+			"G":
+				# yesterday's session, so a counted session today would move the streak
+				Profile.progression["last_session_day"] = Time.get_datetime_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400).substr(0, 10)
+				Profile.save_state()
+				before = {"sessions": Profile.sessions_count, "streak": int(Profile.progression.get("streak_days", 0)),
+					"day": str(Profile.progression["last_session_day"]), "xp": int(Profile.progression.get("xp", 0))}
+				Profile.pending_session = {"duration_s": 300, "alertness": 2, "mood": 2}
+			"H":
+				# pure training, as in B: every baseline done, D's check-up (at 0 parts) dropped
+				for spec in Tasks.all():
+					if not Profile.assessment_meta.has(spec.id):
+						Profile.assessment_meta[spec.id] = {"count": 1, "ts": Store.now(), "sessions_count": Profile.sessions_count}
+				Profile.assessment_series = {}
+				Profile.save_state()
+				Profile.set_game_picks(["spatial_span", "stroop_gonogo"])
+				Profile.pending_session = {"duration_s": 1, "alertness": 2, "mood": 2}
 		started_at = Time.get_unix_time_from_system()
 		print("--- phase " + p)
 		get_tree().change_scene_to_file("res://ui/session.tscn")
@@ -99,7 +122,7 @@ class SessionDriver extends Node:
 
 	func _process(_dt: float) -> void:
 		var cs := get_tree().current_scene
-		if cs and (cs.name == "Summary" or cs.name == "ProfileScreen" or cs.name == "Assessments" or cs.name == "Games"):
+		if cs and (cs.name == "Summary" or cs.name == "ProfileScreen" or cs.name == "Assessments" or cs.name == "Games" or cs.name == "Main"):
 			set_process(false)
 			_phase_done(cs.name)
 			return
@@ -138,16 +161,18 @@ class SessionDriver extends Node:
 				_press(pres.overlay_alt_button)   # "Later" after part 1
 			elif pres.overlay_alt_button.visible and phase == "F" and overlay_texts.count("Another round") >= 2:
 				_press(pres.overlay_alt_button)   # "Done" after the second round
-			elif phase == "D":
+			elif phase == "D" or phase == "G":
 				_end_session()
 			else:
 				_press(pres.overlay_button)
 		elif have_expected and pres.has_method("is_accepting") and pres.is_accepting():
 			busy = true
 			have_expected = false
-			if phase == "B" and not end_pressed:
-				_end_session()
+			if phase == "B" and not end_pressed and b_answered > 0:
+				_end_session()   # round 8: after one answer, so the session counts
 			else:
+				if phase == "B":
+					b_answered += 1
 				_answer()
 
 	func _watch_hud(cs: Node) -> void:
@@ -270,11 +295,14 @@ class SessionDriver extends Node:
 				else: _start("B")
 			"B":
 				var took := Time.get_unix_time_from_system() - end_pressed_at
-				check(end_pressed, "flow B: End session was pressed while a trial waited for input")
+				check(end_pressed, "flow B: End session was pressed while a trial waited for input, after one answer")
 				check(scene_name == "Summary" and took < 5.0, "flow B: summary shown %.1f s after End session" % took)
 				check(new_sessions.size() == 1 and new_sessions[0]["aborted"] and new_sessions[0]["summary"]["stopped_early"], "flow B: session row marked aborted / stopped early")
 				check(new_runs.size() >= 1 and new_runs[new_runs.size() - 1]["aborted"], "flow B: abandoned task_run row marked aborted")
 				check(not new_runs.is_empty() and int(new_runs[new_runs.size() - 1]["summary"]["trials"]) <= 1, "flow B: at most one trial completed in the abandoned run")
+				if new_sessions.size() == 1:
+					var tt: String = load("res://ui/summary.gd").time_text(new_sessions[0]["summary"])
+					check(tt.ends_with(" seconds") or tt.ends_with(" second"), "flow B: the end screen counts the time spent answering: %s well spent" % tt)
 				if OS.get_environment("MG_FLOW_ONLY") != "": _finish()
 				else: _start("C")
 			"C":
@@ -289,7 +317,7 @@ class SessionDriver extends Node:
 				check(scene_name == "Assessments", "flow D: ended assessment returns to Assessments")
 				check(int(Profile.series("spatial_span").get("parts_done", -1)) == 0, "flow D: an interrupted part leaves the check-up at 0 parts")
 				check(overlay_texts.size() >= 1 and overlay_texts[0] == "Go", "flow D: fourth play shows the reminder with Go (%s)" % str(overlay_texts))
-				check(new_runs.size() == 1 and new_runs[0]["aborted"] and int(new_runs[0]["summary"]["trials"]) == 0, "flow D: End during instructions writes an aborted run with no trials")
+				check(new_runs.is_empty(), "flow D: End during instructions stores no game row (round 8: nothing answered, nothing counts)")
 				if OS.get_environment("MG_FLOW_ONLY") != "": _finish()
 				else: _start("F")
 			"F":
@@ -311,6 +339,25 @@ class SessionDriver extends Node:
 				await get_tree().create_timer(0.5).timeout
 				var cs2 := get_tree().current_scene
 				check(cs2 != null and cs2.name == "Games", "flow F: the summary's Done goes back to Games")
+				_start("G")
+			"G":
+				check(scene_name == "Main", "flow G: End before the first answer goes straight back Home, no end screen")
+				check(new_sessions.is_empty() and new_runs.is_empty(), "flow G: no session row and no game row (%d, %d)" % [new_sessions.size(), new_runs.size()])
+				check(Profile.sessions_count == int(before["sessions"]) and int(Profile.progression.get("streak_days", 0)) == int(before["streak"]) and str(Profile.progression.get("last_session_day", "")) == str(before["day"]), "flow G: session count and streak unchanged")
+				check(Profile.last_session_summary.is_empty() and int(Profile.progression.get("xp", 0)) == int(before["xp"]), "flow G: no summary and no XP")
+				_start("H")
+			"H":
+				var ids: Array = new_runs.map(func(r): return str(r["task_id"]))
+				check(scene_name == "Summary", "flow H: a Choose games session ends on the summary")
+				check(new_sessions.size() == 1 and new_sessions[0]["summary"]["time_up"], "flow H: the time ran out")
+				check(new_sessions.size() == 1 and new_sessions[0]["plan"].size() == 2 and new_sessions[0]["plan"].all(func(s): return s.get("picked", false)), "flow H: the plan is the 2 picked games")
+				check(ids.size() == 2 and ids.has("spatial_span") and ids.has("stroop_gonogo") and new_runs.all(func(r): return not r["aborted"]), "flow H: both picked games played to their end, though the time was up (%s)" % str(ids))
+				if new_runs.size() == 2:
+					var tpr := int(Tasks.get_spec(ids[1]).training()["trials_per_round"])
+					var played := int(new_runs[1]["summary"]["trials"])
+					check(played <= tpr, "flow H: after the time was up, one round of the second game (%d answers, a round is %d)" % [played, tpr])
+				check(overlay_texts.has("Next game"), "flow H: the first game's end says Next game, not See summary (%s)" % str(overlay_texts))
+				Profile.set_games_mode("auto")
 				_finish()
 			_:
 				_finish()

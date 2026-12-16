@@ -16,6 +16,7 @@ var _overlay: PanelContainer
 var _overlay_body: VBoxContainer
 var _overlay_button: Button
 var _overlay_alt: Button
+var _howto_button: Button   # round 8 (mockup 6): "How to play" above Start on the rules page
 var _alt_chosen := false
 var _conf_panel: PanelContainer
 var _conf_buttons: Array[Button] = []
@@ -27,6 +28,10 @@ var context: Dictionary = {}
 
 var overlay: PanelContainer:
 	get: return _overlay
+var howto_button: Button:
+	get: return _howto_button
+## The how-to-play cards while they are on screen, else null (round 8).
+var howto: HowToCards = null
 var overlay_button: Button:
 	get: return _overlay_button
 var overlay_alt_button: Button:
@@ -60,6 +65,10 @@ func _ensure_ui() -> void:
 	_overlay_body = UI.vbox(14)
 	_overlay_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_overlay_body)
+	_howto_button = UI.button("How to play", "GhostButton", 52, func(): show_howto(false))
+	_howto_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_howto_button.visible = false
+	col.add_child(_howto_button)
 	_overlay_button = UI.primary("Start")
 	_overlay_button.pressed.connect(func():
 		_alt_chosen = false
@@ -160,11 +169,17 @@ func setup(spec: TaskSpec, _params: Dictionary) -> void:
 ## one-line reminder with Go.
 func show_instructions(text: String, full: bool) -> void:
 	_ensure_ui()
+	# Round 8 (15 Dec, mockup 6): the first time each person meets a game (assessments
+	# too), its 4 how-to-play cards come before the rules. Seen once they reach Got it.
+	var id := spec_ref.id if spec_ref else ""
+	if HowToCards.auto and HowToCards.has_cards(id) and not Profile.howto_seen(id):
+		await show_howto(true)
+		Profile.mark_howto_seen(id)
 	_clear_body()
 	var eyebrow := _eyebrow()
 	if eyebrow != "":
 		_add(UI.label(eyebrow, "Eyebrow"))
-	_add(UI.label(spec_ref.display_name if spec_ref else "", "Title", true))
+	_add(_title_with_picture())
 	var card := UI.card(_overlay_body, "Card", 14)
 	for r in split_rules(text):
 		var row := UI.hbox(12)
@@ -181,7 +196,23 @@ func show_instructions(text: String, full: bool) -> void:
 		var meta := _meta_line()
 		if meta != "":
 			_add(UI.label(meta, "Muted", true))
+	_howto_button.visible = HowToCards.has_cards(id)   # shows the cards again, every time
 	await _await_button("Start" if full else "Go")
+	_howto_button.visible = false
+
+
+func show_howto(first_time: bool) -> void:
+	## The game's how-to-play cards over this screen until Got it (or Skip, when
+	## shown again from the rules page). Dual N-Back's words use your number of steps.
+	if howto != null or spec_ref == null:
+		return
+	var hctx := {"steps": int(context["steps"])} if context.has("steps") else {}
+	howto = HowToCards.new(spec_ref.id, hctx, first_time)
+	add_child(howto)
+	await howto.finished
+	if is_instance_valid(howto):
+		howto.queue_free()
+	howto = null
 
 
 ## Back during play (13 Dec): the trial on screen is dropped. A pending answer or
@@ -217,6 +248,20 @@ func show_feedback(_result: Dictionary, _mode: String) -> void:
 	pass
 
 
+const NEW_LOOK_S := 1.5   # round 8 (15 Dec, mockup 8): about 1.5 s, no tap, the clock keeps running
+
+
+## Round 8 (15 Dec, mockups 8 and 9): a change you can see (look.text, such as "New
+## colour: BLUE") shows on its own before the next item. Subclasses also show the new
+## buttons, key, row or grid; the default shows the words only.
+func show_new_look(_stimulus: Dictionary, look: Dictionary) -> void:
+	var tg := _trial_gen
+	show_look_chip(str(look.get("text", "")))
+	await wait(NEW_LOOK_S)
+	if tg == _trial_gen:
+		hide_chip()
+
+
 ## Between rounds (frame 07, mockup 7): three tiles, the difficulty card, the
 ## answer strip, and Next round. Nothing starts until the player taps.
 func show_round_break(info: Dictionary) -> void:
@@ -234,11 +279,16 @@ func show_replay_round(info: Dictionary) -> bool:
 func _round_page(info: Dictionary, eyebrow: String) -> void:
 	_ensure_ui()
 	_clear_body()
+	_add(_game_line())
 	_add(UI.label(eyebrow, "Eyebrow"))
 	_add(UI.label(_phrase(float(info.get("accuracy", 0.0))), "Title", true))
-	_add(_tiles(float(info.get("accuracy", 0.0)), int(info.get("rt_median_ms", 0)), int(context.get("points_round", 0))))
+	var c: Dictionary = info.get("catch", {})
+	if not c.is_empty():   # round 8 (mockup 10): what you caught and your wrong taps
+		_add(_catch_tiles(c, int(context.get("points_round", 0))))
+	else:
+		_add(_tiles(float(info.get("accuracy", 0.0)), int(info.get("rt_median_ms", 0)), int(context.get("points_round", 0))))
 	_add_difficulty_card(info.get("changes", {}))   # this round: its start to now
-	_add_strip_card("This round", info.get("outcomes", []))
+	_add_strip_card("This round", info.get("outcomes", []), not c.is_empty())
 
 
 func show_completion(summary: Dictionary) -> void:
@@ -246,20 +296,25 @@ func show_completion(summary: Dictionary) -> void:
 	_clear_body()
 	if str(summary.get("mode", "")) == "assessment":
 		_add(UI.label("Assessment complete", "Eyebrow"))
-		_add(UI.label(spec_ref.display_name if spec_ref else "", "Title", true))
+		_add(_title_with_picture())
 		if str(context.get("series_kind", "")) != "":
 			_add(_parts_strip(int(context.get("parts", 3)), int(context.get("parts", 3))))
 		# "Your starting point is about 4 squares. You'll find it on Profile." (mockup 7)
 		_add(UI.label(str(summary.get("result_text", "You'll find it on Profile.")), "Muted", true))
 		await _await_button("Continue")
 		return
+	_add(_game_line())   # round 8 (mockup 3): so "Nice and steady" isn't read as a game's name
 	_add(UI.label("Game complete", "Eyebrow"))
 	_add(UI.label(_phrase(float(summary.get("accuracy", 0.0))), "Title", true))
-	_add(_tiles(float(summary.get("accuracy", 0.0)), int(summary.get("rt_median_ms", 0)), int(context.get("points_run", 0))))
+	var c: Dictionary = summary.get("catch", {})
+	if not c.is_empty():   # round 8 (mockup 10): the whole game's catches and wrong taps
+		_add(_catch_tiles(c, int(context.get("points_run", 0))))
+	else:
+		_add(_tiles(float(summary.get("accuracy", 0.0)), int(summary.get("rt_median_ms", 0)), int(context.get("points_run", 0))))
 	if spec_ref:   # the whole game: its start to its end
 		_add_difficulty_card(TaskRunner.describe_changes(spec_ref, summary.get("start_difficulty", {}), summary.get("end_difficulty", {})))
 	var info: Dictionary = summary.get("last_round", {})
-	_add_strip_card("Last round", info.get("outcomes", []))
+	_add_strip_card("Last round", info.get("outcomes", []), not c.is_empty())
 	await _await_button(str(context.get("next_label", "Next game")))
 
 
@@ -271,12 +326,38 @@ func show_part_done(info: Dictionary) -> bool:
 	var done := int(info.get("parts_done", 1))
 	var parts := int(info.get("parts", 3))
 	var left := parts - done
+	_add(_game_line())
 	_add(UI.label("Assessment", "Eyebrow"))
 	_add(UI.label("Part %d of %d done" % [done, parts], "Title", true))
-	_add(UI.label(spec_ref.display_name if spec_ref else "", "Subheading", true))
 	_add(_parts_strip(done, parts))
 	_add(UI.label("%d part%s left, about a minute each. Do the next one now, or later: it then comes first in your next session." % [left, "s" if left != 1 else ""], "Muted", true))
 	return await _await_choice("Next part now", "Later")
+
+
+func _title_with_picture() -> Control:
+	## Round 8 (15 Dec, mockups 3 and 6): the game's picture, 48 px, next to its name.
+	var name_label := UI.label(spec_ref.display_name if spec_ref else "", "Title", true)
+	if spec_ref == null:
+		return name_label
+	var row := UI.hbox(12)
+	row.add_child(GameTile.make(spec_ref.id, 48))
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(name_label)
+	return row
+
+
+func _game_line() -> Control:
+	## Round 8 (15 Dec, mockup 3): after a game, between rounds and between parts, a
+	## top line with the game's 40 px picture and its name.
+	var row := UI.hbox(12)
+	if spec_ref == null:
+		return row
+	row.add_child(GameTile.make(spec_ref.id, 40))
+	var name_label := UI.label(spec_ref.display_name, "Subheading", true)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(name_label)
+	return row
 
 
 static func _parts_strip(done: int, parts: int) -> Control:
@@ -350,6 +431,24 @@ static func _tiles(acc: float, rt_ms: int, points: int) -> HBoxContainer:
 	row.add_child(UI.stat_tile("%d%%" % int(round(acc * 100.0)), "right"))
 	row.add_child(UI.stat_tile(PlainUnits.seconds(rt_ms / 1000.0) + " s" if rt_ms > 0 else "-", "typical answer"))
 	row.add_child(UI.stat_tile("+%d" % points, "points", UIStyle.PROGRESS))
+	return row
+
+
+static func _catch_tiles(c: Dictionary, points: int) -> HBoxContainer:
+	## Round 8 (mockup 10), the games that count only what you should tap: "9" "of 12
+	## matches caught", "2" "wrong taps" ("1" "wrong tap"), "+109" "points".
+	var row := UI.hbox(10)
+	var wrong := int(c.get("false_taps", 0))
+	var tiles := [
+		UI.stat_tile(str(int(c.get("caught", 0))), "of %d %s" % [int(c.get("targets", 0)), str(c.get("label", "caught"))]),
+		UI.stat_tile(str(wrong), "wrong tap" if wrong == 1 else "wrong taps"),
+		UI.stat_tile("+%d" % points, "points", UIStyle.PROGRESS),
+	]
+	for t in tiles:
+		var cap := (t.get_child(0) as Control).get_child(1) as Label   # the caption may take two lines
+		cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cap.custom_minimum_size.x = UIStyle.px(60)
+		row.add_child(t)
 	return row
 
 
@@ -428,7 +527,10 @@ static func change_lines(ch: Dictionary) -> Array:
 	return out
 
 
-func _add_strip_card(title: String, outcomes: Array) -> void:
+func _add_strip_card(title: String, outcomes: Array, catch := false) -> void:
+	## catch (round 8, mockup 10): a game that counts only what you should tap says
+	## "missed" in place of "too slow"; its turns with nothing to tap have no dot.
+	outcomes = outcomes.filter(func(o): return str(o) != "none")
 	if outcomes.is_empty():
 		return
 	var card := UI.card(_overlay_body, "Card", 10)
@@ -440,7 +542,7 @@ func _add_strip_card(title: String, outcomes: Array) -> void:
 	strip.segment_colors = cols
 	card.add_child(strip)
 	var legend := UI.hbox(16)
-	for pair in [["right", UIStyle.ACCENT], ["wrong", UIStyle.ERROR], ["too slow", UIStyle.PROGRESS]]:
+	for pair in [["right", UIStyle.ACCENT], ["wrong", UIStyle.ERROR], ["missed" if catch else "too slow", UIStyle.PROGRESS]]:
 		var h := UI.hbox(6)
 		var dot := UIIcon.new("dot", pair[1], UIStyle.px(12))
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -451,6 +553,20 @@ func _add_strip_card(title: String, outcomes: Array) -> void:
 
 
 # ---- helpers for presentations ----
+
+## Round 8 (15 Dec, point 9): an answer button answers the moment a finger touches
+## it, with any finger. Godot's buttons answer when the finger lifts, and only the
+## first finger reaches them (as a mouse), so a touch in time with a late lift was
+## lost as "too slow" and a second finger did nothing. The touch itself now answers;
+## the button's own press (first finger, mouse, tests) still does too, so every
+## answer handler ignores a second call for the same tap.
+static func answer_on_touch(b: BaseButton, cb: Callable) -> void:
+	b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+	b.pressed.connect(cb)
+	b.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventScreenTouch and (ev as InputEventScreenTouch).pressed:
+			cb.call())
+
 
 var fb_chip: PanelContainer
 var _fb_icon: UIIcon
@@ -507,9 +623,27 @@ func show_chip(outcome: String, text: String) -> void:
 		bg = UIStyle.PROGRESS_DIM
 		kind = "clock"
 	fb_chip.add_theme_stylebox_override("panel", UIStyle.box(bg, 999, Color(0, 0, 0, 0), 0, 14, 8))
+	_fb_icon.visible = true   # the new-look chip may have hidden it or made it a dot
+	_fb_icon.custom_minimum_size = Vector2.ONE * UIStyle.px(16)
 	_fb_icon.kind = kind
 	_fb_icon.set_color(fg)
 	_fb_label.add_theme_color_override("font_color", fg)
+	_fb_label.text = text
+	fb_chip.visible = true
+
+
+func show_look_chip(text: String, dot: Variant = null) -> void:
+	## The words at the top during the new-look pause (mockup 8): blue-green on dark
+	## blue-green, with a dot in the new colour when there is one.
+	if fb_chip == null:
+		return
+	fb_chip.add_theme_stylebox_override("panel", UIStyle.box(UIStyle.ACCENT_DIM, 999, Color(0, 0, 0, 0), 0, 14, 8))
+	_fb_icon.visible = dot != null
+	if dot != null:
+		_fb_icon.kind = "dot"
+		_fb_icon.custom_minimum_size = Vector2.ONE * UIStyle.px(20)
+		_fb_icon.set_color(dot)
+	_fb_label.add_theme_color_override("font_color", UIStyle.ACCENT)
 	_fb_label.text = text
 	fb_chip.visible = true
 

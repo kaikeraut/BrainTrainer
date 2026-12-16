@@ -3,6 +3,8 @@ extends Control
 ## minute, done now or one per session; the first in a game sets its starting
 ## point. Games unlock by player level and locked ones say when. Wording from
 ## mockup 6 (14 Dec). Assessments only measure: no adaptation, no points.
+## Round 8 (15 Dec, mockup 3): each game shows its picture on the left; the
+## buttons stay 104 px wide ("Continue" needs it).
 
 const DUE_BLUE := Color("#8AB4F8")
 const RANK := {"in_progress": 0, "baseline": 1, "due": 2, "ok": 3, "locked": 4}
@@ -81,11 +83,17 @@ func _row(spec: TaskSpec, st: String) -> Control:
 		b.custom_minimum_size.x = UIStyle.px(104)
 		trailing = b
 	var row := UI.list_row(spec.display_name, "", trailing)
+	var words := row.get_child(0) as VBoxContainer
 	var sub := UI.label(text, "Small", true)
 	sub.add_theme_color_override("font_color", c)
-	(row.get_child(0) as VBoxContainer).add_child(sub)
+	words.add_child(sub)
+	var tile := GameTile.make(spec.id, 40, st == "locked")
+	row.add_child(tile)
+	row.move_child(tile, 0)
 	if st == "locked":
-		row.modulate = Color(1, 1, 1, 0.55)
+		# the tile fades itself, as one piece: a faded row would fade it twice
+		words.modulate = Color(1, 1, 1, 0.55)
+		trailing.modulate = Color(1, 1, 1, 0.55)
 	return row
 
 

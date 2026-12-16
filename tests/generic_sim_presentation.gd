@@ -81,3 +81,10 @@ func show_part_done(_info: Dictionary) -> bool:
 
 func show_replay_round(_info: Dictionary) -> bool:
 	return false
+
+
+var looks: Array = []
+
+
+func show_new_look(_stimulus: Dictionary, look: Dictionary) -> void:
+	looks.append(look)   # round 8: no 1.5 s wait in a headless sim

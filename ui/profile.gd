@@ -3,6 +3,8 @@ extends Control
 ## unlocked skill with its assessment result in the game's own unit and how far
 ## the game's difficulty has gone. Locked skills fold into one line. Tapping a
 ## skill opens its page (ui/skill.tscn). Never compares with other people.
+## Round 8 (15 Dec, mockup 3): each skill row shows its game's picture (Stroop's 3
+## skills all show Stroop's). At a glance and the locked skills get none.
 
 var locked_open := false
 
@@ -150,6 +152,13 @@ func _skill_row(sk: String, spec: TaskSpec, rows: Array, b: int) -> Control:
 	else:
 		v.add_child(UI.label("Difficulty reached: not trained yet", "Small", true))
 	var row := UI.hbox(10)
+	# round 8 (15 Dec, mockup 3): the game's picture on the left, at the top
+	var pic := MarginContainer.new()
+	pic.add_theme_constant_override("margin_top", UIStyle.px(1))
+	pic.add_theme_constant_override("margin_right", UIStyle.px(2))
+	pic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	pic.add_child(GameTile.make(spec.id, 40))
+	row.add_child(pic)
 	row.add_child(v)
 	var chev := UI.icon("chevron", UIStyle.MUTED, 18)
 	chev.size_flags_vertical = Control.SIZE_SHRINK_CENTER

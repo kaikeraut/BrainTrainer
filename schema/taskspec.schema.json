@@ -284,6 +284,20 @@
         },
         "success": {
           "$ref": "#/$defs/successRule"
+        },
+        "catch": {
+          "type": "object",
+          "required": [
+            "label"
+          ],
+          "additionalProperties": false,
+          "description": "Round 8 (15 Dec): only what the player should tap counts. A target tapped is caught, a target left alone is missed, a tap with nothing to tap is a wrong tap; a turn with nothing to tap, left alone, does not count. Score: max(0, caught - wrong taps) / targets. label names the catches on the round page: matches caught.",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
         }
       }
     },
@@ -525,9 +539,10 @@
           "enum": [
             "share10",
             "share20",
-            "grid"
+            "grid",
+            "row"
           ],
-          "description": "How the value reads (14 Dec): share10 '6 in 10', share20 '6 in 20', grid '3×3'."
+          "description": "How the value reads (14 Dec): share10 '6 in 10', share20 '6 in 20', grid '3×3', row: the side arrows plus the middle one (round 8: 4 reads '5')."
         },
         "values": {
           "type": "array",
@@ -537,8 +552,40 @@
             "minLength": 1
           },
           "description": "A word for each step from min to max (14 Dec), e.g. '+ only', '+ and −'."
+        },
+        "new_look": {
+          "type": "object",
+          "required": [
+            "up",
+            "down"
+          ],
+          "additionalProperties": false,
+          "description": "Round 8 (15 Dec): a change you can see on screen (a new button or symbol, a new kind of sum, a longer row, a bigger grid). Before the next item the new look shows on its own for about 1.5 s with these words at the top, and the next 3 answers can't change the level. {n} is the new value as a number (row: the whole row), {added} the new answer button's label, {symbol} the key symbol paired with it. An array gives words for each step from min to max.",
+          "properties": {
+            "up": {
+              "$ref": "#/$defs/lookWords"
+            },
+            "down": {
+              "$ref": "#/$defs/lookWords"
+            }
+          }
         }
       }
+    },
+    "lookWords": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "successRule": {
       "type": "object",
@@ -677,6 +724,11 @@
           "type": "string",
           "minLength": 1,
           "description": "14 Dec: a new edition of the assessment (Mental Rotation's levels 7 and 8). Rows from an earlier edition no longer count, so the next assessment sets a new starting point; they stay on the chart, greyed."
+        },
+        "edition_change": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Round 8: what changed in this edition, for the skill page: the assessment started counting only what you should tap. Default: the assessment got harder levels."
         }
       }
     },
@@ -708,7 +760,8 @@
             "ies",
             "accuracy",
             "dprime",
-            "rt_median"
+            "rt_median",
+            "catch"
           ]
         },
         "direction": {
@@ -732,6 +785,11 @@
           "type": "string",
           "minLength": 1,
           "description": "14 Dec: a new edition of the assessment (Mental Rotation's levels 7 and 8). Rows from an earlier edition no longer count, so the next assessment sets a new starting point; they stay on the chart, greyed."
+        },
+        "edition_change": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Round 8: what changed in this edition, for the skill page: the assessment started counting only what you should tap. Default: the assessment got harder levels."
         }
       }
     },

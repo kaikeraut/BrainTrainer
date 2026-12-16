@@ -5,12 +5,14 @@ extends Node
 ## it; a drag that starts anywhere on a long page moves it; a drag that starts on a
 ## button moves the page and does not press it; a tap still presses, also with a
 ## small wobble; a tap that changes page logs no engine error; the instructions page
-## before a game lets a drag through as well.
+## before a game lets a drag through as well. Round 8 (15 Dec): Choose games scrolls by a
+## drag from anywhere, like Games, a drag never ticks a game, and a tap on a row does.
 ## The driver lives under the root so it survives page changes.
 ## Run: godot --headless --path . res://tests/touch_test.tscn
 
 
 func _ready() -> void:
+	HowToCards.auto = false   # round 8: this test presses through the rules page itself; howto_test checks the cards
 	var driver := TouchDriver.new()
 	driver.name = "TouchDriver"
 	get_tree().root.add_child.call_deferred(driver)
@@ -81,6 +83,140 @@ class TouchDriver extends Node:
 		t.position = p * _scale()
 		await _send(t)
 
+	func _finger(p: Vector2, idx: int, down: bool) -> void:
+		var t := InputEventScreenTouch.new()
+		t.index = idx
+		t.pressed = down
+		t.position = p * _scale()
+		await _send(t)
+
+	func _answer_taps() -> void:
+		## Round 8 (15 Dec, point 9): an answer counts when the finger touches, with any
+		## finger, and only once; the grid ignores a second tap on the same square.
+		await _go("res://ui/about.tscn")
+		var host := Control.new()
+		host.set_anchors_preset(Control.PRESET_FULL_RECT)
+		get_tree().current_scene.add_child(host)
+		# a choice answers at touch-down, before the finger lifts
+		var cc: Node = load("res://presentations/choice_card.tscn").instantiate()
+		host.add_child(cc)
+		cc.setup(Tasks.get_spec("choice_reaction"), {})
+		var box := {}
+		var ask := func(p: Node, w: Dictionary) -> void: box["r"] = await p.open_input(w)
+		ask.call(cc, {"timeout_ms": 4000, "options": ["red", "blue"]})
+		await _frames(3)
+		var rc: Vector2 = cc.buttons["red"].get_global_rect().get_center()
+		await _finger(rc, 0, true)
+		await _frames(1)
+		check(box.has("r") and box["r"]["items"] == ["red"] and not box["r"]["timed_out"], "a choice answers when the finger touches, before it lifts %s" % [box.get("r", {})])
+		await _finger(rc, 0, false)
+		cc.queue_free()
+		# a second finger counts too (Dual N-Back: one finger on Place, one on Colour)
+		var ks: Node = load("res://presentations/keyset_stream.tscn").instantiate()
+		host.add_child(ks)
+		ks.setup(Tasks.get_spec("dual_nback"), {})
+		box.clear()
+		ask.call(ks, {"timeout_ms": 4000, "options": ["position_match", "color_match"]})
+		await _frames(3)
+		var p1: Vector2 = ks.buttons["position_match"].get_global_rect().get_center()
+		var p2: Vector2 = ks.buttons["color_match"].get_global_rect().get_center()
+		await _finger(p1, 0, true)
+		await _finger(p2, 1, true)
+		await _frames(1)
+		var items: Array = box.get("r", {}).get("items", [])
+		check(items.size() == 2 and items.has("position_match") and items.has("color_match"), "a second finger on another key counts as well %s" % [items])
+		await _finger(p2, 1, false)
+		await _finger(p1, 0, false)
+		# round 8 (mockups 6 and 7): after a mistake the right button lights up green and
+		# a wrong tap shows red; the 9 squares stay when the coloured square goes
+		ks.view.show_stimulus({"kind": "nback", "position": 4, "color_index": 1})
+		ks.show_feedback({"correct": false, "expected": ["position_match"], "response": ["color_match"], "kind": "correctness"}, "training")
+		var sb_pos: StyleBoxFlat = ks.styles["position_match"]
+		var sb_col: StyleBoxFlat = ks.styles["color_match"]
+		check(sb_pos.border_color == UIStyle.SUCCESS and sb_col.border_color == UIStyle.ERROR and ks._fb_label.text == "Not quite", "a wrong tap: the right button lights up green, the tapped one red, chip Not quite")
+		var rend: Control = ks.view._renderer
+		check(rend.visible and int(rend.pos) == -1, "the 9 squares stay on screen when the coloured square goes")
+		await _frames(30)
+		ks.show_feedback({"correct": false, "expected": ["position_match", "color_match"], "response": ["position_match"], "kind": "correctness"}, "training")
+		check(sb_pos.border_color == UIStyle.SUCCESS and sb_col.border_color == UIStyle.SUCCESS and ks._fb_label.text == "Not quite", "part right: both right buttons light up green, chip Not quite")
+		await _frames(30)
+		ks.show_feedback({"correct": false, "expected": ["color_match"], "response": [], "kind": "correctness"}, "training")
+		check(sb_col.border_color == UIStyle.SUCCESS and sb_pos.border_color == UIStyle.BORDER and ks._fb_label.text == "Missed", "a miss: the button to tap lights up, chip Missed")
+		await _frames(30)
+		ks.queue_free()
+		# the grid: a repeat tap on a square is ignored
+		for pat in [true, false]:
+			var gr: Node = load("res://presentations/spatial_span/grid_classic.tscn").instantiate()
+			host.add_child(gr)
+			gr.setup(Tasks.get_spec("grid_recall" if pat else "spatial_span"), {})
+			gr._build_grid(3)
+			gr.pattern = pat
+			box.clear()
+			ask.call(gr, {"timeout_ms": 3000, "item_count": 3, "open_after_ms": 0})
+			await _frames(3)
+			for cell in ([4, 4, 1, 4, 7] if pat else [4, 4, 1, 4]):
+				var c: Vector2 = gr.buttons[cell].get_global_rect().get_center()
+				await _finger(c, 0, true)
+				await _finger(c, 0, false)
+			await _frames(1)
+			var want := [4, 1, 7] if pat else [4, 1, 4]
+			var got: Array = box.get("r", {}).get("items", [])
+			check(got == want, "%s: a second tap on the same square is ignored (got %s)" % ["Grid Recall" if pat else "Spatial Span", got])
+			gr.queue_free()
+		await _new_look_screens(host)
+		host.queue_free()
+		await _frames(2)
+
+	func _card(host: Control, id: String) -> Node:
+		var c: Node = load("res://presentations/choice_card.tscn").instantiate()
+		host.add_child(c)
+		var s: TaskSpec = Tasks.get_spec(id)
+		c.setup(s, s.default_presentation().get("params", {}))
+		return c
+
+	func _new_look_screens(host: Control) -> void:
+		## Round 8 (15 Dec, mockups 8 and 9): a change you can see shows on its own for
+		## about 1.5 s before the next item; all five pauses run side by side here.
+		var crs: TaskSpec = Tasks.get_spec("choice_reaction")
+		var cr := _card(host, "choice_reaction")
+		cr._build_options(["red", "green"], {}, {})
+		var stc := {"kind": "blob", "options": ["red", "green", "blue"]}
+		cr.show_new_look(stc, TaskRunner.new_look(crs, crs.default_presentation()["params"]["option_labels"], {"alternatives": 2}, {"alternatives": 3}, {"options": ["red", "green"]}, stc))
+		var sys: TaskSpec = Tasks.get_spec("symbol_coding")
+		var sy := _card(host, "symbol_coding")
+		sy._build_options(["1", "2", "3", "4", "5"], {}, {})
+		var st6 := {"kind": "symbol_code", "legend": ["⌂", "∆", "◊", "⊕", "⌘", "♪"], "probe": "◊", "prompt": "Which digit?", "options": ["1", "2", "3", "4", "5", "6"]}
+		sy.show_new_look(st6, TaskRunner.new_look(sys, {}, {"key_size": 5}, {"key_size": 6}, {"options": ["1", "2", "3", "4", "5"]}, st6))
+		var fas: TaskSpec = Tasks.get_spec("flanker_search")
+		var fa := _card(host, "flanker_search")
+		var stf := {"kind": "arrows", "direction": "left", "flanker_direction": "right", "left_flankers": 2, "right_flankers": 2, "options": ["left", "right"], "prompt": "Which way?"}
+		fa.show_new_look(stf, TaskRunner.new_look(fas, {}, {"flankers": 2}, {"flankers": 4}, {"options": ["left", "right"]}, stf))
+		var nss: TaskSpec = Tasks.get_spec("number_sprint")
+		var ns := _card(host, "number_sprint")
+		ns._build_options(["11", "12", "13", "22"], {}, {})
+		var stn := {"kind": "text", "text": "14 - 6", "options": ["8", "9", "7", "18"]}
+		ns.show_new_look(stn, TaskRunner.new_look(nss, {}, {"operations": 1}, {"operations": 2}, {"options": ["11", "12", "13", "22"]}, stn))
+		var gl: Node = load("res://presentations/spatial_span/grid_classic.tscn").instantiate()
+		host.add_child(gl)
+		var gls: TaskSpec = Tasks.get_spec("spatial_span")
+		gl.setup(gls, {})
+		gl._build_grid(3)
+		gl.show_new_look({"grid": 4}, TaskRunner.new_look(gls, {}, {"grid": 3}, {"grid": 4}, {}, {}))
+		await _frames(3)
+		check(cr.buttons.size() == 3 and (cr.styles["blue"] as StyleBoxFlat).border_color == UIStyle.ACCENT and cr.fb_chip.visible and cr._fb_label.text == "New colour: BLUE" and cr._fb_icon.visible and cr._fb_icon.kind == "dot", "Choice Reaction: the new colour comes first, ringed, with New colour: BLUE and a blue dot")
+		var key: Control = sy.view._renderer
+		check(sy.buttons.size() == 6 and (sy.styles["6"] as StyleBoxFlat).border_color == UIStyle.ACCENT and key.probe.text == "" and key.cell_styles.size() == 6 and key.cell_styles[5].border_width_left == 3 and key.cell_styles[0].border_width_left == 0 and sy._fb_label.text == "New symbol: ♪ = 6" and not sy._fb_icon.visible, "Symbol Coding: the new pair and its button come first, ringed, with New symbol: ♪ = 6")
+		var row: Control = fa.view._renderer
+		check(row.visible and row.preview and row.left_n + 1 + row.right_n == 5 and row.prompt.text == "" and fa._fb_label.text == "Longer rows: 5 arrows", "Flanker: 5 grey dots where the arrows will go, with Longer rows: 5 arrows")
+		check(ns.current_options == ["11", "12", "13", "22"] and ns._fb_label.text == "New: take-away sums", "Number Sprint: the words only; the next answers don't show early")
+		check(gl.grid_n == 4 and gl.buttons.size() == 16 and gl.status.text == "Bigger grid: 4 by 4", "Spatial Span: the bigger grid comes first, with Bigger grid: 4 by 4")
+		await get_tree().create_timer(PresentationBase.NEW_LOOK_S + 0.25).timeout
+		check(not cr.fb_chip.visible and (cr.styles["blue"] as StyleBoxFlat).border_color != UIStyle.ACCENT and not sy.fb_chip.visible and gl.status.text == "", "after about 1.5 s the words and rings go by themselves")
+		sy.view.show_stimulus(st6)
+		check(key.probe.text == "◊" and key.cell_styles[5].border_width_left == 0, "Symbol Coding: then the symbol comes, without the ring")
+		for n in [cr, sy, fa, ns, gl]:
+			n.queue_free()
+
 	func _drag(p: Vector2, total: float, step: float) -> void:
 		## Finger down at p, up the screen by `total` in steps, then lifted.
 		await _down(p)
@@ -143,7 +279,7 @@ class TouchDriver extends Node:
 		errlog.take()
 
 		# every page: nothing keeps a drag from the page; a small wobble stays a tap
-		for page in ["main", "games", "assess", "profile", "reports", "settings", "about", "welcome", "who", "passcode", "people", "person"]:
+		for page in ["main", "games", "assess", "profile", "reports", "settings", "about", "welcome", "who", "passcode", "people", "person", "choose_games"]:
 			var root := await _go("res://ui/%s.tscn" % page)
 			var s := _scroll(root)
 			var blockers := _blockers(s)
@@ -172,6 +308,57 @@ class TouchDriver extends Node:
 						ok += 1
 				y += 120.0
 			check(room > 0 and total > 0 and ok == total and _scene() == nm, "%s: a drag from any of %d spots moves the page (%d did; %d px to scroll)" % [page, total, ok, room])
+
+		# round 8, 15 Dec: Choose games, with every game open so the list is long
+		var lv := int(Profile.progression["level"])
+		Profile.progression["level"] = 12
+		var cg := await _go("res://ui/choose_games.tscn")
+		var cs := _scroll(cg)
+		var croom := int(cs.get_v_scroll_bar().max_value - cs.size.y)
+		var cr := cs.get_global_rect()
+		var ctotal := 0
+		var cok := 0
+		var cy := cr.position.y + 40.0
+		while cy < cr.end.y - 20.0 and _scene() == "ChooseGames":
+			for fx in [0.1, 0.5, 0.9]:
+				await _to_top(cs)
+				await _drag(Vector2(cr.position.x + cr.size.x * fx, cy), 250.0, 25.0)
+				ctotal += 1
+				if _scene() == "ChooseGames" and cs.scroll_vertical > 0:
+					cok += 1
+			cy += 120.0
+		check(croom > 0 and ctotal > 0 and cok == ctotal and _scene() == "ChooseGames", "choose games: a drag from any of %d spots moves the page (%d did; %d px to scroll)" % [ctotal, cok, croom])
+		check(cg.picked.is_empty(), "choose games: a drag over the rows ticks no game (%s)" % [cg.picked])
+		for id in ["spatial_span", "number_sprint"]:
+			var crow: Button = cg.find_child("Row_" + id, true, false)
+			cs.ensure_control_visible(crow)
+			await _settle(cs)
+			var cc := crow.get_global_rect().intersection(cs.get_global_rect()).get_center()
+			await _down(cc)
+			await _move(cc + Vector2(0, -6), Vector2(0, -6))
+			await _up(cc + Vector2(0, -6))
+			await _frames(2)
+		check(cg.picked == ["spatial_span", "number_sprint"] and cg.used_label.text == "3 of 5 min used", "choose games: a tap on a row ticks the game, also with a 6 px wobble (%s)" % [cg.picked])
+		cg._toggle("stroop_gonogo")
+		var grey: Button = cg.find_child("Row_choice_reaction", true, false)
+		cs.ensure_control_visible(grey)
+		await _settle(cs)
+		var gc := grey.get_global_rect().intersection(cs.get_global_rect()).get_center()
+		await _down(gc)
+		await _up(gc)
+		await _frames(2)
+		check(grey.disabled and not cg.picked.has("choice_reaction"), "choose games: a tap on a grey row ticks nothing")
+		var srow: Button = cg.find_child("Row_spatial_span", true, false)
+		cs.ensure_control_visible(srow)
+		await _settle(cs)
+		var sc := srow.get_global_rect().intersection(cs.get_global_rect()).get_center()
+		await _down(sc)
+		await _up(sc)
+		await _frames(2)
+		check(not cg.picked.has("spatial_span") and not grey.disabled, "choose games: a second tap unticks it, and the grey row can be picked again")
+		Profile.progression["level"] = lv
+		Profile.player["game_picks"] = []
+		Profile.player["games_mode"] = "auto"
 
 		# a drag that starts on a button moves the page and does not press it
 		var gm := await _go("res://ui/games.tscn")
@@ -233,6 +420,8 @@ class TouchDriver extends Node:
 		while _scene() != "Summary" and t < 5.0:
 			await get_tree().process_frame
 			t += get_process_delta_time()
+
+		await _answer_taps()
 
 		OS.remove_logger(errlog)
 		print("")

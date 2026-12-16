@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "dual_task",
-  "version": 1,
+  "version": 2,
   "name": "Dual Task",
   "description": "A letter appears in the top half and a digit in the bottom half at the same time. Press LETTER when the letter is a vowel and NUMBER when the digit is even. On any trial that can mean both keys, one key, or none.",
   "instructions": [
@@ -44,13 +44,14 @@
     "secondary": ["dprime", "rt_median", "commission_rate", "credit"],
     "error_types": ["omission", "commission", "anticipation"],
     "anticipation_ms": 150,
-    "success": { "rule": "correct" }
+    "success": { "rule": "correct" },
+    "catch": { "label": "right taps" }
   },
   "training": {
     "trials_per_round": 30,
     "rounds": 3,
     "practice_trials": 6,
-    "adaptation": { "scope": "round", "round_harder_accuracy": 0.85, "round_easier_accuracy": 0.6 },
+    "adaptation": { "scope": "round", "round_harder_accuracy": 0.8, "round_easier_accuracy": 0.5 },
     "feedback": { "immediate": true, "show_correct_answer": false, "sound": true, "end_of_round_summary": true },
     "confidence_overlay": true
   },
@@ -58,11 +59,13 @@
     "type": "fixed_block",
     "difficulty": { "isi_ms": 1800, "target_rate": 0.4, "exposure_ms": 800 },
     "trials": 60,
-    "score": "accuracy",
+    "score": "catch",
     "direction": "higher_better",
     "sigma_ref": 0.08,
     "familiarization_trials": 6,
-    "unit": {"kind": "percent_right", "name": "% right", "phrase": "right", "describe": "Answers right, out of 100."}
+    "edition": "catch-score",
+    "edition_change": "the assessment started counting only what you should tap",
+    "unit": {"kind": "percent_right", "name": "% right", "phrase": "right", "describe": "Your right taps, take away your wrong taps, out of 100."}
   },
   "presentations": [
     { "id": "split_screen", "scene": "res://presentations/keyset_stream.tscn", "name": "Split screen", "default": true,
@@ -74,6 +77,6 @@
     "tags": ["attention", "divided_attention", "inhibition", "v1"],
     "paradigm": "Dual-task paradigm (concurrent vowel / even-number decisions)",
     "unlock": { "level": 12 },
-    "changelog": ["1: initial"]
+    "changelog": ["1: initial", "2: round 8 (15 Dec): only what you should tap counts (measures.catch, assessment score catch); level up at 80%, down under 50%; new assessment edition"]
   }
 }

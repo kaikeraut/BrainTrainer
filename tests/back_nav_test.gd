@@ -9,6 +9,7 @@ extends Node
 
 
 func _ready() -> void:
+	HowToCards.auto = false   # round 8: this test presses through the rules page itself; howto_test checks the cards
 	var driver := BackDriver.new()
 	driver.name = "BackDriver"
 	get_tree().root.add_child.call_deferred(driver)
@@ -113,6 +114,28 @@ class BackDriver extends Node:
 		await _go("res://ui/games.tscn")
 		await _back()
 		check(_scene() == "Main", "games: back goes Home")
+
+		# round 8, 15 Dec: Home's Choose games opens its page; back and the arrow go Home
+		var hm := await _go("res://ui/main.tscn")
+		_find_button(hm, "Choose games").pressed.emit()
+		await _frames()
+		check(_scene() == "ChooseGames", "home: Choose games opens the Choose games page")
+		await _back()
+		check(_scene() == "Main" and Profile.games_mode() == "auto", "choose games: Android back goes Home, on Auto when no game was ever picked")
+		var cg := await _go("res://ui/choose_games.tscn")
+		cg._toggle("stroop_gonogo")
+		_find_icon_button(cg).pressed.emit()
+		await _frames()
+		check(_scene() == "Main" and Profile.games_mode() == "auto", "choose games: the arrow goes Home too, and back doesn't keep new ticks")
+		Profile.set_game_picks(["stroop_gonogo"])
+		Profile.set_games_mode("auto")
+		hm = await _go("res://ui/main.tscn")
+		_find_button(hm, "Choose games").pressed.emit()
+		await _frames()
+		await _system_back()
+		check(_scene() == "Main" and Profile.games_mode() == "choose" and Profile.game_picks() == ["stroop_gonogo"], "choose games: back keeps the earlier picks")
+		Profile.player["game_picks"] = []
+		Profile.set_games_mode("auto")
 
 		# Assessments goes back to where it was opened from
 		var home := await _go("res://ui/main.tscn")
@@ -262,10 +285,10 @@ class BackDriver extends Node:
 		check(ses.sheet_open and ses.back_sheet.is_visible_in_tree(), "leave: leaving again with the sheet open keeps it open")
 		_find_button(ses.back_sheet, "End session").pressed.emit()
 		var t := 0.0
-		while _scene() != "Summary" and t < 5.0:
+		while _scene() != "Main" and t < 5.0:
 			await get_tree().process_frame
 			t += get_process_delta_time()
-		check(_scene() == "Summary", "leave: End session then ends it")
+		check(_scene() == "Main" and Profile.last_session_summary.is_empty(), "leave: End session before any answer goes straight back Home (round 8)")
 		await _go("res://ui/main.tscn")
 		get_tree().notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
 		get_tree().notification(NOTIFICATION_APPLICATION_PAUSED)

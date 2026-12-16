@@ -114,6 +114,24 @@ def semantic(spec, errs):
                 count = int(round(abs(d["max"] - d["min"]) / abs(d["step"]))) + 1
                 if len(d["values"]) != count: e(f"difficulty.dimensions.{name}: {count} steps need {count} values, not {len(d['values'])}")
             if fmt: e(f"difficulty.dimensions.{name}: give format or values, not both")
+        if fmt == "row" and d["type"] != "int": e(f"difficulty.dimensions.{name}: row needs an int dimension")
+        # round 8 (15 Dec): a change you can see shows on its own first; words for going up and down
+        if "new_look" in d:
+            if d["type"] != "int": e(f"difficulty.dimensions.{name}: new_look needs an int dimension")
+            count = int(round(abs(d["max"] - d["min"]) / abs(d["step"]))) + 1
+            for way in ("up", "down"):
+                w = d["new_look"].get(way)
+                texts = w if isinstance(w, list) else [w]
+                if isinstance(w, list) and len(w) != count:
+                    e(f"difficulty.dimensions.{name}.new_look.{way}: {count} steps need {count} entries, not {len(w)}")
+                for x in texts:
+                    for ph in re.findall(r"\{([^}]*)\}", str(x)):
+                        if ph not in ("n", "added", "symbol"):
+                            e(f"difficulty.dimensions.{name}.new_look.{way}: unknown placeholder {{{ph}}}")
+            if isinstance(d["new_look"].get("up"), list) and d["new_look"]["up"][0]:
+                e(f"difficulty.dimensions.{name}.new_look.up: the first step can't be reached going up, so its words must be empty")
+            if isinstance(d["new_look"].get("down"), list) and d["new_look"]["down"][-1]:
+                e(f"difficulty.dimensions.{name}.new_look.down: the last step can't be reached going down, so its words must be empty")
     # 4-5 assessment
     a = spec["assessment"]
     if a.get("type") == "ladder":
@@ -134,13 +152,18 @@ def semantic(spec, errs):
         if extra: e(f"assessment.difficulty: unknown dimensions {sorted(extra)}")
     # 5a editions (14 Dec) share the band field with age bands, so a task has one or the other
     if "edition" in a and spec.get("age_bands"): e("assessment.edition: a task with age_bands cannot also have an edition")
+    if "edition_change" in a and "edition" not in a: e("assessment.edition_change: only an assessment with an edition says what changed")
+    # 5a2 catch games (round 8, 15 Dec): only what the player should tap counts
+    if "catch" in spec["measures"] and spec["response"]["type"] not in ("set", "go_nogo"):
+        e("measures.catch: only games with keys to tap (response set or go_nogo) can count catches")
+    if a.get("score") == "catch" and "catch" not in spec["measures"]: e("assessment.score catch: needs measures.catch")
     # 5b plain unit for the result (14 Dec): how players read the score
     u = a.get("unit", {})
     kind = u.get("kind")
     if a.get("type") == "ladder" and kind not in ("ladder_dim", "ladder_level"):
         e("assessment.unit: a ladder needs kind ladder_dim or ladder_level")
     if a.get("type") == "fixed_block":
-        want = {"rt_median": "seconds", "ies": "seconds", "accuracy": "percent_right", "dprime": "points"}.get(a.get("score"))
+        want = {"rt_median": "seconds", "ies": "seconds", "accuracy": "percent_right", "catch": "percent_right", "dprime": "points"}.get(a.get("score"))
         if kind != want: e(f"assessment.unit: score {a.get('score')} needs kind {want}, not {kind}")
     if kind == "ladder_dim" and not u.get("did"): e("assessment.unit: ladder_dim needs did, the verb for one try")
     if kind != "ladder_dim" and "did" in u: e("assessment.unit.did: only kind ladder_dim has a verb")
