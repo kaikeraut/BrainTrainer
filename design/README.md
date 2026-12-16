@@ -168,3 +168,7 @@ The decisions are in the scope change log (rows 2026-12-16, round 10); the Home 
 Tests: `reports_test` (This week, Profile's score lines), `wording_test` (Which games? and Home), `ui_smoke_test` (Home, Which games?, one Profile row per game), `back_nav_test` (Start session, Choose games and back), `touch_test` (Which games? scrolls).
 
 Version 0.7.0 (code 7): round 10 (`project.godot`, `export_presets.cfg`, `ui/kit/brand.gd`).
+
+## Version 1.0.0 - the end of v1 (16 Dec, user decision)
+
+Version 1.0.0 (code 8), tagged `v1.0.0`: the v1 game as it stands before v2 starts: all six phases, rounds 7 to 10 and the teal Games card (`project.godot`, `export_presets.cfg`, `ui/kit/brand.gd`). Left from v1 for later: the Reduce motion and Left-handed layout switches in Settings don't change anything yet, there are no sounds, and Dual N-Back has one presentation.
