@@ -361,9 +361,12 @@ func store_difficulty(spec: TaskSpec, d: Dictionary, memory: Dictionary = {}) ->
 	save_state()
 
 
+const XP_PER_LEVEL := 500   # each level takes 500 XP (Home's level bar, round 10)
+
+
 func add_points(p: int) -> void:
 	progression["xp"] = int(progression.get("xp", 0)) + p
-	progression["level"] = 1 + int(progression["xp"]) / 500
+	progression["level"] = 1 + int(progression["xp"]) / XP_PER_LEVEL
 	save_state()
 
 

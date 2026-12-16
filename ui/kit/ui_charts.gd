@@ -83,6 +83,48 @@ class DayBars extends Control:
 				UICharts.text_at(self, Vector2(cx, base + UIStyle.px(28)), str(e["bottom"]), 11, col, HORIZONTAL_ALIGNMENT_CENTER, today)
 
 
+## Home's This week (round 10, 16 Dec, style A): one bar per day, Monday to Sunday,
+## as high as the day's score out of 1000, with the score above it. Today's bar is
+## bright and its letter bold; a day without plays is a thin line, darker for the
+## days still to come. days: [{score, today, future}] from ScoreHistory.week.
+class WeekBars extends Control:
+	const LETTERS := ["M", "T", "W", "T", "F", "S", "S"]
+	var days: Array = []
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(0, UIStyle.px(124))
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var n := days.size()
+		if n == 0:
+			return
+		var base := size.y - float(UIStyle.px(22))
+		var plot_h := base - float(UIStyle.px(18))
+		var gap := float(UIStyle.px(7))
+		var bw := (size.x - gap * (n - 1)) / n
+		for i in n:
+			var e: Dictionary = days[i]
+			var x := i * (bw + gap)
+			var cx := x + bw / 2.0
+			var today := bool(e.get("today", false))
+			var v := float(e.get("score", -1.0))
+			if v < 0.0:
+				var line_c := UIStyle.SURFACE_HI if bool(e.get("future", false)) else UIStyle.BORDER
+				draw_style_box(UIStyle.box(line_c, 1.5), Rect2(x, base - UIStyle.px(3), bw, UIStyle.px(3)))
+			else:
+				var h := maxf(plot_h * clampf(v / float(PlayScore.MAX_SCORE), 0.0, 1.0), float(UIStyle.px(4)))
+				var sb := StyleBoxFlat.new()
+				sb.bg_color = UIStyle.ACCENT if today else UIStyle.ACCENT_MID
+				sb.corner_radius_top_left = UIStyle.px(4)
+				sb.corner_radius_top_right = UIStyle.px(4)
+				sb.anti_aliasing = true
+				draw_style_box(sb, Rect2(x, base - h, bw, h))
+				UICharts.text_at(self, Vector2(cx, base - h - UIStyle.px(5)), str(int(round(v))), 11, UIStyle.ACCENT if today else UIStyle.MUTED, HORIZONTAL_ALIGNMENT_CENTER, today)
+			UICharts.text_at(self, Vector2(cx, base + UIStyle.px(16)), str(LETTERS[i % 7]), 11, UIStyle.TEXT if today else UIStyle.FAINT, HORIZONTAL_ALIGNMENT_CENTER, today)
+
+
 ## How you felt (16 Dec, sketch A): one check-in answer over the last 7 days.
 ## levels: its 3 answers, best first ("Sharp", "OK", "Tired"); days: [{top,
 ## bottom, today, values}] where values holds 1 to 3 for each session that day,

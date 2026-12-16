@@ -124,27 +124,39 @@ class BackDriver extends Node:
 		await _back()
 		check(_scene() == "Main", "games: back goes Home")
 
-		# round 8, 15 Dec: Home's Choose games opens its page; back and the arrow go Home
+		# round 10, 16 Dec: Home's Start session opens "Which games?"; its Choose games
+		# opens the Choose games page, whose back and arrow go to Which games?; the
+		# back of Which games? goes Home with the check-in answers kept
+		Profile.pending_session = {}
 		var hm := await _go("res://ui/main.tscn")
-		_find_button(hm, "Choose games").pressed.emit()
+		_find_button(hm, "Start session").pressed.emit()
 		await _frames()
-		check(_scene() == "ChooseGames", "home: Choose games opens the Choose games page")
+		check(_scene() == "WhichGames", "home: Start session opens Which games?")
+		_find_button(get_tree().current_scene, "Choose games").pressed.emit()
+		await _frames()
+		check(_scene() == "ChooseGames", "which games: Choose games opens the Choose games page")
 		await _back()
-		check(_scene() == "Main" and Profile.games_mode() == "auto", "choose games: Android back goes Home, on Auto when no game was ever picked")
+		check(_scene() == "WhichGames" and Profile.games_mode() == "auto", "choose games: Android back goes to Which games?, on Auto when no game was ever picked")
 		var cg := await _go("res://ui/choose_games.tscn")
 		cg._toggle("stroop_gonogo")
 		_find_icon_button(cg).pressed.emit()
 		await _frames()
-		check(_scene() == "Main" and Profile.games_mode() == "auto", "choose games: the arrow goes Home too, and back doesn't keep new ticks")
+		check(_scene() == "WhichGames" and Profile.games_mode() == "auto", "choose games: the arrow goes back too, and back doesn't keep new ticks")
 		Profile.set_game_picks(["stroop_gonogo"])
 		Profile.set_games_mode("auto")
-		hm = await _go("res://ui/main.tscn")
-		_find_button(hm, "Choose games").pressed.emit()
+		var wg := await _go("res://ui/which_games.tscn")
+		_find_button(wg, "Choose games").pressed.emit()
 		await _frames()
 		await _system_back()
-		check(_scene() == "Main" and Profile.games_mode() == "choose" and Profile.game_picks() == ["stroop_gonogo"], "choose games: back keeps the earlier picks")
+		check(_scene() == "WhichGames" and Profile.games_mode() == "choose" and Profile.game_picks() == ["stroop_gonogo"], "choose games: back keeps the earlier picks")
+		Profile.pending_session = {"duration_s": 600, "alertness": 3, "mood": 1}
+		await _go("res://ui/which_games.tscn")
+		await _system_back()
+		var hm2 := get_tree().current_scene
+		check(_scene() == "Main" and int(hm2.alertness) == 3 and int(hm2.mood) == 1, "which games: back goes Home with the check-in answers kept")
 		Profile.player["game_picks"] = []
 		Profile.set_games_mode("auto")
+		Profile.pending_session = {}
 
 		# Assessments goes back to where it was opened from
 		var home := await _go("res://ui/main.tscn")

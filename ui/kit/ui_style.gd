@@ -24,6 +24,19 @@ const ERROR_DIM := Color("#3A1A20")
 const SUCCESS := Color("#7ED99A")
 const NIGHT := Color("#121634")
 
+## Round 10 (16 Dec, user decision): each game's picture takes the colour of its skill
+## group, wherever it shows. The colours only group the games: their names and
+## pictures tell them apart. Keys are the group names in data/skill_texts.json.
+const GROUP_COLOR := {
+	"Memory": Color("#C26AE0"),
+	"Attention": Color("#2BB0D6"),
+	"Processing Speed": Color("#C9A227"),
+	"Executive Function": Color("#E76624"),
+	"Reasoning": Color("#5B6FF0"),
+	"Visuospatial Ability": Color("#1F9E6E"),
+	"Numerical Ability": Color("#F08CB4"),
+}
+
 static var _theme: Theme
 static var _bold: FontVariation
 static var _regular: FontVariation

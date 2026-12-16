@@ -147,19 +147,26 @@ static func index_of(z: float) -> float:
 	return 100.0 + 15.0 * clampf(z, -3.0, 3.0)
 
 
-static func row_status(spec: TaskSpec, rows: Array, parts_done: int, b: int) -> Dictionary:
-	## Profile's line under a skill (mockup 1). kind: none, parts, start, better, same, worse.
+static func score_status(spec: TaskSpec, rows: Array, parts_done: int, now_score: float, start_score: int, b: int) -> Array:
+	## Profile's lines under a game (round 10, 16 Dec, user decision): scores out of 1000
+	## instead of the game's own units. now_score: the average of the last 3 plays, as on
+	## Reports (-1 with none); start_score: the first assessment's score (-1 with none).
+	## [{kind, text}], kind: "score", "start", "parts" or "none".
 	var own := own_rows(spec, rows)
-	if own.is_empty():
-		if parts_done > 0:
-			return {"kind": "parts", "text": "Starting point: %d of %d parts done" % [parts_done, Profile.PARTS]}
-		return {"kind": "none", "text": "Starting point not measured yet"}
-	var start: Dictionary = own[0]
-	if own.size() == 1:
-		return {"kind": "start", "text": "Starting point (%s): %s" % [day_text(str(start["ts"]), b), PlainUnits.text(spec, float(start["raw_score"]))]}
-	var latest: Dictionary = own[-1]
-	var z := z_change(spec, start, latest)
-	return {"kind": PlainUnits.verdict(z), "text": PlainUnits.compare_text(spec, float(start["raw_score"]), float(latest["raw_score"]), z, index_of(z))}
+	var out: Array = []
+	if now_score >= 0.0 and not own.is_empty() and start_score >= 0:
+		return [{"kind": "score", "text": "Score now %d · Starting point %d" % [int(round(now_score)), start_score]}]
+	if now_score >= 0.0:
+		out.append({"kind": "score", "text": "Score now %d" % int(round(now_score))})
+	if not own.is_empty():
+		var day := day_text(str(own[0]["ts"]), b)
+		# a test from before scores whose answers are gone has no score: just its day
+		out.append({"kind": "start", "text": ("Starting point (%s): %d" % [day, start_score]) if start_score >= 0 else "Starting point measured on %s" % day})
+	elif parts_done > 0:
+		out.append({"kind": "parts", "text": "Starting point: %d of %d parts done" % [parts_done, Profile.PARTS]})
+	else:
+		out.append({"kind": "none", "text": "Starting point not measured yet"})
+	return out
 
 
 static func tries(spec: TaskSpec, row: Dictionary) -> Array:

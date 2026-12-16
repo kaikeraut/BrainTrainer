@@ -260,16 +260,15 @@ func _test_view_sentences() -> void:
 	var cr := {"id": "cr", "task_id": "choice_reaction", "raw_score": 646.0, "direction": "lower_better", "ts": "2026-12-14 03:55:55", "details": {"accuracy": 0.964912280701754, "rt_median_ms": 646.0}}
 	var pa := {"id": "pa", "task_id": "pair_association", "raw_score": 3.16666666666667, "direction": "higher_better", "ts": "2026-12-14 04:15:32", "details": {"climbs": [2.33333333333333, 4.0], "max_level": 7}}
 	var ns := {"id": "ns", "task_id": "number_sprint", "band": "13+", "raw_score": 3619.5, "direction": "lower_better", "ts": "2026-12-14 03:40:53", "details": {"accuracy": 0.666666666666667, "rt_median_ms": 2413.0}}
-	# Profile rows (mockup 1)
-	check(SkillView.row_status(span, [ss, st], 0, b)["text"] == "Starting point (14 Dec): about 4 squares in a row", "profile: Spatial Memory reads 'Starting point (14 Dec): about 4 squares in a row'")
-	check(SkillView.row_status(stroop, [ss, st], 0, b)["text"] == "Starting point (14 Dec): 1.04 s per correct answer", "profile: Inhibitory Control reads '1.04 s per correct answer'")
-	check(SkillView.row_status(Tasks.get_spec("choice_reaction"), [cr], 0, b)["text"] == "Starting point (14 Dec): 0.65 s per answer", "profile: Reaction Time reads '0.65 s per answer'")
-	check(SkillView.row_status(Tasks.get_spec("pair_association"), [pa], 0, b)["text"] == "Starting point (14 Dec): about 4 pairs", "profile: Associative Memory reads 'about 4 pairs'")
-	check(SkillView.row_status(Tasks.get_spec("number_sprint"), [ns], 0, b)["text"] == "Starting point (14 Dec): 3.6 s per correct answer", "profile: Mental Arithmetic reads '3.6 s per correct answer'")
-	check(SkillView.row_status(span, [], 1, b)["text"] == "Starting point: 1 of 3 parts done", "profile: a series in progress reads '1 of 3 parts done'")
-	check(SkillView.row_status(span, [], 0, b)["text"] == "Starting point not measured yet", "profile: no assessment reads 'not measured yet'")
+	# Profile rows (round 10, 16 Dec): scores out of 1000 instead of the game's own units
+	var texts := func(lines: Array) -> Array: return lines.map(func(e): return str(e["text"]))
+	check(texts.call(SkillView.score_status(span, [ss, st], 0, -1.0, 365, b)) == ["Starting point (14 Dec): 365"], "profile: a starting point and no play yet reads 'Starting point (14 Dec): 365'")
+	check(texts.call(SkillView.score_status(stroop, [ss, st], 0, 411.6, 365, b)) == ["Score now 412 · Starting point 365"], "profile: both scores on one line, the score now rounded")
+	check(texts.call(SkillView.score_status(Tasks.get_spec("number_sprint"), [ns], 0, 500.0, -1, b)) == ["Score now 500", "Starting point measured on 14 Dec"], "profile: a test from before scores without its answers gives just its day")
+	check(texts.call(SkillView.score_status(span, [], 1, 400.0, -1, b)) == ["Score now 400", "Starting point: 1 of 3 parts done"], "profile: plays, with the assessment part done")
+	check(texts.call(SkillView.score_status(span, [], 0, -1.0, -1, b)) == ["Starting point not measured yet"], "profile: nothing yet reads 'not measured yet'")
+	check(SkillView.score_status(span, [], 0, 400.0, -1, b).map(func(e): return str(e["kind"])) == ["score", "none"], "profile: the line asking for an assessment is its own line")
 	var later := ss.merged({"id": "ss2", "raw_score": 3.0, "ts": "2026-12-28 03:31:33"}, true)
-	check(SkillView.row_status(span, [ss, later], 0, b)["kind"] == "better", "profile: a later, higher result is 'better'")
 	# Skill page (mockup 2)
 	check(SkillView.start_detail(span, ss, b) == "From your first assessment on 14 Dec: you repeated 5 squares in a row twice, and 3 once.", "skill page: the three tries in words (%s)" % SkillView.start_detail(span, ss, b))
 	var d := {"span": 3, "isi_ms": 800, "grid": 3}
@@ -418,6 +417,17 @@ func _test_score_history() -> void:
 		many.append({"ts": Time.get_datetime_string_from_unix_time(Time.get_unix_time_from_datetime_string("2026-11-01 03:00:00") + i * SkillView.DAY, true), "score": 400 + i, "reach": 0.3})
 	var last := ScoreHistory.buckets(many, "day", 330)
 	check(last.size() == ScoreHistory.SHOWN["day"] and str(last[-1]["label"]) == "20 Nov", "graph: the latest 14 days at most")
+	# Home's This week (round 10): Monday to Sunday; a day is the average of the games played
+	# that day, each game once with its own average for the day
+	var wk := ScoreHistory.week(specs, runs + [_play("d2", "spatial_span", "2026-12-15 07:00:00", 620, 0.43)], {}, 330, now)
+	check(wk.map(func(e): return str(e["day"])) == ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"], "this week: Monday 14 Dec to Sunday 20 Dec (%s)" % [wk.map(func(e): return e["day"])])
+	check(is_equal_approx(float(wk[0]["score"]), 520.0), "this week: Monday, one game played: its score (%s)" % [wk[0]["score"]])
+	check(is_equal_approx(float(wk[1]["score"]), 547.5), "this week: Tuesday, 4 games: Spatial Span's 2 plays count as one game (580 and 620 make 600), then (600 + 700 + 590 + 300) / 4 (%s)" % [wk[1]["score"]])
+	check(float(wk[2]["score"]) < 0.0 and bool(wk[2]["today"]) and not bool(wk[2]["future"]), "this week: today, not played yet")
+	check(wk.slice(3).all(func(e): return float(e["score"]) < 0.0 and bool(e["future"]) and not bool(e["today"])), "this week: Thursday to Sunday are still to come")
+	check(ScoreHistory.week(specs, [], {}, 330, now).all(func(e): return float(e["score"]) < 0.0), "this week: no plays, no bars")
+	var sunday := ScoreHistory.week(specs, runs, {}, 330, Time.get_unix_time_from_datetime_string("2026-12-20 12:00:00"))
+	check(str(sunday[0]["day"]) == "2026-12-14" and bool(sunday[6]["today"]), "this week: on Sunday the week still starts on Monday")
 	check(ScoreHistory.axis([402.0, 478.0, 365.0], 100.0, 1000.0) == [300.0, 400.0, 500.0], "graph: score lines 300, 400, 500 (%s)" % [ScoreHistory.axis([402.0, 478.0, 365.0], 100.0, 1000.0)])
 	check(ScoreHistory.axis([40.0, 46.0], 10.0, 100.0) == [40.0, 50.0], "graph: difficulty lines 40% and 50%")
 	check(ScoreHistory.axis([0.0, 1000.0], 100.0, 1000.0) == [0.0, 250.0, 500.0, 750.0, 1000.0], "graph: the whole range in 4 steps")

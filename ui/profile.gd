@@ -5,6 +5,11 @@ extends Control
 ## skill opens its page (ui/skill.tscn). Never compares with other people.
 ## Round 8 (15 Dec, mockup 3): each skill row shows its game's picture (Stroop's 3
 ## skills all show Stroop's). At a glance and the locked skills get none.
+## Round 10 (16 Dec, user decisions): one row per game, titled with its main skill
+## (targets.primary[0]) and "Also trains ..." for its other skills, so a game no longer
+## shows the same numbers under several names. The row gives scores out of 1000, the
+## same numbers as Reports: the score now (the average of the last 3 plays) and the
+## starting point's score (the first assessment), instead of the game's own units.
 
 var locked_open := false
 
@@ -40,23 +45,19 @@ func _build() -> void:
 	ab.custom_minimum_size.x = UIStyle.px(124)
 	chips.add_child(ab)
 	col.add_child(chips)
-	col.add_child(UI.label("A game checks and challenges each skill. Your starting point is your first assessment result in that game. Later assessments are compared with it, never with other people.", "Muted", true))
+	col.add_child(UI.label("Each row is one game, named after the main skill it trains. Scores are out of 1000. Score now: the average of your last 3 plays. Starting point: the score of your first assessment. You're only compared with yourself, never with other people.", "Muted", true))
 
 	var specs := Tasks.all()
-	var rows := Tasks.rows_in_band(Store.read_all("assessments"))
-	_glance(col, specs, rows, b)
+	var tests := Store.read_all("assessments")
+	var rows := Tasks.rows_in_band(tests)
+	var runs := Store.read_all("task_runs")
+	var by_run := Reports.trials_by_run(Store.read_all("trials")) if ScoreHistory.needs_answers(runs, tests) else {}
+	_glance(col, specs, rows, runs, by_run, b)
 
-	# unlocked skills by group; inside a group in unlock order, then the game's own order
+	# unlocked games by group (the group of the main skill), inside a group in unlock order
 	var ordered := SkillView.unlock_order(specs)
-	var locked: Array = []
 	for g in Tasks.skill_groups():
-		var open: Array = []
-		for spec in ordered:
-			for sk in spec.data["targets"]["primary"]:
-				if not (g["skills"] as Array).has(sk):
-					continue
-				if Profile.is_unlocked(spec.id):
-					open.append([str(sk), spec])
+		var open: Array = ordered.filter(func(spec): return Profile.is_unlocked(spec.id) and (g["skills"] as Array).has(SkillView.first_skill(spec)))
 		if open.is_empty():
 			continue
 		col.add_child(UI.label(str(g["name"]), "Eyebrow"))
@@ -64,21 +65,18 @@ func _build() -> void:
 		for i in open.size():
 			if i > 0:
 				card.add_child(UI.divider())
-			card.add_child(_skill_row(open[i][0], open[i][1], rows, b))
-	for spec in ordered:
-		if not Profile.is_unlocked(spec.id):
-			for sk in spec.data["targets"]["primary"]:
-				locked.append([str(sk), spec])
+			var spec: TaskSpec = open[i]
+			var now := ScoreHistory.average_last(ScoreHistory.plays(spec, runs, by_run))
+			card.add_child(_game_row(spec, rows, now, ScoreHistory.start_score(spec, tests, runs, by_run), b))
+	var locked: Array = ordered.filter(func(spec): return not Profile.is_unlocked(spec.id))
 	if not locked.is_empty():
 		_locked_line(col, locked)
 
 
-func _glance(col: VBoxContainer, specs: Array, rows: Array, b: int) -> void:
+func _glance(col: VBoxContainer, specs: Array, rows: Array, runs: Array, by_run: Dictionary, b: int) -> void:
 	var card := UI.card(col, "Card", 6)
 	card.add_child(UI.label("At a glance", "Subheading"))
 	card.add_child(UI.label("From your score in each game: the average of your last 3 plays.", "Small", true))
-	var runs := Store.read_all("task_runs")
-	var by_run := Reports.trials_by_run(Store.read_all("trials")) if ScoreHistory.needs_answers(runs, []) else {}
 	var g := SkillView.glance(ScoreHistory.skills(SkillView.unlock_order(specs), runs, by_run, {}, int(Time.get_unix_time_from_system())))
 	if g["strongest"].is_empty():
 		card.add_child(UI.spacer(4))
@@ -127,18 +125,23 @@ static func _name_value(name: String, value: String) -> HBoxContainer:
 	return row
 
 
-func _skill_row(sk: String, spec: TaskSpec, rows: Array, b: int) -> Control:
+func _game_row(spec: TaskSpec, rows: Array, now: float, start: int, b: int) -> Control:
+	## [picture][main skill, its one line, "Also trains ...", the scores, difficulty reached][>]
+	var sk := SkillView.first_skill(spec)
 	var t := Tasks.skill_text(sk)
 	var v := UI.vbox(4)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(UI.label(Tasks.skill_name(sk), "Subheading", true))
 	if not t.is_empty():
 		v.add_child(UI.label(str(t["one_line"]), "Small", true))
+	var also := also_trains(spec)
+	if also != "":
+		v.add_child(UI.label(also, "Small", true))
 	var parts := int(Profile.series(spec.id).get("parts_done", 0))
-	var st := SkillView.row_status(spec, rows, parts, b)
-	var sl := UI.label(str(st["text"]), "Small", true)
-	sl.add_theme_color_override("font_color", _status_color(str(st["kind"])))
-	v.add_child(sl)
+	for st in SkillView.score_status(spec, rows, parts, now, start, b):
+		var sl := UI.label(str(st["text"]), "Small", true)
+		sl.add_theme_color_override("font_color", _status_color(str(st["kind"])))
+		v.add_child(sl)
 	if Profile.difficulty_state.has(spec.id):
 		var reach := float(Profile.difficulty_state[spec.id]["reach"])
 		var br := UI.hbox(12)
@@ -168,22 +171,26 @@ func _skill_row(sk: String, spec: TaskSpec, rows: Array, b: int) -> Control:
 	return UI.tap_area(row, func(): _open_skill(sk), 64)
 
 
+static func also_trains(spec: TaskSpec) -> String:
+	## "Also trains Numerical Comparison" for a game's other skills; "" when it has one.
+	var names: Array = []
+	for sk in (spec.data["targets"]["primary"] as Array).slice(1):
+		names.append(Tasks.skill_name(str(sk)))
+	return "Also trains %s" % SkillView.join_and(names) if not names.is_empty() else ""
+
+
 static func _status_color(kind: String) -> Color:
 	match kind:
 		"none", "parts":
 			return UIStyle.PROGRESS
-		"start":
-			return UIStyle.TEXT
-		"better":
-			return UIStyle.ACCENT
-	return UIStyle.MUTED
+	return UIStyle.TEXT
 
 
 func _locked_line(col: VBoxContainer, locked: Array) -> void:
 	var lo := 999
 	var hi := 0
-	for e in locked:
-		var lv := SessionPlanner.unlock_level(e[1])
+	for spec in locked:
+		var lv := SessionPlanner.unlock_level(spec)
 		lo = mini(lo, lv)
 		hi = maxi(hi, lv)
 	var n := locked.size()
@@ -200,15 +207,15 @@ func _locked_line(col: VBoxContainer, locked: Array) -> void:
 		_build.call_deferred(), 44))
 	if not locked_open:
 		return
-	for e in locked:
+	for spec in locked:
 		card.add_child(UI.divider())
 		var r := UI.hbox(10)
-		var nl := UI.label(Tasks.skill_name(e[0]), "Body", true)
+		var sk := SkillView.first_skill(spec)
+		var nl := UI.label(Tasks.skill_name(sk), "Body", true)
 		r.add_child(nl)
-		var gl := UI.label("%s · Level %d" % [e[1].display_name, SessionPlanner.unlock_level(e[1])], "Small")
+		var gl := UI.label("%s · Level %d" % [spec.display_name, SessionPlanner.unlock_level(spec)], "Small")
 		gl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r.add_child(gl)
-		var sk := str(e[0])
 		card.add_child(UI.tap_area(r, func(): _open_skill(sk), 44))
 
 

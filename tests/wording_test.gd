@@ -5,7 +5,8 @@ extends Node
 ## assessment pages, the confidence sheet, and the new words on Home, Assessments,
 ## the end of a session, Welcome and Games. No page may still say task, trial,
 ## baseline, check-up, index or calibration. Round 8 (15 Dec): Home's "Which games?"
-## and the Choose games page, with the words of mockups 4 and 5.
+## and the Choose games page, with the words of mockups 4 and 5. Round 10 (16 Dec):
+## "Which games?" is its own step after Start session.
 ## Run: godot --headless --path . res://tests/wording_test.tscn
 
 var failures: Array[String] = []
@@ -274,31 +275,39 @@ func _test_assessment_pages() -> void:
 # ---- the four pages of mockup 6, and Games ----
 
 func _test_home() -> void:
+	## Round 10 (16 Dec): the line about the assessment part that opens the session
+	## is on the "Which games?" step now, after Start session.
 	Profile.reset_for_test()
+	Profile.pending_session = {}
 	var home := await _page("res://ui/main.tscn")
 	var t := _texts(home)
 	var n := Profile.unlocked_ids().size()
-	_expect("home, new player", t, ["%d games don't have a starting point yet." % n, "Play any unlocked game, one round at a time.",
-		"First: Spatial Span assessment, part 1 of 3 (about 1 min). It sets your starting point.", "20 min unlocks once you have 5 games."])
+	_expect("home, new player", t, ["%d games don't have a starting point yet." % n, "Play any unlocked game, one round at a time.", "20 min unlocks once you have 5 games."])
 	check(_find_button(home, "Start") != null and _find_button(home, "Do it") == null, "home: the banner's button says Start")
-	check(t.any(func(x): return str(x).begins_with("Fits ") and str(x).contains("main game")), "home: 'Fits a warm-up, N main games and a cool-down.'")
+	check(not t.any(func(x): return str(x).begins_with("First: ")), "home: the assessment line is on the next step")
 	_no_old_words("home", t)
 	home.queue_free()
+	var wg := await _page("res://ui/which_games.tscn")
+	_expect("which games, new player", _texts(wg), ["First: Spatial Span assessment, part 1 of 3 (about 1 min). It sets your starting point."])
+	wg.queue_free()
 	for id in Profile.unlocked_ids():
 		Profile.assessment_meta[id] = {"count": 1, "ts": _days_ago(20.0), "sessions_count": 0}
 	var home2 := await _page("res://ui/main.tscn")
 	t = _texts(home2)
 	_expect("home, assessments due", t, ["%d assessments are due." % n])
-	check(not t.any(func(x): return str(x).begins_with("First: ")), "home: no assessment part opens the session once every game has a starting point")
 	_no_old_words("home, due", t)
 	home2.queue_free()
+	wg = await _page("res://ui/which_games.tscn")
+	check(not _texts(wg).any(func(x): return str(x).begins_with("First: ")), "which games: no assessment part opens the session once every game has a starting point")
+	wg.queue_free()
 	Profile.assessment_meta.erase(Profile.unlocked_ids()[0])
 	Profile.start_series(Profile.unlocked_ids()[0])
 	Profile.assessment_series[Profile.unlocked_ids()[0]]["kind"] = "checkup"
-	var home3 := await _page("res://ui/main.tscn")
-	t = _texts(home3)
-	_expect("home, a later assessment", t, ["First: %s assessment, part 1 of 3 (about 1 min)." % Tasks.get_spec(Profile.unlocked_ids()[0]).display_name])
-	home3.queue_free()
+	wg = await _page("res://ui/which_games.tscn")
+	t = _texts(wg)
+	_expect("which games, a later assessment", t, ["First: %s assessment, part 1 of 3 (about 1 min)." % Tasks.get_spec(Profile.unlocked_ids()[0]).display_name])
+	wg.queue_free()
+	Profile.pending_session = {}
 
 
 func _test_assessments_page() -> void:
@@ -390,44 +399,58 @@ func _test_other_pages() -> void:
 		p.queue_free()
 
 
-# ---- round 8, 15 Dec: Home's "Which games?" and Choose games (mockups 4 and 5) ----
+# ---- round 8, 15 Dec: "Which games?" and Choose games (mockups 4 and 5); round 10,
+# 16 Dec: "Which games?" is its own step after Start session on Home ----
 
 func _test_choose_games() -> void:
 	Profile.reset_for_test()
 	Profile.progression["level"] = 5
 	Profile.player["last_length_min"] = 5
+	Profile.pending_session = {}
 	Profile.set_game_picks(["number_sprint", "spatial_span", "stroop_gonogo"])
-	var home := await _page("res://ui/main.tscn")
-	var t := _texts(home)
-	_expect("home, picks that fit", t, ["Which games?", "Auto", "Choose games", "Change",
+	var wg := await _page("res://ui/which_games.tscn")
+	var t := _texts(wg)
+	_expect("which games, picks that fit", t, ["Which games?", "For your 5 min session.", "Auto", "Choose games", "Change", "Start",
 		"Spatial Span, Stroop Go/No-Go and Number Sprint: about 4 of 5 min. More rounds fill the rest."])
-	check(not home.start_button.disabled, "home, picks that fit: Start session can be tapped")
-	check(not home.plan_label.visible and home.picks_label.visible and not home.warn_label.visible, "home, picks that fit: the picks line, not the Auto plan")
-	check(home.picks_tiles.get_child_count() == 3, "home, picks that fit: one picture for each picked game")
-	_no_old_words("home, choose games", t)
-	home.queue_free()
+	check(not wg.start_button.disabled, "which games, picks that fit: Start can be tapped")
+	check(not wg.auto_list.visible and wg.picks_label.visible and not wg.warn_label.visible, "which games, picks that fit: the picks line, not Auto's games")
+	check(wg.picks_tiles.get_child_count() == 3, "which games, picks that fit: one picture for each picked game")
+	_no_old_words("which games, choose games", t)
+	wg.queue_free()
 
 	Profile.set_game_picks(["spatial_span", "stroop_gonogo", "number_sprint", "flanker_search", "choice_reaction"])
-	home = await _page("res://ui/main.tscn")
-	t = _texts(home)
-	_expect("home, picks that don't fit", t, ["Your 5 games need about 7 min. Pick 10 min, or change your games."])
-	check(home.warn_label.visible and not home.picks_label.visible, "home, picks that don't fit: the orange line shows")
-	check(home.warn_label.get_theme_color("font_color") == UIStyle.PROGRESS, "home, picks that don't fit: the line is orange")
-	check(home.start_button.disabled and home.start_button.modulate.a < 0.5, "home, picks that don't fit: Start session is dimmed")
-	check(home.picks_tiles.get_child_count() == 5, "home, picks that don't fit: no game is dropped")
-	_no_old_words("home, picks that don't fit", t)
-	_find_button(home, "10 min").pressed.emit()
-	await get_tree().process_frame
-	check(home.picks_label.visible and not home.warn_label.visible and not home.start_button.disabled and is_equal_approx(home.start_button.modulate.a, 1.0), "home, the same games after picking 10 min: they fit, Start session can be tapped")
-	_expect("home, the same games after picking 10 min", _texts(home), ["Spatial Span, Stroop Go/No-Go, Number Sprint, Flanker Search and Choice Reaction: about 7 of 10 min. More rounds fill the rest."])
-	_find_button(home, "5 min").pressed.emit()
-	await get_tree().process_frame
-	check(home.warn_label.visible and home.start_button.disabled and home.picks_tiles.get_child_count() == 5, "home, back to 5 min: the orange line again, Start waits, no game dropped")
-	home.queue_free()
+	wg = await _page("res://ui/which_games.tscn")
+	t = _texts(wg)
+	_expect("which games, picks that don't fit", t, ["Your 5 games need about 7 min. Go back and pick 10 min, or change your games."])
+	check(wg.warn_label.visible and not wg.picks_label.visible, "which games, picks that don't fit: the orange line shows")
+	check(wg.warn_label.get_theme_color("font_color") == UIStyle.PROGRESS, "which games, picks that don't fit: the line is orange")
+	check(wg.start_button.disabled and wg.start_button.modulate.a < 0.5, "which games, picks that don't fit: Start is dimmed")
+	check(wg.picks_tiles.get_child_count() == 5, "which games, picks that don't fit: no game is dropped")
+	_no_old_words("which games, picks that don't fit", t)
+	wg.queue_free()
+	Profile.pending_session = {"duration_s": 600, "alertness": 2, "mood": 2}   # 10 min picked on Home
+	wg = await _page("res://ui/which_games.tscn")
+	check(wg.picks_label.visible and not wg.warn_label.visible and not wg.start_button.disabled and is_equal_approx(wg.start_button.modulate.a, 1.0), "which games, the same games in a 10 min session: they fit, Start can be tapped")
+	_expect("which games, the same games in a 10 min session", _texts(wg), ["For your 10 min session.", "Spatial Span, Stroop Go/No-Go, Number Sprint, Flanker Search and Choice Reaction: about 7 of 10 min. More rounds fill the rest."])
+	wg.queue_free()
 
 	Profile.set_games_mode("auto")
-	home = await _page("res://ui/main.tscn")
-	check(home.plan_label.visible and not home.picks_row.visible and not home.warn_label.visible and not home.start_button.disabled, "home, Auto: the plan line as before, Start ready")
+	Profile.pending_session = {}
+	wg = await _page("res://ui/which_games.tscn")
+	t = _texts(wg)
+	check(wg.auto_list.visible and not wg.picks_box.visible and not wg.start_button.disabled, "which games, Auto: the games it picked, Start ready")
+	_expect("which games, Auto", t, ["Warm-up", "Main game", "Cool-down"])
+	_no_old_words("which games, Auto", t)
+	var plan: Array = SessionPlanner.plan(300, Tasks.all(), Profile.planner_state())
+	var names: Array = plan.map(func(sl): return Tasks.get_spec(str(sl["task_id"])).display_name)
+	check(names.all(func(nm): return t.has(nm)) and wg.auto_list.get_child_count() == plan.size(), "which games, Auto: the games the session plays %s" % [names])
+	wg.queue_free()
+
+	var home := await _page("res://ui/main.tscn")
+	t = _texts(home)
+	check(not t.has("Which games?") and not t.has("Change"), "home: Which games? is the next step now")
+	_expect("home, round 10", t, ["Level 5", "This week", "Each bar: the average score of the games you played that day.", "Start session"])
+	_no_old_words("home, round 10", t)
 	home.queue_free()
 
 	Profile.set_game_picks(["spatial_span", "stroop_gonogo", "number_sprint"])

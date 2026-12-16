@@ -9,11 +9,16 @@ extends Control
 ## the round dots at line ends and Spatial Span's dark edge don't show through
 ## (mockup 2, note 3). Don't put modulate on a row that holds a faded tile (the
 ## tile would fade twice): fade the row's other parts on their own.
+## Round 10 (16 Dec): the tile is tinted with its skill group's colour
+## (UIStyle.GROUP_COLOR, the group of the game's main skill), and the picture's
+## highlight is drawn in that colour instead of the app's teal.
 
 const PICTURE := 0.72   # share of the tile the 24 units fill
 const CORNER := 0.28    # corner radius as a share of the tile
 const FADE := 0.55      # a locked game, like the rest of its row
 const FEATHER := 1.25   # px of smoothing Godot 4.6 draws outside a smoothed line or dot (measured)
+const TINT := 0.20      # how much of the group colour is in the tile (mockup: 20 % over the card)
+const EDGE := 0.40      # and in its edge
 
 var game := ""
 var design := 40.0
@@ -58,7 +63,7 @@ func _paint(ci: CanvasItem) -> void:
 	if side <= 0.0 or design <= 0.0:
 		return
 	var at := (size - Vector2(side, side)) / 2.0
-	ci.draw_style_box(UIStyle.box(UIStyle.SURFACE_HI, roundf(design * CORNER), UIStyle.BORDER, 2), Rect2(at, Vector2(side, side)))
+	ci.draw_style_box(UIStyle.box(tile_color(game), roundf(design * CORNER), UIStyle.SURFACE.lerp(group_color(game), EDGE), 2), Rect2(at, Vector2(side, side)))
 	var pic := side * roundf(design * PICTURE) / design   # whole px in the mockup: 29 in a 40 tile
 	_s = pic / 24.0
 	_o = at + Vector2.ONE * (side - pic) / 2.0
@@ -160,6 +165,18 @@ static func _shapes(id: String) -> Array:
 	return _pictures[id]
 
 
+static func group_color(id: String) -> Color:
+	## The colour of the game's skill group: the group of its main skill (targets.primary[0]).
+	var spec := Tasks.get_spec(id)
+	if spec == null:
+		return UIStyle.ACCENT
+	return UIStyle.GROUP_COLOR.get(SkillView.group_name(SkillView.first_skill(spec)), UIStyle.ACCENT)
+
+
+static func tile_color(id: String) -> Color:
+	return UIStyle.SURFACE.lerp(group_color(id), TINT)
+
+
 static func _l(pts: Array, c: Color, w: float, round_corners := true) -> Array:
 	return ["line", pts, c, w, round_corners]
 
@@ -200,7 +217,7 @@ static func _cells(out: Array, n: int, cell: float, gap: float, lit: Array, lit_
 static func _build(id: String) -> Array:
 	var text := UIStyle.TEXT
 	var muted := UIStyle.MUTED
-	var accent := UIStyle.ACCENT
+	var accent := group_color(id)   # round 10: the highlight in the group's colour
 	var std: Dictionary = Settings.STANDARD
 	var out: Array = []
 	match id:
@@ -213,9 +230,10 @@ static func _build(id: String) -> Array:
 			var back := tip - Vector2.from_angle(deg_to_rad(45.0)) * 2.8
 			var head := _head(tip, 45.0, 2.8, 2.0)
 			# first a dark edge in the tile colour, so the white path stands out on the lit squares
-			out.append(_l([p1, p2, back], UIStyle.SURFACE_HI, 2.9))
-			out.append(["dot", p1, 1.95, UIStyle.SURFACE_HI])
-			out.append(_l(head + [head[0]], UIStyle.SURFACE_HI, 0.9))
+			var edge := tile_color(id)
+			out.append(_l([p1, p2, back], edge, 2.9))
+			out.append(["dot", p1, 1.95, edge])
+			out.append(_l(head + [head[0]], edge, 0.9))
 			out.append(_l([p1, p2, back], text, 2.0))
 			out.append(["dot", p1, 1.5, text])
 			out.append(["poly", head, text])

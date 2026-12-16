@@ -1,11 +1,13 @@
 extends Control
 ## Choose games (round 8, 15 Dec, mockup 5): the games the next sessions play,
-## opened from Home's "Which games?" switch or its Change button. Only open games,
+## opened from the "Which games?" switch or its Change button. Only open games,
 ## in Profile's groups, each with the minutes one round takes this person
 ## (SessionPlanner.round_minutes at their own pace once they have played it). A
 ## game that doesn't fit the time left turns grey and says why. The panel at the
 ## bottom shows the minutes used and Done, which waits for at least 1 game. Back
 ## keeps the games as they were; with none ever picked, Home goes back to Auto.
+## Round 10 (16 Dec): opened from the Which games? step after Start session. Done
+## keeps the games and starts the session; back goes to Which games?.
 
 const LENGTHS := [5, 10, 20]
 const NOFIT_ALPHA := 0.45
@@ -193,10 +195,10 @@ func _done() -> void:
 	if picked.is_empty():
 		return
 	Profile.set_game_picks(picked)
-	UI.go_to("res://ui/main.tscn")
+	UI.go_to("res://ui/session.tscn")   # round 10: the session starts
 
 
 func go_back() -> void:
-	## Back keeps the games as they were; with none ever picked, Home goes back to Auto.
+	## Back keeps the games as they were; with none ever picked, Which games? goes back to Auto.
 	Profile.set_games_mode("choose" if not Profile.game_picks().is_empty() else "auto")
-	UI.go_to("res://ui/main.tscn")
+	UI.go_to("res://ui/which_games.tscn")

@@ -160,6 +160,45 @@ static func buckets(ps: Array, kind: String, b: int) -> Array:
 	return out
 
 
+static func week(specs: Array, runs: Array, by_run: Dictionary, b: int, now_unix: int) -> Array:
+	## Home's This week (round 10, 16 Dec, user decision): [{day, score, today, future}]
+	## Monday to Sunday of this week on the phone's clock. A day's score is the average of
+	## the games played that day, each game counted once with its average for the day (that
+	## day's dot on the game's page); -1 for a day without a scored play.
+	var today := Time.get_date_string_from_unix_time(now_unix + b * 60)
+	var u := Time.get_unix_time_from_datetime_string(today)
+	var wd := int(Time.get_date_dict_from_unix_time(u)["weekday"])   # 0 = Sunday
+	var monday := u - ((wd + 6) % 7) * SkillView.DAY
+	var days: Array = []
+	for i in 7:
+		days.append(Time.get_date_string_from_unix_time(monday + i * SkillView.DAY))
+	var games := {}   # day -> [average of each game played that day]
+	for spec in specs:
+		var per_day := {}   # day -> [sum, n] for this game
+		for p in plays(spec, runs, by_run):
+			var day := Reports.local_day(str(p["ts"]), b)
+			if not days.has(day):
+				continue
+			if not per_day.has(day):
+				per_day[day] = [0.0, 0]
+			per_day[day][0] += float(p["score"])
+			per_day[day][1] += 1
+		for day in per_day:
+			if not games.has(day):
+				games[day] = []
+			games[day].append(float(per_day[day][0]) / int(per_day[day][1]))
+	var out: Array = []
+	for day in days:
+		var score := -1.0
+		if games.has(day):
+			var s := 0.0
+			for v in games[day]:
+				s += float(v)
+			score = s / (games[day] as Array).size()
+		out.append({"day": day, "score": score, "today": day == today, "future": day > today})
+	return out
+
+
 static func _label(key: String, kind: String, last_year: String) -> String:
 	## "14 Dec" for a day or the Monday of a week, "Dec" for a month ("Dec 2026" when the
 	## latest dot is in another year).

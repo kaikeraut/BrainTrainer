@@ -68,7 +68,7 @@ func _run() -> void:
 	running = false
 	# every screen instantiates and builds its tree without error
 	BackNav.skill_id = "1.1.4.2"   # Spatial Memory's page (14 Dec)
-	for scene in ["res://ui/launch.tscn", "res://ui/welcome.tscn", "res://ui/main.tscn", "res://ui/profile.tscn", "res://ui/skill.tscn", "res://ui/assess.tscn", "res://ui/summary.tscn", "res://ui/reports.tscn", "res://ui/settings.tscn", "res://ui/about.tscn", "res://ui/games.tscn", "res://ui/who.tscn", "res://ui/passcode.tscn", "res://ui/people.tscn", "res://ui/person.tscn", "res://ui/choose_games.tscn"]:
+	for scene in ["res://ui/launch.tscn", "res://ui/welcome.tscn", "res://ui/main.tscn", "res://ui/profile.tscn", "res://ui/skill.tscn", "res://ui/assess.tscn", "res://ui/summary.tscn", "res://ui/reports.tscn", "res://ui/settings.tscn", "res://ui/about.tscn", "res://ui/games.tscn", "res://ui/who.tscn", "res://ui/passcode.tscn", "res://ui/people.tscn", "res://ui/person.tscn", "res://ui/choose_games.tscn", "res://ui/which_games.tscn"]:
 		var n: Node = load(scene).instantiate()
 		add_child(n)
 		await get_tree().process_frame
@@ -91,10 +91,22 @@ func _run() -> void:
 	await get_tree().process_frame
 	var long_btn := _find_button(home, "20 min")
 	check(long_btn != null and long_btn.disabled and _has_text(home, "20 min unlocks once you have 5 games."), "home: 20 min locked with fewer than 5 games (mockup 6)")
-	check(_has_text(home, "First: Spatial Span assessment, part 1 of 3 (about 1 min). It sets your starting point."), "home: says the session opens with an assessment part (mockup 6)")
 	check(_has_text(home, "Games"), "home: has the Games row")
-	check(_has_text(home, "Which games?") and _find_button(home, "Auto") != null and _find_button(home, "Auto").button_pressed and _find_button(home, "Choose games") != null, "home: Which games? starts on Auto (round 8, mockup 4)")
+	# round 10, 16 Dec: the level bar, This week, and Which games? on its own step
+	check(_has_text(home, "Level 1") and _has_text(home, "500 XP to level 2") and home.find_children("*", "UIBar", true, false).size() >= 1, "home: the level bar under the greeting")
+	check(_has_text(home, "This week") and home.week_chart != null and home.week_chart.days.size() == 7 and _has_text(home, "Each bar: the average score of the games you played that day."), "home: This week, one bar a day")
+	check(not _has_text(home, "Which games?") and _find_button(home, "Auto") == null and not _has_text(home, "First: Spatial Span assessment, part 1 of 3 (about 1 min). It sets your starting point."), "home: Which games? and the assessment line moved to the next step")
 	home.queue_free()
+	var wg: Node = load("res://ui/which_games.tscn").instantiate()
+	add_child(wg)
+	await get_tree().process_frame
+	check(_has_text(wg, "Which games?") and _find_button(wg, "Auto") != null and _find_button(wg, "Auto").button_pressed and _find_button(wg, "Choose games") != null, "which games: starts on Auto (round 8, mockup 4)")
+	check(_has_text(wg, "First: Spatial Span assessment, part 1 of 3 (about 1 min). It sets your starting point."), "which games: says the session opens with an assessment part (mockup 6)")
+	var places: Array = []
+	for slot in ["Warm-up", "Main game", "Cool-down"]:
+		places.append(_has_text(wg, slot))
+	check(places == [true, true, true] and wg.auto_list.find_children("*", "GameTile", true, false).size() == wg.auto_list.get_child_count() and wg.auto_list.get_child_count() >= 3, "which games: Auto shows each game it picked, with its picture and place")
+	wg.queue_free()
 	var games: Node = load("res://ui/games.tscn").instantiate()
 	add_child(games)
 	await get_tree().process_frame
@@ -207,12 +219,18 @@ func _round8() -> void:
 	holder.add_child(prof)
 	await get_tree().process_frame
 	var rows := 0
+	var also := 0
 	for spec in Tasks.all():
 		if Profile.is_unlocked(spec.id):
-			for sk in spec.data["targets"]["primary"]:
-				rows += 1 if SkillView.group_name(str(sk)) != "" else 0
+			rows += 1
+			also += 1 if (spec.data["targets"]["primary"] as Array).size() > 1 else 0
 	var pt := prof.find_children("*", "GameTile", true, false)
-	check(rows > 0 and pt.size() == rows and _tiles_ok(prof), "profile: each open skill shows its game's picture, and nothing else does (%d of %d)" % [pt.size(), rows])
+	check(rows > 0 and pt.size() == rows and _tiles_ok(prof), "profile: one row per open game, with its picture, and nothing else has one (%d of %d)" % [pt.size(), rows])
+	var also_n := 0
+	for l in prof.find_children("*", "Label", true, false):
+		also_n += 1 if (l as Label).text.begins_with("Also trains ") else 0
+	check(also > 0 and also_n == also, "profile: a game with more skills says what else it trains (%d of %d)" % [also_n, also])
+	check(_has_text(prof, "Also trains Response Inhibition and Conflict Inhibition") == Profile.is_unlocked("stroop_gonogo"), "profile: Stroop's row names its 2 other skills")
 	prof.queue_free()
 	BackNav.skill_id = "1.5.1"   # Inhibitory Control
 	var page: Node = load("res://ui/skill.tscn").instantiate()

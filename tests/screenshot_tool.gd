@@ -40,6 +40,9 @@ func _run() -> void:
 		if n == "real":
 			await _real_shots()
 			continue
+		if n == "round10":
+			await _round10_shots()
+			continue
 		if n == "game_real":
 			await _game_real_shots()
 			continue
@@ -307,6 +310,37 @@ func _real_shots() -> void:
 		Profile.last_session_summary = sm
 		await _long_shot("real_summary", "res://ui/summary.tscn")
 	await _long_shot("real_welcome", "res://ui/welcome.tscn")
+	People.deactivate()
+	People.set_root(root_before)
+	Store.set_base_dir(base_before)
+	Profile.reset_for_test()
+
+
+func _round10_shots() -> void:
+	## Round 10 (16 Dec): Home, Which games? and Profile from the copy of a phone's
+	## data in user://shots_real; then Profile and Games with every game open, in
+	## memory only (nothing is saved), to see one row per game and every picture.
+	var root_before := People.root
+	var base_before := Store.base_dir
+	People.deactivate()
+	People.set_root("user://shots_real")
+	if People.list.is_empty():
+		print("round10: no copy in user://shots_real")
+		return
+	People.activate(str(People.list[0]["id"]))
+	Profile.pending_session = {}
+	await _long_shot("r10_home", "res://ui/main.tscn")
+	await _long_shot("r10_which_games", "res://ui/which_games.tscn")
+	await _long_shot("r10_profile", "res://ui/profile.tscn")
+	var lv := Profile.level()
+	var top := 1
+	for spec in Tasks.all():
+		top = maxi(top, SessionPlanner.unlock_level(spec))
+	Profile.progression["level"] = top
+	await _long_shot("r10_profile_all", "res://ui/profile.tscn")
+	await _long_shot("r10_games_all", "res://ui/games.tscn")
+	Profile.progression["level"] = lv
+	Profile.pending_session = {}
 	People.deactivate()
 	People.set_root(root_before)
 	Store.set_base_dir(base_before)
