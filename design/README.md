@@ -151,3 +151,5 @@ The decisions are in the scope change log (rows 2026-12-16); the mockup the user
 | Profile's At a glance by score; the assessment's result in score | `SkillView.glance`, `assessment_result_text` |
 
 Tests: `tests/score_test.tscn` (the play score), `reports_test` (plays, Your skills, the dots, the plain lines, both pages with saved plays), `wording_test` (the result in score), `back_nav_test` (back from a game's page), `planner_test` and `sim_test` (settings coming back down).
+
+Version 0.6.1 (code 6): the end of a session says "Points and levels show how much you play. Your score in each game shows how well." (`ui/summary.gd`, checked in `wording_test`).
