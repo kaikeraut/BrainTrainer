@@ -8,6 +8,8 @@ const TAP := UIStyle.ACCENT
 const GOOD := UIStyle.SUCCESS
 const BAD := UIStyle.ERROR
 const GAP_S := 0.15
+const MARK := UIStyle.GROUND   # round 8 (16 Dec): the circles and numbers on a lit square
+const ANSWER_S := 1.5          # how long the right squares show after a wrong answer
 
 signal _input_done
 
@@ -16,6 +18,7 @@ var grid_n := 0
 var grid: Control
 var styles: Array[StyleBoxFlat] = []
 var buttons: Array[Button] = []
+var dots: Array = []   # one PressDots per square
 var status: Label
 
 var accepting := false
@@ -25,6 +28,28 @@ var want := 0
 var first_tap_us := 0
 var timed_out := false
 var generation := 0
+
+
+class PressDots extends Control:
+	## Round 8 (16 Dec): one small circle for each press of a Spatial Span square,
+	## side by side in its middle, 3 to a row, so every press that counts shows.
+	var count := 0:
+		set(v):
+			count = v
+			queue_redraw()
+
+	func _draw() -> void:
+		if count <= 0:
+			return
+		var r := size.x * 0.06
+		var step := r * 2.8
+		var rows := ceili(count / 3.0)
+		var top := size.y * 0.5 - (rows - 1) * step * 0.5
+		for k in count:
+			var row := floori(k / 3.0)
+			var in_row := mini(3, count - row * 3)
+			var x := size.x * 0.5 + ((k % 3) - (in_row - 1) * 0.5) * step
+			draw_circle(Vector2(x, top + row * step), r, UIStyle.GROUND, true, -1.0, true)
 
 
 func setup(spec: TaskSpec, params: Dictionary) -> void:
@@ -57,6 +82,7 @@ func _build_grid(n: int) -> void:
 		b.queue_free()
 	buttons.clear()
 	styles.clear()
+	dots.clear()
 	grid_n = n
 	var size := clampi(int(640 / n) - 12, 80, 180)
 	if grid is GridContainer:
@@ -75,6 +101,15 @@ func _build_grid(n: int) -> void:
 		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 			b.add_theme_stylebox_override(state, sb)
 		answer_on_touch(b, _on_cell.bind(i))   # at touch-down, any finger (round 8)
+		b.clip_text = true   # a number on the square never makes it wider
+		b.add_theme_font_override("font", UIStyle.bold_font())
+		for fc in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color", "font_disabled_color"]:
+			b.add_theme_color_override(fc, MARK)
+		var d := PressDots.new()
+		d.set_anchors_preset(Control.PRESET_FULL_RECT)
+		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(d)
+		dots.append(d)
 		if theme_name == "constellation":
 			var cell := 640.0 / n
 			var jitter := (cell - size) * 0.5
@@ -94,9 +129,32 @@ func _all(c: Color) -> void:
 		styles[i].bg_color = c
 
 
+func _clear() -> void:
+	## Every square dark again, with no circles or numbers (round 8, 16 Dec).
+	_all(IDLE)
+	for d in dots:
+		d.count = 0
+	for b in buttons:
+		b.text = ""
+
+
+func _number(i: int, text: String) -> void:
+	## A right square's place in the order: "1", or "1, 3" for a square that came
+	## twice. As big as fits on the square.
+	if i < 0 or i >= buttons.size():
+		return
+	var b := buttons[i]
+	var w := b.custom_minimum_size.x
+	var fs := int(w * 0.36)
+	while fs > 12 and UIStyle.bold_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w * 0.8:
+		fs -= 2
+	b.add_theme_font_size_override("font_size", fs)
+	b.text = text
+
+
 func cancel_trial() -> void:
 	super.cancel_trial()
-	_all(IDLE)
+	_clear()
 	status.text = ""
 	if accepting:
 		accepting = false
@@ -111,7 +169,7 @@ func show_new_look(stimulus: Dictionary, look: Dictionary) -> void:
 	accepting = false
 	if int(stimulus.get("grid", grid_n)) != grid_n:
 		_build_grid(int(stimulus["grid"]))
-	_all(IDLE)
+	_clear()
 	status.text = str(look.get("text", ""))
 	await wait(NEW_LOOK_S)
 	if tg == _trial_gen:
@@ -121,7 +179,7 @@ func show_new_look(stimulus: Dictionary, look: Dictionary) -> void:
 func present(stimulus: Dictionary, _difficulty: Dictionary) -> int:
 	if int(stimulus["grid"]) != grid_n:
 		_build_grid(int(stimulus["grid"]))
-	_all(IDLE)
+	_clear()
 	accepting = false
 	status.text = "Watch"
 	var tg := _trial_gen
@@ -189,6 +247,8 @@ func _on_cell(i: int) -> void:
 	## Round 8 (15 Dec, point 9): a repeat tap on the same square is ignored. In Grid
 	## Recall every lit square counts once; in Spatial Span a square never lights twice
 	## in a row, so a second tap straight after the first is a double tap.
+	## Round 8 (16 Dec): a pressed square stays lit until the answer is done, and in
+	## Spatial Span each press that counts adds one small circle to it.
 	if not accepting:
 		return
 	if (pattern and taps.has(i)) or (not pattern and not taps.is_empty() and taps[taps.size() - 1] == i):
@@ -197,7 +257,8 @@ func _on_cell(i: int) -> void:
 		first_tap_us = Time.get_ticks_usec()
 	taps.append(i)
 	_set_color(i, TAP)
-	get_tree().create_timer(0.18).timeout.connect(func(): if styles.size() > i and styles[i].bg_color == TAP: _set_color(i, IDLE))
+	if not pattern and i < dots.size():
+		dots[i].count += 1
 	if taps.size() >= want:
 		accepting = false
 		_input_done.emit()
@@ -221,7 +282,7 @@ func show_feedback(result: Dictionary, _mode: String) -> void:
 	var kind := str(result.get("kind", "none"))
 	if kind == "none":
 		await wait(0.3)
-		_all(IDLE)
+		_clear()
 		return
 	var ok: bool = result["correct"]
 	var tg := _trial_gen
@@ -232,18 +293,26 @@ func show_feedback(result: Dictionary, _mode: String) -> void:
 	if tg != _trial_gen:
 		return   # cancel_trial() already cleared the grid
 	if kind == "correct_answer":
-		_all(IDLE)
-		for c in result.get("expected", []):
-			_set_color(int(c), LIT)
-			await wait(0.25)
-			if tg != _trial_gen:
-				return
-			_set_color(int(c), IDLE)
-			await wait(0.08)
-			if tg != _trial_gen:
-				return
+		## Round 8 (16 Dec): the right squares all light up at once. In Spatial Span each
+		## shows its place in the order; in Grid Recall the order doesn't matter.
+		_clear()
+		var expected: Array = result.get("expected", [])
+		var places := {}
+		for k in expected.size():
+			var c := int(expected[k])
+			_set_color(c, LIT)
+			if not places.has(c):
+				places[c] = []
+			places[c].append(str(k + 1))
+		if not pattern:
+			for c in places:
+				_number(int(c), ", ".join(PackedStringArray(places[c])))
+		# a long Spatial Span order gets a little longer to read
+		await wait(ANSWER_S if pattern else maxf(ANSWER_S, 0.3 * expected.size()))
+		if tg != _trial_gen:
+			return
 	await wait(0.3)
 	if tg != _trial_gen:
 		return
-	_all(IDLE)
+	_clear()
 	status.text = ""

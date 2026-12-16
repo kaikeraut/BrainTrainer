@@ -161,7 +161,35 @@ class TouchDriver extends Node:
 			await _frames(1)
 			var want := [4, 1, 7] if pat else [4, 1, 4]
 			var got: Array = box.get("r", {}).get("items", [])
-			check(got == want, "%s: a second tap on the same square is ignored (got %s)" % ["Grid Recall" if pat else "Spatial Span", got])
+			var game := "Grid Recall" if pat else "Spatial Span"
+			check(got == want, "%s: a second tap on the same square is ignored (got %s)" % [game, got])
+			# round 8 (16 Dec): pressed squares stay lit; Spatial Span adds one small circle per press
+			var lit_ok := true
+			for i in 9:
+				lit_ok = lit_ok and gr.styles[i].bg_color == (gr.TAP if want.has(i) else gr.IDLE)
+			var counts: Array = gr.dots.map(func(d): return d.count)
+			check(lit_ok, "%s: every pressed square stays lit until the answer is done" % game)
+			if pat:
+				check(counts.all(func(n): return n == 0), "Grid Recall: no circles on pressed squares (%s)" % [counts])
+			else:
+				check(counts[4] == 2 and counts[1] == 1 and counts.reduce(func(a, n): return a + n, 0) == 3, "Spatial Span: one circle per press, 2 on the square pressed twice (%s)" % [counts])
+			# a wrong answer: all the right squares light up at once; Spatial Span numbers them
+			var right := [4, 1, 8] if pat else [4, 2, 4]
+			gr.show_feedback({"correct": false, "expected": right, "response": want, "kind": "correct_answer"}, "training")
+			await get_tree().create_timer(0.8).timeout
+			var shown := true
+			for i in 9:
+				shown = shown and gr.styles[i].bg_color == (gr.LIT if right.has(i) else gr.IDLE)
+			var texts: Array = gr.buttons.map(func(b): return b.text)
+			check(shown, "%s: after a wrong answer all the right squares light up together" % game)
+			if pat:
+				check(texts.all(func(t): return t == ""), "Grid Recall: the right squares have no numbers (%s)" % [texts])
+			else:
+				check(texts[4] == "1, 3" and texts[2] == "2" and texts.count("") == 7, "Spatial Span: each right square shows its place, 1, 3 on the one that came twice (%s)" % [texts])
+			check(gr.dots.all(func(d): return d.count == 0), "%s: the circles go when the right answer shows" % game)
+			await get_tree().create_timer(1.6).timeout
+			var cleared: bool = gr.styles.all(func(sb): return sb.bg_color == gr.IDLE) and gr.buttons.all(func(b): return b.text == "")
+			check(cleared, "%s: then the grid is clear again" % game)
 			gr.queue_free()
 		await _new_look_screens(host)
 		host.queue_free()
