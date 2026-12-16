@@ -175,6 +175,27 @@ static func last_days(by_day: Dictionary, today: String, n: int = 7) -> Array:
 	return out
 
 
+static func checkins_by_day(sessions: Array, today: String, bias_min: int, n: int = 7) -> Array:
+	## How you felt (16 Dec): Home's check-in of each session in the n days
+	## ending today, oldest day first: [{date, checkins: [{alertness, mood}]}],
+	## each day's sessions in the order they started, days with none included.
+	## Only sessions started from Home have one: free play and assessments don't ask.
+	var u := Time.get_unix_time_from_datetime_string(today)
+	var out: Array = []
+	var at := {}
+	for i in range(n - 1, -1, -1):
+		var d := Time.get_date_string_from_unix_time(u - i * 86400)
+		at[d] = out.size()
+		out.append({"date": d, "checkins": []})
+	var rows := sessions.filter(func(s): return s.get("alertness") != null and s.get("mood") != null and str(s.get("started_at", "")) != "")
+	rows.sort_custom(func(a, z): return str(a["started_at"]) < str(z["started_at"]))
+	for s in rows:
+		var d := local_day(str(s["started_at"]), bias_min)
+		if at.has(d):
+			out[at[d]]["checkins"].append({"alertness": clampi(int(s["alertness"]), 1, 3), "mood": clampi(int(s["mood"]), 1, 3)})
+	return out
+
+
 static func by_week(by_day: Dictionary) -> Array:
 	## [{monday, training, assessment}] per week, Monday to Sunday, oldest first;
 	## only weeks with time on screen.

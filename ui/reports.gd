@@ -1,8 +1,9 @@
 extends Control
 ## Reports (round 7, 14 Dec, mockups 3 to 5): minutes on screen by day or week,
-## one card per game played (assessments against your own starting point in the
-## game's unit, difficulty reached after each game, mistakes in training), and
-## whether feeling sure went with being right. Compared only with yourself.
+## how you felt at Home's check-in (16 Dec, sketch A: two charts), one card per
+## game played (assessments against your own starting point in the game's unit,
+## difficulty reached after each game, mistakes in training), and whether
+## feeling sure went with being right. Compared only with yourself.
 
 var range_all := false
 
@@ -18,11 +19,12 @@ func _build() -> void:
 	var col := UI.screen(self, "reports", 30)
 	var b := SkillView.bias()
 	col.add_child(UI.label("Reports", "Title"))
-	col.add_child(UI.label("Your time, your assessments and your games, compared only with your own starting point.", "Muted", true))
+	col.add_child(UI.label("Your time, how you felt, your assessments and your games, compared only with your own starting point.", "Muted", true))
 
 	var runs := Store.read_all("task_runs")
 	var trials := Store.read_all("trials")
 	_minutes(col, runs, trials, b)
+	_felt(col, b)
 
 	var mode_of := {}
 	for r in runs:
@@ -118,6 +120,46 @@ func _minutes(col: VBoxContainer, runs: Array, trials: Array, b: int) -> void:
 func _on_range(i: int) -> void:
 	range_all = i == 1
 	_build.call_deferred()
+
+
+# ---- How you felt (16 Dec, sketch A) ----
+
+## [title, the session row's key, its answers best first]: Home's check-in words.
+const FELT := [
+	["Alert", "alertness", ["Sharp", "OK", "Tired"]],
+	["Mood", "mood", ["Good", "Neutral", "Low"]],
+]
+
+
+func _felt(col: VBoxContainer, b: int) -> void:
+	var card := UI.card(col, "Card", 8)
+	card.add_child(UI.label("How you felt", "Subheading"))
+	card.add_child(UI.label("What you picked in Home's quick check-in, one dot for each session.", "Small", true))
+	var days := Reports.checkins_by_day(Store.read_all("sessions"), SkillView.today(b), b)
+	if days.all(func(d): return (d["checkins"] as Array).is_empty()):
+		card.add_child(UI.spacer(2))
+		card.add_child(UI.label("No check-ins in the last 7 days. Home asks how alert you are and your mood each time you start a session.", "Body", true))
+		return
+	var axis_w := 0.0
+	for f in FELT:
+		for l in f[2]:
+			axis_w = maxf(axis_w, UICharts.text_width(str(l), 11))
+	for f in FELT:
+		var t := UI.label(str(f[0]), "Body")
+		t.add_theme_font_override("font", UIStyle.bold_font())
+		card.add_child(t)
+		var chart := UICharts.FeltChart.new()
+		chart.levels = f[2]
+		chart.color = UIStyle.ACCENT if f[1] == "alertness" else UIStyle.PROGRESS
+		chart.axis_w = axis_w + UIStyle.px(12)
+		for i in days.size():
+			var e: Dictionary = days[i]
+			var dd := Time.get_date_dict_from_unix_time(Time.get_unix_time_from_datetime_string(str(e["date"])))
+			var last := i == days.size() - 1
+			chart.days.append({"top": "Today" if last else SkillView.WEEKDAYS[int(dd["weekday"])], "bottom": str(int(dd["day"])), "today": last,
+				"values": (e["checkins"] as Array).map(func(c): return int(c[f[1]]))})
+		card.add_child(chart)
+	card.add_child(UI.label("Last 7 days", "Small"))
 
 
 # ---- One card per game (mockup 4) ----

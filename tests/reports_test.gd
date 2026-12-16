@@ -2,7 +2,8 @@ extends Node
 ## Round 7 headless test (14 Dec): the plain-language Profile and Reports engine.
 ## Each game measured against its own starting point, stopped games, results in
 ## each game's own unit, minutes from time on screen, plain setting names, every
-## changed setting, Mental Rotation's harder levels and the skill texts.
+## changed setting, Mental Rotation's harder levels and the skill texts; and
+## (16 Dec) How you felt: Home's check-in per session over the last 7 days.
 ## Run: godot --headless --path . res://tests/reports_test.tscn
 
 var failures: Array[String] = []
@@ -32,6 +33,8 @@ func _run() -> void:
 	_test_mental_rotation_edition()
 	_test_skill_texts()
 	_test_view_sentences()
+	_test_how_you_felt()
+	await _test_how_you_felt_page()
 	print("")
 	if failures.is_empty():
 		print("ALL PASSED")
@@ -311,3 +314,53 @@ func _test_view_sentences() -> void:
 	var odd := SkillView.sure_card({3: {"n": 20, "correct": 14}, 2: {"n": 12, "correct": 10}, 1: {"n": 4, "correct": 3}})
 	check(odd["closing"] == "When you felt sure, you were right less often than when you felt fairly sure." and odd["levels"][2]["text"] == "4 answers so far, 6 more to go", "sure: feeling sure doesn't match yet")
 	check(PlainUnits.seconds(0.845) == "0.85" and PlainUnits.seconds(1.04382) == "1.04", "units: 845 ms reads 0.85 s, as in the mockups")
+
+
+func _test_how_you_felt() -> void:
+	## 16 Dec, sketch A: Home's check-in of each session, grouped by the phone's day.
+	var sessions := [
+		{"kind": "training", "started_at": "2026-12-14 09:00:00", "alertness": 1, "mood": 3},
+		{"kind": "training", "started_at": "2026-12-14 03:00:00", "alertness": 3, "mood": 2},   # stored later, started earlier
+		{"kind": "free_play", "started_at": "2026-12-14 05:00:00"},
+		{"kind": "assessment", "started_at": "2026-12-14 06:00:00"},
+		{"kind": "training", "started_at": "2026-12-13 19:00:00", "alertness": 2, "mood": 1},
+		{"kind": "training", "started_at": "2026-12-10 10:00:00", "alertness": 2, "mood": 2},
+		{"kind": "training", "started_at": "2026-12-07 10:00:00", "alertness": 3, "mood": 3},
+	]
+	var days := Reports.checkins_by_day(sessions, "2026-12-14", 330)
+	check(days.size() == 7 and str(days[0]["date"]) == "2026-12-08" and str(days[6]["date"]) == "2026-12-14", "felt: the last 7 days run Tue 8 to today, Mon 14")
+	var today: Array = days[6]["checkins"]
+	check(today.size() == 3, "felt: 3 sessions on 14 Dec; free play and assessments have no check-in")
+	check(today.map(func(c): return int(c["alertness"])) == [2, 3, 1], "felt: a day's dots go in the order the sessions started (00:30, 08:30, 14:30)")
+	check(today.size() == 3 and int(today[0]["mood"]) == 1, "felt: 19:00 UTC on 13 Dec is 00:30 on 14 Dec on an India clock")
+	check((days[2]["checkins"] as Array).size() == 1 and (days[1]["checkins"] as Array).is_empty(), "felt: 10 Dec has its one session, 9 Dec stays empty")
+	check(days.all(func(d): return str(d["date"]) != "2026-12-07"), "felt: sessions older than 7 days are left out")
+
+
+func _test_how_you_felt_page() -> void:
+	## The Reports card: a line instead of empty charts, then Alert and Mood with today's dot.
+	var page: Node = load("res://ui/reports.tscn").instantiate()
+	add_child(page)
+	await get_tree().process_frame
+	check(_felt_charts(page).is_empty() and _texts(page).any(func(s): return str(s).begins_with("No check-ins in the last 7 days")), "felt page: with no check-ins it says so instead of drawing empty charts")
+	page.queue_free()
+	Store.append("sessions", {"id": "felt1", "kind": "training", "started_at": Store.now(), "alertness": 3, "mood": 1})
+	Store.append("sessions", {"id": "felt2", "kind": "free_play", "started_at": Store.now()})
+	page = load("res://ui/reports.tscn").instantiate()
+	add_child(page)
+	await get_tree().process_frame
+	var charts := _felt_charts(page)
+	check(_texts(page).has("How you felt") and charts.size() == 2, "felt page: the How you felt card has two charts")
+	if charts.size() == 2:
+		check(charts[0].levels == ["Sharp", "OK", "Tired"] and charts[1].levels == ["Good", "Neutral", "Low"], "felt page: Alert reads Sharp, OK, Tired and Mood reads Good, Neutral, Low, best at the top")
+		check(charts[0].days.size() == 7 and str(charts[0].days[6]["top"]) == "Today" and charts[0].days[6]["values"] == [3] and charts[1].days[6]["values"] == [1], "felt page: today's dots are Sharp and Low; free play adds none")
+		check(charts[0].color == UIStyle.ACCENT and charts[1].color == UIStyle.PROGRESS and charts[0].axis_w == charts[1].axis_w, "felt page: teal and amber lines, days lined up")
+	page.queue_free()
+
+
+func _felt_charts(n: Node) -> Array:
+	return n.find_children("*", "", true, false).filter(func(c): return c is UICharts.FeltChart)
+
+
+func _texts(n: Node) -> Array:
+	return n.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)

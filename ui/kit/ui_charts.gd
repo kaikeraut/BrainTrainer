@@ -83,6 +83,63 @@ class DayBars extends Control:
 				UICharts.text_at(self, Vector2(cx, base + UIStyle.px(28)), str(e["bottom"]), 11, col, HORIZONTAL_ALIGNMENT_CENTER, today)
 
 
+## How you felt (16 Dec, sketch A): one check-in answer over the last 7 days.
+## levels: its 3 answers, best first ("Sharp", "OK", "Tired"); days: [{top,
+## bottom, today, values}] where values holds 1 to 3 for each session that day,
+## in order. Dots side by side when a day has more than one; the line joins
+## them and breaks over a day with no session. axis_w: the left labels' width,
+## the same for both charts so their days line up.
+class FeltChart extends Control:
+	var levels: Array = []
+	var days: Array = []
+	var color := UIStyle.ACCENT
+	var axis_w := 0.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(0, UIStyle.px(130))
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		if levels.size() != 3 or days.is_empty():
+			return
+		var label_w := axis_w if axis_w > 0.0 else float(UIStyle.px(56))
+		var top := float(UIStyle.px(10))
+		var bottom := size.y - float(UIStyle.px(44))
+		var left := label_w
+		var right := size.x
+		var ys: Array = []
+		for k in 3:
+			var y := top + (bottom - top) * k / 2.0
+			ys.append(y)
+			draw_line(Vector2(left, y), Vector2(right, y), Color(UIStyle.BORDER, 0.55), 1.0)
+			UICharts.text_at(self, Vector2(label_w - UIStyle.px(10), y + UIStyle.px(4)), str(levels[k]), 11, UIStyle.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
+		var n := days.size()
+		var slot := (right - left) / n
+		var pts: Array = []   # Vector2 for a dot; null for a day with none, which breaks the line
+		for i in n:
+			var e: Dictionary = days[i]
+			var cx := left + slot * (i + 0.5)
+			var vals: Array = e.get("values", [])
+			var k := vals.size()
+			if k == 0:
+				pts.append(null)
+			var step := minf(float(UIStyle.px(13)), slot * 0.8 / maxf(k, 1))
+			for j in k:
+				pts.append(Vector2(cx + (j - (k - 1) * 0.5) * step, ys[3 - clampi(int(vals[j]), 1, 3)]))
+			var today := bool(e.get("today", false))
+			var col := UIStyle.TEXT if today else UIStyle.MUTED
+			UICharts.text_at(self, Vector2(cx, size.y - UIStyle.px(20)), str(e.get("top", "")), 11, col, HORIZONTAL_ALIGNMENT_CENTER, today)
+			UICharts.text_at(self, Vector2(cx, size.y - UIStyle.px(6)), str(e.get("bottom", "")), 11, col, HORIZONTAL_ALIGNMENT_CENTER, today)
+		for i in range(1, pts.size()):
+			if pts[i - 1] != null and pts[i] != null:
+				draw_line(pts[i - 1], pts[i], color, 2.0, true)
+		for p in pts:
+			if p != null:
+				draw_circle(p, UIStyle.px(6.5), UIStyle.SURFACE, true, -1.0, true)   # a ring in the card's colour keeps touching dots apart
+				draw_circle(p, UIStyle.px(4.5), color, true, -1.0, true)
+
+
 ## Assessments against the starting point (mockup 4). Values are in the game's
 ## unit; for times `invert` puts faster at the top. points: [{v, x_label, label}]
 ## (the first is the start); old: {v, label} greyed; next_label: an empty circle.
