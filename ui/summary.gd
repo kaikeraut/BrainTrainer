@@ -80,7 +80,7 @@ func _ready() -> void:
 	for id in s.get("new_achievements", []):
 		UI.banner(col, "star", str(Achievements.RULES.get(id, id)), "", Callable(), true)
 
-	col.add_child(UI.label("Points and levels show how much you play. Your skills on Profile change only through assessments.", "Small", true, HORIZONTAL_ALIGNMENT_CENTER))
+	col.add_child(UI.label("Points and levels show how much you play. Your score in each game shows how well.", "Small", true, HORIZONTAL_ALIGNMENT_CENTER))
 	done_target = "res://ui/games.tscn" if free else "res://ui/main.tscn"
 	col.add_child(UI.primary("Done", go_back))
 	var see := UI.button("See profile", "GhostButton", 52, func(): UI.go_to("res://ui/profile.tscn"))

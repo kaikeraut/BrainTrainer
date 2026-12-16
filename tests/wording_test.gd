@@ -353,7 +353,7 @@ func _test_summary() -> void:
 		"Spatial Span assessment: part 1 of 3 done. Part 2 comes first in your next session.",
 		"Choice Reaction assessment done. Your starting point is 0.65 s per answer. You'll find it on Profile.",
 		"Played five different games", "A starting point in every game",
-		"Points and levels show how much you play. Your skills on Profile change only through assessments."])
+		"Points and levels show how much you play. Your score in each game shows how well."])
 	_no_old_words("end of session", t)
 	page.queue_free()
 	Store.append("assessments", {"id": "cr2", "task_id": "choice_reaction", "raw_score": 560.0, "direction": "lower_better", "ts": Store.now(), "details": {"accuracy": 0.97, "rt_median_ms": 560.0}})
