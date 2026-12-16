@@ -153,3 +153,18 @@ The decisions are in the scope change log (rows 2026-12-16); the mockup the user
 Tests: `tests/score_test.tscn` (the play score), `reports_test` (plays, Your skills, the dots, the plain lines, both pages with saved plays), `wording_test` (the result in score), `back_nav_test` (back from a game's page), `planner_test` and `sim_test` (settings coming back down).
 
 Version 0.6.1 (code 6): the end of a session says "Points and levels show how much you play. Your score in each game shows how well." (`ui/summary.gd`, checked in `wording_test`).
+
+## Round 10 - Home's This week and level bar, the Which games? step, one Profile row per game (16 Dec, user decisions, version 0.7.0)
+
+The decisions are in the scope change log (rows 2026-12-16, round 10); the Home mockup the user approved ("Bars", then "Build all six") was the spec.
+
+| Piece | File |
+|---|---|
+| The level bar at the top of Home and This week: one bar a day, Monday to Sunday, the average score of the games played that day | `ui/main.gd` (`_level_bar`, `_week`), `ScoreHistory.week`, `UICharts.WeekBars` |
+| Which games? after Start session: Auto's games with their places, or the picked games; the assessment line and the longer-session line | `ui/which_games.gd`; `ui/choose_games.gd` (Done starts the session, back returns to Which games?); `BackNav.home_checkin` |
+| Each game's picture in its skill group's colour | `UIStyle.GROUP_COLOR`, `GameTile.group_color`, `GameTile.tile_color` |
+| Profile: one row per game, named after its main skill, "Also trains ...", the score now and the starting point's score | `ui/profile.gd` (`_game_row`, `also_trains`), `SkillView.score_status` |
+
+Tests: `reports_test` (This week, Profile's score lines), `wording_test` (Which games? and Home), `ui_smoke_test` (Home, Which games?, one Profile row per game), `back_nav_test` (Start session, Choose games and back), `touch_test` (Which games? scrolls).
+
+Version 0.7.0 (code 7): round 10 (`project.godot`, `export_presets.cfg`, `ui/kit/brand.gd`).
