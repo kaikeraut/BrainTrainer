@@ -5,7 +5,7 @@ extends Node
 ## nobody chosen it holds an empty player and writes nothing.
 
 var player: Dictionary = {}
-var difficulty_state: Dictionary = {}   # task_id -> {state, reach, updated_at}
+var difficulty_state: Dictionary = {}   # task_id -> {state, reach, updated_at, undo, pointer} (undo and pointer: round 9, DifficultyEngine.memory)
 var run_counts: Dictionary = {}         # task_id -> int
 var progression: Dictionary = {}
 var pending_session: Dictionary = {}    # handed from main menu to session scene
@@ -119,12 +119,14 @@ func _snap_saved_levels() -> bool:
 		for k in spec.dims():
 			if st.has(k):
 				var v = spec.on_grid(k, spec.typed(k, st[k]))
-				if float(v) != float(st[k]):
+				if not is_equal_approx(float(v), float(st[k])):   # round 9: the save keeps 15 digits, so 0.2 reads back as 0.2 while typed() gives 0.19999999999999998; not a move
 					st[k] = v
 					moved = true
 		if moved:
 			changed = true
 			difficulty_state[spec.id]["state"] = st
+			(difficulty_state[spec.id] as Dictionary).erase("undo")   # round 9: rebuilt from the moved settings
+			(difficulty_state[spec.id] as Dictionary).erase("pointer")
 			if st.size() == spec.dims().size():
 				difficulty_state[spec.id]["reach"] = spec.composite(st)
 	return changed
@@ -260,19 +262,30 @@ func mark_howto_seen(task_id: String) -> void:
 		save_state()
 
 
+func start_point(spec: TaskSpec, ease_steps: int) -> Dictionary:
+	## Where a play starts: {state, memory}. The stored state eased by taking back its last
+	## steps made harder (round 9, 16 Dec: DifficultyEngine.start_ease), with the memory the
+	## play goes on from; the spec start on a first run. Kept inside the spec's limits: an
+	## age band can move them (13 Dec).
+	if not difficulty_state.has(spec.id):
+		return {"state": spec.start_difficulty(), "memory": {}}
+	var saved: Dictionary = difficulty_state[spec.id]
+	var st: Dictionary = saved.get("state", {})
+	var typed := {}
+	for k in spec.dims():
+		var dim: Dictionary = spec.dims()[k]
+		var lo := minf(float(dim["min"]), float(dim["max"]))
+		var hi := maxf(float(dim["min"]), float(dim["max"]))
+		typed[k] = spec.on_grid(k, spec.typed(k, clampf(float(st.get(k, dim["start"])), lo, hi)))   # round 8: between two steps moves down
+	var mem: Dictionary = {"undo": saved["undo"], "pointer": saved.get("pointer", 0)} if saved.has("undo") \
+		else DifficultyEngine.rebuilt_memory(spec, typed)   # a save from before round 9
+	var e := DifficultyEngine.new(spec, typed, mem)
+	e.start_ease(ease_steps)
+	return {"state": e.d.duplicate(), "memory": e.memory()}
+
+
 func start_difficulty(spec: TaskSpec, ease_steps: int) -> Dictionary:
-	## Stored state eased on the lead dimension, or the spec start on a first run.
-	## Kept inside the spec's limits: an age band can move them (13 Dec).
-	if difficulty_state.has(spec.id):
-		var st: Dictionary = difficulty_state[spec.id]["state"]
-		var typed := {}
-		for k in spec.dims():
-			var dim: Dictionary = spec.dims()[k]
-			var lo := minf(float(dim["min"]), float(dim["max"]))
-			var hi := maxf(float(dim["min"]), float(dim["max"]))
-			typed[k] = spec.on_grid(k, spec.typed(k, clampf(float(st.get(k, dim["start"])), lo, hi)))   # round 8: between two steps moves down
-		return DifficultyEngine.eased(spec, typed, ease_steps)
-	return spec.start_difficulty()
+	return start_point(spec, ease_steps)["state"]
 
 
 func planner_state() -> Dictionary:
@@ -339,8 +352,12 @@ func unlocked_ids() -> Array:
 	return out
 
 
-func store_difficulty(spec: TaskSpec, d: Dictionary) -> void:
-	difficulty_state[spec.id] = {"state": d.duplicate(), "reach": spec.composite(d), "updated_at": Store.now()}
+func store_difficulty(spec: TaskSpec, d: Dictionary, memory: Dictionary = {}) -> void:
+	var row := {"state": d.duplicate(), "reach": spec.composite(d), "updated_at": Store.now()}
+	if memory.has("undo"):   # round 9 (16 Dec): the steps made harder, so later plays can take them back
+		row["undo"] = (memory["undo"] as Array).duplicate()
+		row["pointer"] = int(memory.get("pointer", 0))
+	difficulty_state[spec.id] = row
 	save_state()
 
 

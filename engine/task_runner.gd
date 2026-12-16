@@ -31,6 +31,7 @@ var session_id := ""
 var rounds_override := 0
 var trials_override := 0           # 0 = spec trials_per_round (training) / spec counts (assessment)
 var start_difficulty: Dictionary = {}
+var start_memory: Dictionary = {}   # round 9 (16 Dec): the steps earlier plays made harder (Profile.start_point)
 var practice_allowed := true
 var presentation_id := ""
 var pause_between_rounds := false   # set by the session: the next round waits for a tap
@@ -391,7 +392,7 @@ func run() -> Dictionary:
 				pres = p
 	if start_difficulty.is_empty():
 		start_difficulty = spec.start_difficulty()
-	engine = DifficultyEngine.new(spec, start_difficulty)
+	engine = DifficultyEngine.new(spec, start_difficulty, start_memory)
 	task_run_started.emit(run_id, spec.id, mode, str(pres["id"]), engine.d.duplicate())
 	if mode == "training":
 		difficulty_now.emit(run_id, spec.composite(engine.d), 0)
@@ -422,7 +423,7 @@ func run() -> Dictionary:
 	var summary := _summary()
 	if not aborted:
 		if mode == "training":
-			Profile.store_difficulty(spec, engine.d)
+			Profile.store_difficulty(spec, engine.d, engine.memory())
 			kept_difficulty = engine.d.duplicate()
 		Profile.bump_run(spec.id)
 	# Round 8 (15 Dec): a game left before its first answer counts nothing: no row,
@@ -435,6 +436,7 @@ func run() -> Dictionary:
 			"start_difficulty": start_difficulty, "end_difficulty": engine.d.duplicate(),
 			"rng_seed": run_seed, "summary": summary, "aborted": aborted, "active_s": summary["active_s"],
 			"kept": not kept_difficulty.is_empty(), "kept_reach": spec.composite(kept_difficulty) if not kept_difficulty.is_empty() else -1.0,
+			"play_score": summary["play_score"],
 		})
 	if mode == "assessment" and not aborted and not assessment_result.is_empty():
 		_record_assessment(summary)
@@ -543,7 +545,7 @@ func _run_training(first_run: bool) -> void:
 		if open_ended:
 			if aborted:
 				break
-			Profile.store_difficulty(spec, engine.d)   # finished rounds keep their difficulty even if X ends the replay later
+			Profile.store_difficulty(spec, engine.d, engine.memory())   # finished rounds keep their difficulty even if X ends the replay later
 			kept_difficulty = engine.d.duplicate()
 			var again = await _step(presentation.show_replay_round.bind(_last_round_info))
 			if again != true:
@@ -792,6 +794,7 @@ func _record_assessment(summary: Dictionary) -> void:
 		"score_type": assessment_result["score_type"], "raw_score": assessment_result["raw_score"],
 		"direction": assessment_result["direction"], "is_baseline": prior.size() < 1,
 		"details": assessment_result["details"], "ts": Store.now(),
+		"play_score": _series_play_score(),
 	}
 	if Tasks.band_of(spec.id) != "":
 		row["band"] = Tasks.band_of(spec.id)   # 13 Dec: the age band it was measured in
@@ -808,6 +811,15 @@ func _record_assessment(summary: Dictionary) -> void:
 		Store.append("ability", ab)
 		Profile.record_assessment(spec.id, idx)
 	summary["assessment"] = row
+
+
+func _series_play_score() -> int:
+	## Round 9 (16 Dec): the assessment's score uses the same formula as a play (PlayScore),
+	## over the answers of all its parts.
+	var ids: Array = assessment_series.get("run_ids", [])
+	if ids.is_empty():
+		return PlayScore.of_rows(spec, rows)
+	return PlayScore.of_rows(spec, Store.read_all("trials").filter(func(r): return ids.has(str(r.get("task_run_id", "")))))
 
 
 # ---------------- trial ----------------
@@ -933,6 +945,7 @@ func _trial(index: int, round_index: int, practice: bool, ask_conf: bool = false
 		"rt_ms": rt_ms, "latency_ms": latency_ms, "error_type": sc["error_type"], "confidence": confidence,
 		"stimulus_kind": stim.get("kind", spec.generator_type()), "congruent": stim.get("congruent", null),
 		"feedback_kind": kind, "ts": Store.now(),
+		"options_n": (window["options"] as Array).size() if window["options"] is Array else 0,   # round 9: the luck of a random tap (PlayScore)
 	}
 	m.merge(cc)
 	response_received.emit(run_id, index, m["response"], rt_ms)
@@ -994,6 +1007,7 @@ func _summary() -> Dictionary:
 		"start_difficulty": start_difficulty, "end_difficulty": engine.d.duplicate(),
 		"reach": spec.composite(engine.d), "aborted": aborted,
 		"active_s": snappedf(active_ms / 1000.0, 0.1), "answered": answered,
+		"play_score": PlayScore.of_rows(spec, rows),   # round 9 (16 Dec): 0 to 1000, -1 with no answers
 	}
 	if catch_game(spec):   # round 8 (mockup 10): the whole game's catches and wrong taps
 		var tally := {"targets": 0, "caught": 0, "false_taps": 0}

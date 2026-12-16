@@ -340,8 +340,9 @@ func _run_session() -> void:
 		var pid := SessionPlanner._presentation_for(fspec, Profile.planner_state())
 		plan = [{"task_id": fspec.id, "slot": "free_play", "ease_steps": FREE_PLAY_EASE, "presentation_id": pid}]
 		free_name = fspec.display_name
+		var fstart := Profile.start_point(fspec, FREE_PLAY_EASE)
 		_keep_run(await _run_one(fspec, "training", "free_play", 0,
-			Profile.start_difficulty(fspec, FREE_PLAY_EASE), pid, {}, false, true))
+			fstart["state"], pid, {}, false, true, fstart["memory"]))
 
 	if session_mode == "training":
 		for i in plan.size():
@@ -351,8 +352,9 @@ func _run_session() -> void:
 			slot_index = i + 1
 			var spec: TaskSpec = Tasks.get_spec(str(slot["task_id"]))
 			var rounds := 1 if time_up else int(slot["rounds"])   # after the time is up, one round of each picked game left
+			var start := Profile.start_point(spec, int(slot["ease_steps"]))
 			_keep_run(await _run_one(spec, "training", str(slot["slot"]), rounds,
-				Profile.start_difficulty(spec, int(slot["ease_steps"])), str(slot.get("presentation_id", "")), {}, i < plan.size() - 1))
+				start["state"], str(slot.get("presentation_id", "")), {}, i < plan.size() - 1, false, start["memory"]))
 
 	if answered == 0:
 		# Round 8 (15 Dec): left before the first answer: straight back to where it was
@@ -429,7 +431,7 @@ func _run_parts(task_id: String) -> void:
 	time_pill.visible = timed
 
 
-func _run_one(spec: TaskSpec, mode: String, slot_name: String, rounds: int, start_d: Dictionary, presentation_id: String, series: Dictionary, has_next: bool, open_ended: bool = false) -> Dictionary:
+func _run_one(spec: TaskSpec, mode: String, slot_name: String, rounds: int, start_d: Dictionary, presentation_id: String, series: Dictionary, has_next: bool, open_ended: bool = false, start_memory: Dictionary = {}) -> Dictionary:
 	var pres_def: Dictionary = spec.default_presentation()
 	if presentation_id != "":
 		for pd in spec.data["presentations"]:
@@ -453,6 +455,7 @@ func _run_one(spec: TaskSpec, mode: String, slot_name: String, rounds: int, star
 		part_title = "Assessment · part %d of %d" % [int(series.get("parts_done", 0)) + 1, Profile.PARTS]
 	if mode == "training":
 		runner.start_difficulty = start_d
+		runner.start_memory = start_memory   # round 9 (16 Dec): the steps earlier plays made harder
 		runner.trial_started.connect(func(_r, _i, _d, _s): clock_started = true)
 	var trn := spec.training()
 	round_count = rounds if rounds > 0 else int(trn.get("rounds", 1))

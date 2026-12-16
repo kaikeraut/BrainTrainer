@@ -67,10 +67,12 @@ func _run() -> void:
 
 	# challenge hardening
 	var span: TaskSpec = by_id["spatial_span"]
-	var harder := DifficultyEngine.eased(span, {"span": 5, "isi_ms": 700, "grid": 3}, -1)
-	check(harder["span"] == 6, "challenge: negative easing starts one step harder")
-	var capped := DifficultyEngine.eased(span, {"span": 12, "isi_ms": 700, "grid": 3}, -1)
-	check(capped["span"] == 12, "challenge: hardening clamps at max")
+	var harder := DifficultyEngine.new(span, {"span": 5, "isi_ms": 700, "grid": 3})
+	harder.start_ease(-1)
+	check(harder.d["span"] == 6, "challenge: negative easing starts one step harder")
+	var capped := DifficultyEngine.new(span, {"span": 12, "isi_ms": 700, "grid": 3})
+	capped.start_ease(-1)
+	check(capped.d["span"] == 12 and capped.d["isi_ms"] == 600, "challenge: at the most squares, the next setting in turn gets harder (round 9)")
 
 	# achievements
 	Profile.sessions_count = 1

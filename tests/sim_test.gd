@@ -88,8 +88,9 @@ func _test_engine_worked_example(spec: TaskSpec) -> void:
 	for i in 10:
 		easy.easier("x")
 	check(easy.d["span"] == 2, "engine: easier clamps at min")
-	var eased := DifficultyEngine.eased(spec, {"span": 6, "isi_ms": 700, "grid": 3}, 2)
-	check(eased["span"] == 4 and eased["isi_ms"] == 700, "engine: start-of-run easing on lead dimension")
+	var eased := DifficultyEngine.new(spec, {"span": 6, "isi_ms": 700, "grid": 3})
+	eased.start_ease(2)
+	check(eased.d["span"] == 4 and eased.d["isi_ms"] == 700, "engine: start-of-run easing on the lead setting when no steps are remembered")
 
 
 func _test_runner(spec: TaskSpec) -> void:
@@ -146,10 +147,19 @@ func _test_runner(spec: TaskSpec) -> void:
 	runner2.spec = spec
 	runner2.presentation = pres2
 	runner2.rounds_override = 1
-	runner2.start_difficulty = Profile.start_difficulty(spec, 1)
+	var saved_undo: Array = Profile.difficulty_state["spatial_span"].get("undo", [])
+	var back_k := "span"   # the lead setting when no step on a setting you can't see is kept
+	for j in range(saved_undo.size() - 1, -1, -1):
+		if not (spec.dims()[str(saved_undo[j])] as Dictionary).has("new_look"):
+			back_k = str(saved_undo[j])
+			break
+	var start2 := Profile.start_point(spec, 1)
+	runner2.start_difficulty = start2["state"]
+	runner2.start_memory = start2["memory"]
 	add_child(runner2)
 	var s2: Dictionary = await runner2.run()
-	check(int(s2["start_difficulty"]["span"]) == end_span - 1, "runner: second run starts one step below stored span")
+	check(not saved_undo.is_empty(), "runner: the steps made harder are saved with the difficulty (%d)" % saved_undo.size())
+	check(is_equal_approx(float(s2["start_difficulty"][back_k]), float(summary["end_difficulty"][back_k]) - float(spec.dims()[back_k]["step"])), "runner: second run starts with the last step made harder taken back (%s)" % back_k)
 	check(int(s2["trials"]) == int(spec.training()["trials_per_round"]), "runner: rounds_override respected")
 	check(Store.read_all("trials").size() == expected_trials + practice + int(s2["trials"]), "runner: no practice on second run")
 
@@ -163,7 +173,9 @@ func _test_runner(spec: TaskSpec) -> void:
 	runner3.presentation = pres3
 	runner3.slot = "free_play"
 	runner3.open_ended = true
-	runner3.start_difficulty = Profile.start_difficulty(spec, 1)
+	var start3 := Profile.start_point(spec, 1)
+	runner3.start_difficulty = start3["state"]
+	runner3.start_memory = start3["memory"]
 	add_child(runner3)
 	var plays_before := Profile.run_count("spatial_span")
 	var s3: Dictionary = await runner3.run()
@@ -181,7 +193,9 @@ func _test_runner(spec: TaskSpec) -> void:
 	runner4.presentation = pres4
 	runner4.slot = "free_play"
 	runner4.open_ended = true
-	runner4.start_difficulty = Profile.start_difficulty(spec, 1)
+	var start4 := Profile.start_point(spec, 1)
+	runner4.start_difficulty = start4["state"]
+	runner4.start_memory = start4["memory"]
 	var ends4: Array = []
 	runner4.round_ended.connect(func(_r, _i, s): ends4.append(s["difficulty"]))
 	runner4.round_started.connect(func(_r, i, _d):
