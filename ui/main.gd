@@ -10,6 +10,8 @@ extends Control
 ## line about an assessment part and the line when picked games need more time.
 ## 16 Dec (user decision, option A of two drawn): the Games card is teal, so it
 ## doesn't fade into the page and the other cards; they stay as they are.
+## v2 item 1, 17 Dec (user decision, "Build it" on the drawing): today's tip, in a
+## card with a teal edge between the greeting and the level bar (DailyTip).
 
 const LENGTHS := [5, 10, 20]
 const TASKS_FOR_LONG := 5
@@ -43,6 +45,7 @@ func _ready() -> void:
 	top.add_child(g)
 	top.add_child(_streak_pill())
 	col.add_child(top)
+	_tip(col)
 	col.add_child(_level_bar())
 	_week(col)
 
@@ -92,6 +95,23 @@ func _streak_pill() -> Control:
 	row.add_child(UI.icon("flame", UIStyle.PROGRESS if days > 0 else UIStyle.FAINT, 18))
 	row.add_child(UI.label("%d day streak" % days if days > 0 else "No streak yet", "Small"))
 	return pill
+
+
+func _tip(col: VBoxContainer) -> void:
+	## "Today's tip:" and the game's name, then the tip: one open game's a day.
+	var tip := DailyTip.today(SessionPlanner.unlocked(Tasks.all(), Profile.level()))
+	if tip.is_empty():
+		return
+	var card := UI.card(col, "CardTip", 6)
+	var head := UI.hbox(6)
+	head.add_child(UI.icon("sparkle", UIStyle.ACCENT, 16))
+	head.add_child(UI.label("Today's tip:", "Small"))
+	var n := UI.label(str(tip["name"]), "Small")
+	n.add_theme_color_override("font_color", UIStyle.TEXT)
+	n.add_theme_font_override("font", UIStyle.bold_font())
+	head.add_child(n)
+	card.add_child(head)
+	card.add_child(UI.label(str(tip["text"]), "Body", true))
 
 
 func _level_bar() -> Control:

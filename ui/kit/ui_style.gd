@@ -132,6 +132,7 @@ static func theme() -> Theme:
 	_panel_var(t, "Card", box(SURFACE, 16, BORDER, 2, 16, 16))
 	_panel_var(t, "CardTight", box(SURFACE, 14, BORDER, 2, 12, 10))
 	_panel_var(t, "CardTeal", box(ACCENT_DIM, 16, ACCENT_MID, 2, 16, 16))   # 16 Dec: Home's Games card
+	_panel_var(t, "CardTip", box(SURFACE, 16, ACCENT, 2, 16, 14))   # 17 Dec (v2 item 1): Home's tip of the day
 	_panel_var(t, "Tile", box(SURFACE, 16, BORDER, 2, 8, 14))
 	_panel_var(t, "Pill", box(SURFACE_HI, 999, BORDER, 2, 10, 5))
 	_panel_var(t, "BannerWarm", box(PROGRESS_DIM, 16, PROGRESS.darkened(0.35), 2, 14, 12))

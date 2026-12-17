@@ -36,6 +36,7 @@ func _run() -> void:
 	_test_card_directions()
 	await _test_assessment_pages()
 	await _test_home()
+	_test_tips()
 	await _test_assessments_page()
 	await _test_summary()
 	await _test_other_pages()
@@ -286,6 +287,8 @@ func _test_home() -> void:
 	check(_find_button(home, "Start") != null and _find_button(home, "Do it") == null, "home: the banner's button says Start")
 	check(not t.any(func(x): return str(x).begins_with("First: ")), "home: the assessment line is on the next step")
 	_no_old_words("home", t)
+	var tip := DailyTip.today(SessionPlanner.unlocked(Tasks.all(), Profile.level()))
+	check(not tip.is_empty() and t.has("Today's tip:") and t.has(str(tip.get("name", ""))) and t.has(str(tip.get("text", ""))), "home: today's tip shows (%s)" % str(tip.get("name", "none")))
 	home.queue_free()
 	var wg := await _page("res://ui/which_games.tscn")
 	_expect("which games, new player", _texts(wg), ["First: Spatial Span assessment, part 1 of 3 (about 1 min). It sets your starting point."])
@@ -308,6 +311,22 @@ func _test_home() -> void:
 	_expect("which games, a later assessment", t, ["First: %s assessment, part 1 of 3 (about 1 min)." % Tasks.get_spec(Profile.unlocked_ids()[0]).display_name])
 	wg.queue_free()
 	Profile.pending_session = {}
+
+
+func _test_tips() -> void:
+	## v2 item 1 (17 Dec): one tip per game, in plain words. The open games take
+	## turns, a game a day, in the Games list's order; with no game open, no tip.
+	var tips := DailyTip.tips()
+	var specs := Tasks.all()
+	check(tips.size() == specs.size() and specs.all(func(s): return str(tips.get(s.id, "")).strip_edges() != ""), "tips: one for each of the %d games" % specs.size())
+	_no_old_words("tips", tips.values())
+	var order := DailyTip.list_order(specs)
+	var turns := order.size() == specs.size()
+	for d in specs.size():
+		turns = turns and str(DailyTip.pick(specs, 20000 + d).get("id", "")) == order[(20000 + d) % order.size()].id
+	check(turns, "tips: the games take turns, a game a day, in the Games list's order")
+	check(str(DailyTip.pick([Tasks.get_spec("grid_recall")], 20001).get("name", "")) == "Grid Recall", "tips: one open game shows every day")
+	check(DailyTip.pick([], 20000).is_empty(), "tips: no tip when no game is open")
 
 
 func _test_assessments_page() -> void:

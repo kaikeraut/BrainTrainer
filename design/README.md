@@ -172,3 +172,14 @@ Version 0.7.0 (code 7): round 10 (`project.godot`, `export_presets.cfg`, `ui/kit
 ## Version 1.0.0 - the end of v1 (16 Dec, user decision)
 
 Version 1.0.0 (code 8), tagged `v1.0.0`: the v1 game as it stands before v2 starts: all six phases, rounds 7 to 10 and the teal Games card (`project.godot`, `export_presets.cfg`, `ui/kit/brand.gd`). Left from v1 for later: the Reduce motion and Left-handed layout switches in Settings don't change anything yet, there are no sounds, and Dual N-Back has one presentation.
+
+## v2 item 1 - Memory tips on Home (17 Dec, user decision)
+
+The v2 list is section 9 of the scope (frozen 17 Dec). The user approved the drawn Home and its 14 tips ("Build it").
+
+| Piece | File |
+|---|---|
+| Today's tip on Home, in a card with a teal edge between the greeting and the level bar: "Today's tip:", the game's name, the tip | `ui/main.gd` (`_tip`), `UIStyle` variation `CardTip` |
+| One tip per game; the open games take turns, a game a day, in the Games list's order; nothing is saved | `data/tips.json`, `engine/daily_tip.gd` (`DailyTip`) |
+
+Tests: `wording_test` (the tip on Home, one tip per game in plain words, the games taking turns).
