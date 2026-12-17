@@ -59,10 +59,10 @@ A skill that fails any criterion is either measured as an overlay, used as sessi
 | 8 Perception | - | - | - | Duplicate of 1.6, excluded |
 | 9 Consciousness | 9.1 Alertness as a session check-in only | - | - | Context only |
 | 10 Metacognition | 10.3 Confidence calibration, 10.4 Error awareness as a per-trial overlay | 10.5 Strategy selection, 10.6 Strategy evaluation | - | Overlay then v2 |
-| 11 Decision making | 11.7 Time-pressure partly via Choice Reaction | 11.2 Risk, 11.6 Probabilistic, 11.7 Time-pressure | - | v2 |
+| 11 Decision making | 11.7 Time-pressure partly via Choice Reaction | - | - | Cut on 17 Dec (Google Play is strict about anything that looks like gambling in apps for children); 11.7 stays partly via Choice Reaction |
 | 12 Problem solving | - | 12.6 Planning and execution (with 1.5.3) | 12.10 Complex problem solving | v2 then v3 |
 
-**Summary:** v1 trains and assesses 16 leaf skills, measures 2 as overlay, uses 2 as context. v2 adds about 18 skills. v3 adds about 4 skills plus platform features.
+**Summary:** v1 trains and assesses 16 leaf skills, measures 2 as overlay, uses 2 as context. v2 adds about 16 skills. v3 adds about 4 skills plus platform features.
 
 ---
 
@@ -115,7 +115,7 @@ Thirteen tasks cover every v1 skill. Each task is a data-driven TaskSpec; the ga
 | 2 Difficulty and adaptation | Full for the dimensions in section 5 | 2.6 personalized adaptation beyond per-skill staircase state |
 | 3 Measurement | Baseline, training vs assessment, game skill vs ability, cognitive profile | Population norms (cut), cross-task validation (light only) |
 | 4 Training session | Full: user-selected duration, warm-up, core, challenge, cool-down, summary | - |
-| 5 Task patterns | 9 of 16: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.12 | 5.9 v2, 5.10 v2, 5.11 v2, 5.13 v2, 5.14 v2, 5.16 v3, 5.15 cut |
+| 5 Task patterns | 9 of 16: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.12 | 5.9 v2, 5.10 v2, 5.11 v2, 5.14 v2, 5.16 v3, 5.13 cut, 5.15 cut |
 | 6 Task specification | Full | - |
 | 7 Player model | Profile, ability profile, skill history, strengths/weaknesses, difficulty history, long-term progress | 7.6 learning progress (basic), 7.7 preferences (basic), 7.8 rules (basic) |
 | 8 Feedback | Immediate, performance, progress, streaks, motivation-safe | 8.2 delayed and 8.3 corrective (v2), 8.8 challenge/achievement (basic) |
@@ -149,18 +149,37 @@ Estimated total: about 13 weeks for one developer.
 
 ## 9. v2 scope
 
-Rule: new tasks on the v1 engine. Estimated about 10 weeks. Order is priority order.
+User decision, frozen on 2026-12-17; it replaces the 11 Dec list (see the change log). Order is build order. Sizes are rough: small, medium or large. The IDs after each name are the GDD skills it trains; none of them moves a skill between versions.
 
-1. **Spaced retrieval across sessions** - 1.1.2.2, 1.1.2.4, 1.1.1.3.1, 1.1.1.3.2, foundation 11.8. Items learned in Pair Association and Grid Recall are re-tested at growing intervals. Strongest memory claim the product can make.
-2. **Reasoning expansion** - 1.4.1, 1.4.4, 1.4.6, 1.4.10, 1.4.11. Closes the largest v1 gap.
-3. **Planning** - 1.5.3, 12.6, pattern 5.9. Tower-style task.
-4. **Prospective memory** - 1.1.3.4. A deferred intention inside a session.
-5. **Decision making** - 11.2, 11.6, 11.7, pattern 5.13. Risk-taking task.
-6. **Numerical estimation and patterns** - 1.9.4, 1.9.6.
-7. **Audio stimulus layer** - then 1.1.4.3 verbal/auditory memory and 1.3.3.2 auditory speed.
-8. **Language** - 1.7 verbal fluency and vocabulary, single language, pattern 5.14.
-9. **Metacognition strategies** - 10.5, 10.6. Offer a strategy hint; measure adoption.
-10. **Engine depth** - 8.2 delayed and 8.3 corrective feedback, 7.8 personalization rules, 9.8 long-term goals, 10.10 content expansion pipeline, 11.10 full reports, pattern 5.10 prediction, 5.11 problem solving, 12.4 and 12.6 accessibility.
+1. **Memory tips on Home** (small) - 10.5 Strategy selection and 10.6 Strategy evaluation, as tips only: whether players use them is not tracked. One tip a day, only on Home, under the greeting and above the level bar. Each tip is about one game, says what to try and promises no result.
+2. **Remember it at the end** (small) - 1.1.1.3.1 Episodic, answered by 1.1.3.2 Recognition. A Start session opens with 3 words to remember; after the session's games, before the scores, the player picks them out of 9. More words as the player gets better. Start sessions only. Saved like a game, with a score, Reports charts, a Profile row and its own page, but not on the Games list.
+3. **Pair Review** (medium, working name, opens at level 13) - 1.1.2.2 Retention and 1.1.2.4 Forgetting through spaced retrieval, foundation 11.8. Fixed symbol-word pairs. Each play first asks the pairs due today (a symbol; the player picks its word from 4), then teaches 2 new pairs; on the first day it only teaches. A right answer brings the pair back after 1, then 3, then 7 days; right after 7 days, the pair is kept and leaves the game. A wrong answer shows the pair again and brings it back the next day. Harder: more new pairs at a time. Score: today's pairs remembered; its page shows the pairs kept. Auto adds it to Start sessions on days when pairs are due. Needs its own fixed pairs and more symbols than Pair Association's 12.
+4. **Listening game** (large, opens at level 14) - 1.1.4.3 Verbal/Auditory memory. It also brings the audio layer, the phone's own voice, which 1.3.3.2 Auditory speed needs later. The voice reads a message, such as "Meet Ravi at gate 4 at 7:15 and bring the blue folder", then asks 2 to 3 questions with choices. Harder: longer messages, up to about 2 minutes. Messages are built from lists of names, places, times and things. Before each play the screen says "Use headphones or find a quiet place."; the phone's sound must be on. First step: check that the voice works and sounds clear on the iQOO.
+5. **Reading game** (small once item 4 exists, opens at level 15) - 1.1.4.3 Verbal memory, from text. The player reads at their own pace and taps Done; the text hides and 2 to 3 questions follow. Harder: longer texts with more new facts. It uses item 4's messages as text.
+6. **Levels and rewards** (medium) - foundation 9 Progression, with 9.8 long-term goals. Levels rise slower; the numbers, and what happens to levels already reached, go to the user before building. Every 5 levels a ring around the profile circle and a name: Starter (1, no ring), Scout (5), Explorer (10), Pathfinder (15), Ranger (20), Navigator (25), Pioneer (30), Captain (35), Champion (40), Hero (45), Master (50), Legend (60). Bronze, silver and gold each come as a thin ring, a ring with gems and a double ring; Master is glowing gold, Legend glowing gold with a star. The person keeps their own circle colour, and the newest ring is always worn. The ring shows on Who's playing and Profile; the name goes before the level there and on Home's level bar, for example Pathfinder - Level 15. The end screen says "New look: ..."; Profile shows the next one ("Next: Ranger at level 20"). Today's 10 achievements stay as they are.
+7. **Names and Faces** (medium, working name, opens at level 16) - 1.1.3.1 Associative. The player meets a few people, each a face the app draws from parts (no photos), a name and one fact. They come back in a new order, and the player picks each name from 4, later the facts too. Harder: more people.
+8. **Flip and Match** (small, working name, opens at level 17) - 1.1.4.1 Visual and 1.1.4.2 Spatial. Cards lie face down; the player turns two at a time and finds all the pairs in as few turns as possible. Harder: more cards and pictures that look alike. Score: the turns taken against the fewest possible.
+9. **What's New?** (small, working name, opens at level 18) - 1.1.1.2 Working memory, 1.1.4.1 Visual. Pictures show and hide, then come back in new places with one added, and the player taps the new one. One more each round, until a miss. Score: how many things the player kept track of.
+10. **Group It** (small, working name, opens at level 19) - 1.1.1.3.2 Semantic. Words come one at a time and the player sorts each into its group, such as fruit, tools or places, then picks the words seen from a longer list.
+11. **Breathe** (small to medium) - not a trained skill: no score and no levels (umbrella 4 stays context only, section 11). A fifth tab, before Settings: Home, Profile, Reports, Breathe, Settings, with its own drawn icon.
+    - Before Start: Box or Sigh, the seconds with - and +, and 1 to 15 minutes. Box: Breathe in, Hold and Breathe out, one Hold for both holds, 0 allowed; default 4, 4, 4. Sigh: Breathe in 3 and Breathe out 6 by default; the short second breath in is always 1 s. Each value 1 to 10 s, Hold 0 to 10. The last settings are remembered. The screen says "If you feel dizzy, stop and breathe normally."
+    - While breathing: the tab bar hides, the screen stays on, an x stops early, and the sky turns slowly from night to sunrise. The step word (Breathe in, Hold, Breathe out) and a short cue sit below the shape. When time is up, the breath in progress finishes.
+    - Box: a square with one dot per second of each step along its side, labelled Inhale up the left, Hold along the top, Exhale down the right and Hold along the bottom. A light goes round once per breath; each dot glows as the light reaches it, and while the light crosses the next side, the side before fades dot by dot in the order it lit. The label of the side the light is on is warm, the others faint.
+    - Sigh: a soft circle grows and turns warm on the breaths in and shrinks back to teal on the breath out, with a count inside, while a dot goes round a circle.
+    - End: "Well done!", the minutes and this week's minutes, with Again or Done. Each break is saved, so Profile can show minutes this week. No sound and no vibration.
+    - Screen words say what to do, not what it fixes. Both patterns were compared in Balban et al. 2023 (Cell Reports Medicine). The Play Store health form's "Stress Management, Relaxation, Mental Acuity" group already covers it.
+
+**Later** (still v2, after the 11 items)
+
+- Remember to do something later - 1.1.3.4 Prospective.
+- Grids coming back days later - Grid Recall in item 3's spaced retrieval.
+- Reasoning puzzles - 1.4.1, 1.4.4, 1.4.6, 1.4.10, 1.4.11. The largest v1 gap.
+- The tower game - 1.5.3 Planning, 12.6, pattern 5.9.
+- Number estimation and patterns - 1.9.4, 1.9.6.
+- Word games - 1.7 verbal fluency and vocabulary, single language, pattern 5.14.
+- Behind-the-scenes work - 8.2 delayed and 8.3 corrective feedback, 7.8 personalization rules, 10.10 content expansion pipeline, 11.10 full reports, patterns 5.10 and 5.11, 12.4 and 12.6 accessibility, the SQLite backend.
+
+**Dropped:** the risk game (11.2, 11.6, pattern 5.13). Google Play is strict about anything that looks like gambling in apps for children.
 
 ---
 
@@ -279,3 +298,4 @@ The full table is produced in phase 1.
 | 2026-12-16 | Version 0.7.0, Android version code 7 | User decision: bump after round 10 (Home's level bar and This week; the Which games? step after Start session; game pictures in their group's colour; Profile one row per game with scores). The launch screen, Settings ("Avadhan 0.7.0") and About show it |
 | 2026-12-16 | Home: the Games card in teal | User decision on the 16 Dec feedback (option A of two drawn, "Teal card"): the Games card under Start session was the same dark colour as the page and the other cards, so it faded into them. It now has a dark teal fill and a teal border, like a selected choice, with its line in light teal and its arrow in the accent colour; the other cards stay as they are. Its line wraps on a phone and ran over the card's edge; the row now grows to fit its text ("Yes, fix it"). Part of 0.7.0, which was not on a phone yet |
 | 2026-12-16 | Version 1.0.0, Android version code 8, tag v1.0.0 | User decision: "before starting v2, tag the game, bump the version to 1.0.0 and then commit it". 1.0.0 marks the end of v1: all six v1 phases, rounds 7 to 10 and the teal Games card. The launch screen, Settings ("Avadhan 1.0.0") and About show it. Not on a phone yet and not published. Left from v1 for later: the Reduce motion and Left-handed layout switches in Settings don't change anything yet; no sounds; Dual N-Back has one presentation |
+| 2026-12-17 | v2 list replaced (section 9): 11 items in build order, then Later; the risk game dropped | User decision ("Freeze it", 17 Dec) after going through the list item by item in chat. Items had to be possible (code only, offline, testable) and useful in everyday life: holding on to an idea until it is needed, and following a new topic in talk or reading. Items 7 to 10 are extra memory games the user asked for after a look at other apps (working names, own designs, not copies); item 11, Breathe, is the user's idea, as a fifth tab. 11.2 Risk, 11.6 Probabilistic and pattern 5.13 move from v2 to cut with the risk game (section 4 and the foundation table updated; the summary now says about 16 v2 skills); 11.7 stays partly covered by Choice Reaction. Prospective memory (1.1.3.4), grids coming back days later, reasoning, planning, estimation, word games and the engine items stay in v2 under Later. The estimate of about 10 weeks gives way to a size per item. Nothing is built yet |
