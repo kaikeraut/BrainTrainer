@@ -56,7 +56,7 @@ func _skills(col: VBoxContainer, runs: Array, by_run: Dictionary) -> void:
 	card.add_child(UI.label("Score out of 1000: the average of your last 3 plays. Difficulty reached beside it. Arrows: since 2 weeks ago. Tap a game to see more.", "Small", true))
 	for r in rows:
 		card.add_child(_skill_row(r))
-	var playable := rows.filter(func(r): return not Tasks.is_session_only((r["spec"] as TaskSpec).id))   # v2 item 2: Word Recall is played only in Start sessions
+	var playable := rows.filter(func(r): return not Tasks.is_session_only((r["spec"] as TaskSpec).id) and not Tasks.is_daily((r["spec"] as TaskSpec).id))   # v2 item 2: Word Recall is played only in Start sessions; v2 item 3: Pair Review once a day
 	if playable.size() >= 2:
 		var low: TaskSpec = playable[-1]["spec"]
 		var pc := UI.card(col, "Card", 4)

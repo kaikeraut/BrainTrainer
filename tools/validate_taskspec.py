@@ -138,10 +138,13 @@ def semantic(spec, errs):
                 for ph in re.findall(r"\{([^}]*)\}", str(d["change_note"].get(way, ""))):
                     if ph != "steps" or name != "n":
                         e(f"difficulty.dimensions.{name}.change_note.{way}: unknown placeholder {{{ph}}} ({{steps}} is for the setting n)")
-    # 4-5 assessment (v2 item 2, 17 Dec: a session_only game has none; its first play is its starting point)
+    # 4-5 assessment (v2 item 2, 17 Dec: a session_only game has none; its first play is its starting point.
+    # v2 item 3, 18 Dec: nor has a daily game, Pair Review)
+    own = spec.get("session_only") or spec.get("daily")
+    if spec.get("session_only") and spec.get("daily"): e("session_only and daily: a game is one or the other")
     a = spec.get("assessment")
     if a is None:
-        if not spec.get("session_only"): e("assessment: required, unless the game is session_only")
+        if not own: e("assessment: required, unless the game is session_only or daily")
         a = {}
     if a.get("type") == "ladder":
         prev = -1.0
@@ -196,7 +199,7 @@ def semantic(spec, errs):
         if not ("round_harder_accuracy" in ad and "round_easier_accuracy" in ad): e("training.adaptation: round scope needs both accuracy thresholds")
         elif ad["round_easier_accuracy"] >= ad["round_harder_accuracy"]: e("training.adaptation: round_easier_accuracy must be < round_harder_accuracy")
     if ad["scope"] == "misses":
-        if not spec.get("session_only"): e("training.adaptation: misses scope is for session_only games (one step per play)")
+        if not own: e("training.adaptation: misses scope is for session_only and daily games (one step per play)")
         if not ("harder_max_misses" in ad and "easier_min_misses" in ad): e("training.adaptation: misses scope needs harder_max_misses and easier_min_misses")
         elif ad["harder_max_misses"] >= ad["easier_min_misses"]: e("training.adaptation: harder_max_misses must be < easier_min_misses")
     # 8b placeholders in player text (14 Dec): {steps} reads the n dimension ("2 steps")

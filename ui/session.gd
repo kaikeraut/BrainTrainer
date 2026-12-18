@@ -15,6 +15,10 @@ extends Control
 ## v2 item 2 (17 Dec): a Start session opens with Word Recall's words (before an assessment
 ## part too) and, when its games are done, asks for them back before the scores
 ## (WordRecall, WordRecallPanel). Ending early skips the asking, and nothing of it is saved.
+## v2 item 3 (18 Dec): Pair Review, once a day. In Auto, a Start session plays it right after
+## Word Recall's words on days it has pairs due (and its first day), outside the clock: its
+## time is on top of the minutes picked. From Games it plays on its own (free play). Ending
+## before its end page saves nothing of it (PairReview, PairReviewPanel).
 
 const FREE_PLAY_EASE := 1   # a replay re-enters one step easier, like a core slot
 # The top bar (18 Dec): its sides, the X on the left and the clock on the right, and the
@@ -86,6 +90,10 @@ var recall_phase := ""   # v2 item 2: "words", "pick" or "result" while Word Rec
 var recall_panel: WordRecallPanel
 var recall_summary: Dictionary = {}   # the Word Recall play, once saved
 var recall_ms := 0.0   # Word Recall's own time: its words or pick on screen, the sheet closed (time away doesn't count)
+var review_phase := ""   # v2 item 3: "rules", "asks", "teach" or "end" while Pair Review is on screen
+var review_panel: PairReviewPanel
+var review_summary: Dictionary = {}   # the Pair Review play, once saved
+var review_ms := 0.0   # Pair Review's own time: its pairs on screen, the sheet closed
 
 
 func _ready() -> void:
@@ -229,6 +237,9 @@ func _on_end() -> void:
 	if recall_phase == "result" and recall_panel:
 		recall_panel.finish()   # Word Recall is saved by now: X goes on to the scores
 		return
+	if review_phase == "end" and review_panel:
+		review_panel.finish()   # Pair Review is saved by now: X goes on
+		return
 	if stop_requested:
 		return
 	stop_requested = true
@@ -237,6 +248,8 @@ func _on_end() -> void:
 		current.abort()
 	if recall_panel:
 		recall_panel.cancel()   # Word Recall's words or pick: nothing of it is saved
+	if review_panel:
+		review_panel.cancel()   # Pair Review before its end page: nothing of it is saved
 
 
 func _notification(what: int) -> void:
@@ -249,7 +262,7 @@ func _notification(what: int) -> void:
 
 
 func _pause_on_leave() -> void:
-	if is_inside_tree() and not sheet_open and not stop_requested and recall_phase != "result":
+	if is_inside_tree() and not sheet_open and not stop_requested and recall_phase != "result" and review_phase != "end":
 		_ask_end()
 
 
@@ -258,6 +271,8 @@ func go_back() -> void:
 	## screen is dropped and a new one follows Keep playing. Back again = Keep playing.
 	if recall_phase == "result" and recall_panel:
 		recall_panel.finish()   # the last screen before the scores: back goes on
+	elif review_phase == "end" and review_panel:
+		review_panel.finish()   # Pair Review's end page: saved, back goes on
 	elif sheet_open:
 		_keep_playing()
 	elif not stop_requested:
@@ -269,6 +284,8 @@ func _ask_end() -> void:
 	if back_sheet == null:
 		_build_back_sheet()
 	sheet_text.text = "This part won't count. You can do it again later." if current_mode == "assessment" else "Your finished answers are saved."
+	if review_phase != "":
+		sheet_text.text = "Today's pairs won't count. You can do them again later."
 	move_child(back_sheet, get_child_count() - 1)
 	back_sheet.visible = true
 	if current:
@@ -323,8 +340,10 @@ func _build_back_sheet() -> void:
 func _process(dt: float) -> void:
 	if (recall_phase == "words" or recall_phase == "pick") and not sheet_open:
 		recall_ms += dt * 1000.0
-	# the game's own clock (18 Dec); the sheet pauses it, Word Recall and assessment parts are outside it
-	if game_seconds <= 0.0 or current == null or time_up or not clock_started or stop_requested or sheet_open or recall_phase != "":
+	if (review_phase == "asks" or review_phase == "teach") and not sheet_open:
+		review_ms += dt * 1000.0
+	# the game's own clock (18 Dec); the sheet pauses it, Word Recall, Pair Review and assessment parts are outside it
+	if game_seconds <= 0.0 or current == null or time_up or not clock_started or stop_requested or sheet_open or recall_phase != "" or review_phase != "":
 		return
 	time_left_s = maxf(0.0, time_left_s - dt * clock_rate)
 	if time_left_s <= 0.0:
@@ -345,7 +364,7 @@ func _run_session() -> void:
 		plan = SessionPlanner.plan(int(cfg["duration_s"]), specs, Profile.planner_state())   # each slot has its "seconds"
 		timed = true
 	slot_count = plan.size()
-	var unlocked_before := Profile.unlocked_ids()
+	var unlocked_before := Profile.unlocked_game_ids()
 	session_id = Store.uuid()
 	started_at = Store.now()
 
@@ -353,6 +372,10 @@ func _run_session() -> void:
 	var recall: WordRecall = null
 	if session_mode == "training" and not plan.is_empty():
 		recall = await _recall_words()
+
+	# v2 item 3 (18 Dec): in Auto, Pair Review next, on days it has pairs due (or its first day)
+	if session_mode == "training" and not plan.is_empty() and not stop_requested and Profile.games_mode() == "auto" and PairReview.in_session():
+		await _run_review(true)
 
 	# Assessment parts (13 Dec): the task picked on Assessments, or the one waiting
 	# part that opens a training session. Parts sit outside the session clock.
@@ -364,7 +387,15 @@ func _run_session() -> void:
 	if part_task != "":
 		await _run_parts(part_task)
 
-	if session_mode == "free_play":
+	if session_mode == "free_play" and Tasks.is_daily(str(cfg.get("task_id", ""))):
+		# v2 item 3: Pair Review from Games or its page, once a day
+		if not Profile.is_unlocked(PairReview.ID) or not PairReview.playable():
+			UI.go_to(back_to)
+			return
+		plan = [{"task_id": PairReview.ID, "slot": PairReview.SLOT}]
+		free_name = Tasks.get_spec(PairReview.ID).display_name
+		await _run_review(false)
+	elif session_mode == "free_play":
 		var fspec := Tasks.get_spec(str(cfg.get("task_id", "")))
 		if fspec == null or Tasks.is_session_only(fspec.id) or not Profile.is_unlocked(fspec.id):
 			UI.go_to("res://ui/games.tscn")   # only open games can be played
@@ -403,7 +434,7 @@ func _run_session() -> void:
 		UI.go_to("res://ui/assess.tscn")
 		return
 	Profile.add_points(points)
-	var new_unlocks: Array = Profile.unlocked_ids().filter(func(id): return not unlocked_before.has(id))
+	var new_unlocks: Array = Profile.unlocked_game_ids().filter(func(id): return not unlocked_before.has(id))
 	var new_achievements := Achievements.evaluate(Profile, Tasks)
 	Profile.save_state()
 	var summary := {
@@ -418,6 +449,8 @@ func _run_session() -> void:
 	}
 	if not recall_summary.is_empty():
 		summary["recall"] = recall_summary   # v2 item 2: Word Recall, apart from the games ("runs")
+	if int(review_summary.get("answered", 0)) > 0:
+		summary["review"] = review_summary   # v2 item 3: Pair Review, apart from the games; a day that only taught isn't listed
 	var row := {
 		"id": session_id, "player_id": Profile.player.get("id", ""), "started_at": started_at,
 		"ended_at": summary["ended_at"], "planned_duration_s": int(cfg.get("duration_s", 0)), "kind": session_mode,
@@ -502,6 +535,57 @@ func _recall_pick(w: WordRecall) -> void:
 	_hud()
 	await panel.show_result(int(recall_summary["next_words"]))
 	await _close_recall(panel)
+
+
+func _run_review(in_start: bool) -> void:
+	## Pair Review (v2 item 3, 18 Dec): its rules page (the first time, its How to play cards
+	## first), today's pairs, the new pairs; then the play is saved and its end page shows.
+	## Outside the games' clocks. Ending before the end page saves nothing of it: it can be
+	## played again today. Its answers count in the session's answers and points like a game's.
+	var p := PairReview.begin()
+	if p == null:
+		return
+	review_phase = "rules"
+	var panel := PairReviewPanel.new()
+	host.add_child(panel)
+	review_panel = panel
+	panel.hud_changed.connect(_hud)
+	if sheet_open:
+		move_child(back_sheet, get_child_count() - 1)   # an open sheet stays on top
+	_hud()
+	var m0 := review_ms
+	var go: Variant = await panel.show_rules(p)
+	var answers: Variant = []
+	if go != null and not stop_requested and not p.due.is_empty():
+		review_phase = "asks"
+		answers = await panel.show_asks(p)
+	if go != null and answers != null and not stop_requested and not p.teach.is_empty():
+		review_phase = "teach"
+		go = await panel.show_teach(p)
+	if go == null or answers == null or stop_requested:
+		await _close_review(panel)
+		return
+	p.active_ms = int(review_ms - m0)
+	var rows := p.rows_for(answers)
+	review_summary = p.save(session_id, rows)
+	active_s += float(review_summary["active_s"])
+	current_mode = "training"
+	var before := points
+	for i in rows.size():
+		_on_trial_scored(p.run_id, i, rows[i])
+	review_phase = "end"
+	_hud()
+	var next := "Next game" if in_start else ("See summary" if answered > 0 else "Done")
+	await panel.show_end(p, review_summary, points - before, next)
+	await _close_review(panel)
+
+
+func _close_review(panel: PairReviewPanel) -> void:
+	review_panel = null
+	review_phase = ""
+	panel.queue_free()
+	_hud()
+	await get_tree().process_frame
 
 
 func _open_recall(phase: String) -> WordRecallPanel:
@@ -655,6 +739,14 @@ static func segment_width(n: int, screen_w: float) -> float:
 
 
 func _hud() -> void:
+	if review_phase != "" and review_panel:   # v2 item 3: Pair Review shows only the X and where it is
+		title_label.text = review_panel.hud_text
+		task_strip.visible = false
+		diff_row.visible = false
+		progress.visible = false
+		dots.visible = false
+		time_pill.visible = false
+		return
 	if recall_phase != "":   # v2 item 2: Word Recall shows only the X and where it is
 		title_label.text = "Before your games" if recall_phase == "words" else "After your games"
 		task_strip.visible = false

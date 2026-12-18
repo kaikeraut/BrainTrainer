@@ -6,6 +6,8 @@ extends Control
 ## approved texts: what it is, why it matters, where you use it, and which game checks and
 ## challenges it. No tab bar; back returns to Profile, or to Reports when Your skills opened
 ## it. A locked skill shows its texts and when it unlocks.
+## v2 item 3 (18 Dec): Pair Review's page also shows "Your pairs" (kept, still learning, the
+## pairs kept), and once today's play is done, "Done for today · back tomorrow" in place of Play.
 
 const VIEWS := ["day", "week", "month"]
 
@@ -43,6 +45,8 @@ func _ready() -> void:
 	if spec == null:
 		return
 	col.add_child(_game_line(spec))
+	if Tasks.is_daily(spec.id) and Profile.is_unlocked(spec.id):
+		PairReviewPanel.pairs_card(col)
 
 	_numbers(col, spec)
 	if Profile.is_unlocked(spec.id):
@@ -64,6 +68,14 @@ func _ready() -> void:
 		ac.add_child(_rich(str(t["in_avadhan"]), spec.display_name))
 	if Tasks.is_session_only(spec.id):   # v2 item 2: Word Recall has no game of its own to start
 		col.add_child(UI.label("You play it in every Start session.", "Muted", true, HORIZONTAL_ALIGNMENT_CENTER))
+	elif Tasks.is_daily(spec.id) and Profile.is_unlocked(spec.id) and not PairReview.playable():
+		var done := UI.hbox(6)   # v2 item 3: once a day
+		done.alignment = BoxContainer.ALIGNMENT_CENTER
+		var ic := UI.icon("check", UIStyle.FAINT, 16)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		done.add_child(ic)
+		done.add_child(UI.label(PairReview.today_line(), "Muted", true))
+		col.add_child(done)
 	elif Profile.is_unlocked(spec.id):
 		var id := spec.id
 		col.add_child(UI.primary("Play %s" % spec.display_name, func():
@@ -116,7 +128,7 @@ func _progress(col: VBoxContainer, spec: TaskSpec, b: int) -> void:
 		by_run = Reports.trials_by_run(Store.read_all("trials"))
 	_plays = ScoreHistory.plays(spec, runs, by_run)
 	_start = ScoreHistory.start_score(spec, tests, runs, by_run)
-	_start_label = "First play: %d" if Tasks.is_session_only(spec.id) else "Test: %d"
+	_start_label = "First play: %d" if not spec.data.has("assessment") else "Test: %d"   # Word Recall, Pair Review
 	_b = b
 	var card := UI.card(col, "Card", 8)
 	if _plays.is_empty():

@@ -41,6 +41,8 @@ func _ready() -> void:
 	lc.add_child(UI.bar(float(xp - (level - 1) * 500) / 500.0, UIStyle.PROGRESS, 8))
 
 	var runs: Array = (s.get("run_summaries", []) as Array).duplicate()
+	if s.has("review"):
+		runs.insert(0, s["review"])   # v2 item 3: Pair Review first, as it was played, without a slot chip
 	if s.has("recall"):
 		runs.append(s["recall"])   # v2 item 2: Word Recall last, without a slot chip
 	if not runs.is_empty():
@@ -52,7 +54,7 @@ func _ready() -> void:
 			var top := UI.hbox(8)
 			var nm := UI.label(spec.display_name if spec else str(r["task_id"]), "Body", true)
 			top.add_child(nm)
-			if str(r.get("slot", "")) != WordRecall.SLOT:
+			if not [WordRecall.SLOT, PairReview.SLOT].has(str(r.get("slot", ""))):
 				top.add_child(_slot_chip(str(r.get("slot", ""))))
 			top.add_child(UI.label("%d%% right" % int(round(float(r.get("accuracy", 0.0)) * 100.0)), "Subheading"))
 			row.add_child(top)

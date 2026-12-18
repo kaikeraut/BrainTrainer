@@ -218,12 +218,12 @@ func _round8() -> void:
 	var want_names: Array = []
 	for g in Tasks.skill_groups():
 		want_heads.append(str(g["name"]))
-		for spec in SkillView.unlock_order(Tasks.all()):
+		for spec in SkillView.unlock_order(Tasks.games()):   # v2 item 3: Pair Review too
 			if (g["skills"] as Array).has(SkillView.first_skill(spec)):
 				want_names.append(spec.display_name)
 	check(want_heads.size() == 7 and heads == want_heads, "games: the 7 group headings, in Profile's order %s" % [heads])
-	var once := want_names.size() == Tasks.all().size()
-	for spec in Tasks.all():
+	var once := want_names.size() == Tasks.games().size()
+	for spec in Tasks.games():
 		once = once and seen_names.count(spec.display_name) == 1
 	check(once and seen_names == want_names, "games: each game once, in the group of its first main skill, in unlock order %s" % [seen_names])
 	var play := _find_button(games, "Play")
@@ -231,7 +231,7 @@ func _round8() -> void:
 	var mc := _find_label(games, "Matrix Completion")
 	var mc_w := mc.get_theme_font("font").get_string_size(mc.text, HORIZONTAL_ALIGNMENT_LEFT, -1, mc.get_theme_font_size("font_size")).x if mc else 0.0
 	check(mc != null and mc.get_line_count() == 1, "games: \"Matrix Completion\" fits on one line at Level 9 (%d px of text, %d px of room)" % [int(mc_w), int(mc.size.x) if mc else 0])
-	check(games.find_children("*", "GameTile", true, false).size() == Tasks.all().size() and _tiles_ok(games), "games: every game has its picture; a locked one fades as one piece and nothing fades it twice")
+	check(games.find_children("*", "GameTile", true, false).size() == Tasks.games().size() and _tiles_ok(games), "games: every game has its picture; a locked one fades as one piece and nothing fades it twice")
 	games.queue_free()
 
 	# the pictures in place (mockup 3): Profile, a game page, Assessments

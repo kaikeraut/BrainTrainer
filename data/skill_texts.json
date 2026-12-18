@@ -7,6 +7,7 @@
       "skills": [
         "1.1.1.2",
         "1.1.1.3.1",
+        "1.1.2.2",
         "1.1.3.1",
         "1.1.4.1",
         "1.1.4.2"
@@ -88,6 +89,20 @@
         "Knowing whether you have seen a film before"
       ],
       "in_avadhan": "Word Recall checks and challenges this skill. A Start session opens with a few words to remember, and after your games you pick them out of three times as many."
+    },
+    "1.1.2.2": {
+      "name": "Long-term Memory",
+      "one_line": "Keeping what you learned for days and weeks",
+      "what": "Long-term memory holds what you learned for days, weeks and longer. Something seen once fades fast. Seen again after a gap, it stays a little longer each time.",
+      "why": "Most of what you know you learned some time ago: words, facts, the way to places. Long-term memory is what still has them when you need them, long after you learned them.",
+      "where": [
+        "Remembering words you learned in another language last month",
+        "Knowing the answers in a test a week after you studied",
+        "Finding the way to a place you have been only a few times",
+        "Remembering the rules of a game you haven't played for a while",
+        "Remembering the name of someone you met at a party last year"
+      ],
+      "in_avadhan": "Pair Review checks and challenges this skill. Once a day you learn new symbol and word pairs, and each one comes back after 1, 3 and 7 days for you to pick its word. Right all 3 times, and the pair is yours to keep."
     },
     "1.1.3.1": {
       "name": "Associative Memory",

@@ -234,11 +234,12 @@ func _test_mental_rotation_edition() -> void:
 
 
 func _test_skill_texts() -> void:
-	## The 21 approved skill texts (mockup 8) as data, and Episodic Memory for Word Recall (v2 item 2).
+	## The 21 approved skill texts (mockup 8) as data, Episodic Memory for Word Recall (v2 item 2)
+	## and Long-term Memory for Pair Review (v2 item 3).
 	var n := 0
 	for g in Tasks.skill_groups():
 		n += (g["skills"] as Array).size()
-	check(n == 22 and Tasks.skill_groups().size() == 7, "skill texts: 22 skills in 7 groups")
+	check(n == 23 and Tasks.skill_groups().size() == 7, "skill texts: 23 skills in 7 groups")
 	for sid in Tasks.primary_skills():
 		var t := Tasks.skill_text(sid)
 		if t.is_empty() or (t["where"] as Array).size() != 5:

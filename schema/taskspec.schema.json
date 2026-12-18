@@ -58,6 +58,10 @@
       "type": "boolean",
       "description": "v2 item 2 (17 Dec): played only inside Start sessions, by the session itself (Word Recall); no assessment, never on a list of games to play"
     },
+    "daily": {
+      "type": "boolean",
+      "description": "v2 item 3 (18 Dec): one play a day, played by the session itself (Pair Review); no assessment; on the Games list, not in Choose games or planning"
+    },
     "targets": {
       "type": "object",
       "required": [

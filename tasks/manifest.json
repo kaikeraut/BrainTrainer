@@ -4,5 +4,6 @@
     "flanker_search", "symbol_coding", "choice_reaction", "stroop_gonogo", "rule_switch",
     "mental_rotation", "number_sprint", "matrix_completion", "dual_task"
   ],
+  "daily": ["pair_review"],
   "session_only": ["word_recall"]
 }

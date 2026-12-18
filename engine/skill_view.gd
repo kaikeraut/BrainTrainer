@@ -508,6 +508,7 @@ static func training_note(spec: TaskSpec, d: Dictionary, start_row: Dictionary) 
 ## value, and words after a value when the value alone reads oddly].
 const HARDER := {
 	"word_recall": {"words": ["More words to remember", "most", " words"]},   # v2 item 2
+	"pair_review": {"new_pairs": ["More new pairs each day", "most", " new pairs"]},   # v2 item 3
 	"choice_reaction": {"alternatives": ["More colours to choose from", "most"],
 		"foreperiod_max_ms": ["Longer pauses before the circle", "longest"],
 		"response_window_ms": ["Less time to answer", "least"]},

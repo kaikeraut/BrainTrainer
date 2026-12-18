@@ -218,3 +218,18 @@ Tests: `sim_test` (grey words, the steps-back notes, the game clock), `planner_t
 ## Version 1.1.0 - Word Recall and the 18 Dec feedback (18 Dec, user decision)
 
 Version 1.1.0 (code 9), not tagged: v2 items 1 and 2 (today's tip on Home, Word Recall) and the 18 Dec feedback (a clock for each game, one grey word a Stroop round, Dual N-Back's steps back said, the game bar fits) (`project.godot`, `export_presets.cfg`, `ui/kit/brand.gd`).
+
+## v2 item 3 - Pair Review, once a day (18 Dec, user decisions)
+
+The user approved the drawn screens and the answers in chat ("yes, once a day, and for first time add tutorial as well like done for other games", "Yes, on top", "Build it"): a game of its own where symbol-word pairs come back after 1, 3 and 7 days.
+
+| Piece | File |
+|---|---|
+| The game: 60 fixed symbol-word pairs taught in list order; today's pairs first (pick the word from 4, no timer, the 3 others from other pairs), then the new pairs; back after 1, 3 and 7 days, kept after 3 right in a row; a miss starts the pair over tomorrow; pairs left waiting are all asked; 2 to 5 new pairs a day (all right: one more; two or more wrong: one fewer); the usual play score | `tasks/pair_review.json`, `engine/pair_review.gd` (`PairReview`) |
+| Its screens: the rules page (the first time, the 4 How to play cards first, without Skip), each question (right: green, and when it comes back; wrong: the pair again, then Next), each new pair (Got it), the end page (Day 1 done, or R of N remembered, when each pair comes back, today's new pairs) | `ui/pair_review_panel.gd` (`PairReviewPanel`), `ui/howto/pics/pair_review.gd`, `data/howto_cards.json` |
+| In a session: from Games (back to Games after a day that only teaches, else the summary); in Auto's Start sessions right after Word Recall's words on days with pairs due (and before its first play), outside the games' clocks; ending before its end page saves nothing of it; its answers count in the session's answers and points | `ui/session.gd` (`_run_review`), `ui/summary.gd`, `ui/which_games.gd` |
+| A game played once a day: on the Games list, in scores, Profile, Reports and the unlock banner; not in planning, assessments, Choose games, tips or Practise next; once played, "Done for today · back tomorrow" and a grey Done on Games and its page; its page's Your pairs card (pairs kept, still learning, the next pairs due, the kept pairs) | `tasks/manifest.json` (`daily`), `Tasks.games()`, `Tasks.is_daily()`, `Profile.unlocked_game_ids()`, `ui/games.gd`, `ui/skill.gd`, `ui/reports.gd` |
+| Long-term Memory's skill text (1.1.2.2), "More new pairs each day" and the game's picture | `data/skill_texts.json`, `SkillView`, `GameTile` |
+| A daily game with no assessment | `schema/taskspec.schema.json`, `tools/validate_taskspec.py` |
+
+Tests: `pair_review_test` (the pairs, the spec, the lists, next time, days 1 to 18, kept pairs, the screens, from Games on days 1 and 2, an Auto session ended during its questions), `howto_test` (15 games), `word_recall_test` (16 scored), `reports_test` (23 skills), `ui_smoke_test` (the Games list).

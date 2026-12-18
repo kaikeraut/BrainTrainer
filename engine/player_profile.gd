@@ -352,6 +352,15 @@ func unlocked_ids() -> Array:
 	return out
 
 
+func unlocked_game_ids() -> Array:
+	## The open games on the Games list: unlocked_ids() and the daily ones (v2 item 3: Pair
+	## Review). unlocked_ids() stays the games with assessments.
+	var out: Array = []
+	for s in SessionPlanner.unlocked(Tasks.games(), level()):
+		out.append(s.id)
+	return out
+
+
 func store_difficulty(spec: TaskSpec, d: Dictionary, memory: Dictionary = {}) -> void:
 	var row := {"state": d.duplicate(), "reach": spec.composite(d), "updated_at": Store.now()}
 	if memory.has("undo"):   # round 9 (16 Dec): the steps made harder, so later plays can take them back

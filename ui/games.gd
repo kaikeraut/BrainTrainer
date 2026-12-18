@@ -8,6 +8,9 @@ extends Control
 ## picture; inside a group, games come in unlock order. A group stays even when all
 ## its games are locked. A locked game fades, picture and all. Play is 84 px wide,
 ## so a game's name still fits on one line next to its picture.
+## v2 item 3 (18 Dec): Pair Review is here too, once a day: its line says where it stands
+## today ("Long-term Memory · 6 pairs due"); played today, "Done for today · back tomorrow"
+## and a grey "Done" in place of Play.
 
 const FADE := Color(1, 1, 1, 0.55)
 
@@ -16,7 +19,7 @@ func _ready() -> void:
 	var col := UI.screen(self, "", 30)
 	col.add_child(UI.header_row("Games", null, go_back))
 	col.add_child(UI.label("Play any unlocked game, one round at a time. Difficulty carries on from your sessions and you earn XP, but it doesn't count as a session.", "Muted", true))
-	var left := SkillView.unlock_order(Tasks.all())
+	var left := SkillView.unlock_order(Tasks.games())
 	for g in Tasks.skill_groups():
 		var skills: Array = g["skills"]
 		var games := left.filter(func(s): return skills.has(SkillView.first_skill(s)))
@@ -43,7 +46,12 @@ func _row(spec: TaskSpec) -> Control:
 	var text := Tasks.skill_name(SkillView.first_skill(spec))
 	var c := UIStyle.MUTED
 	var trailing: Control
-	if open:
+	if open and Tasks.is_daily(spec.id) and not PairReview.playable():
+		text = PairReview.today_line()
+		trailing = PairReviewPanel.done_mark()
+	elif open:
+		if Tasks.is_daily(spec.id):
+			text += " · " + PairReview.today_line()
 		var id := spec.id
 		var b := UI.button("Play", "PrimaryButton", 44, func():
 			Profile.pending_session = {"mode": "free_play", "task_id": id}

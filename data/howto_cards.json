@@ -85,6 +85,12 @@
       "Is the letter a vowel: A, E, I, O or U? Tap LETTER.",
       "Is the number even: 2, 4, 6 or 8? Tap NUMBER.",
       "Both? Tap both. Neither one? Don't tap. If you miss one, the right button lights up."
+    ],
+    "pair_review": [
+      "Once a day, you learn 2 new pairs. Each pair is a symbol and a word.",
+      "The next day, the symbol comes back alone. Tap the word that goes with it.",
+      "Right? It comes back after 3 days, then after 7 days. Wrong? You see the pair again, and it starts over tomorrow.",
+      "Right all 3 times, and the pair is yours to keep. Do well, and you learn more new pairs each day."
     ]
   }
 }

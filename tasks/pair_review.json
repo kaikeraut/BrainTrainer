@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "id": "pair_review",
+  "version": 1,
+  "name": "Pair Review",
+  "description": "A symbol and a word make a pair. Each play asks today's pairs first: a symbol shows and you pick its word from 4, with no timer. Then you learn new pairs. A pair is asked 1 day after you learn it, then 3 days later, then 7 days later; right all 3 times and it is kept. A miss shows the pair again and starts it over. All right: one more new pair next time, up to 5. Two or more misses: one fewer, down to 2. One play a day.",
+  "instructions": [
+    "Pick the word that goes with each symbol.",
+    "Then learn today's new pairs.",
+    "One play a day. Come back tomorrow for more."
+  ],
+  "reminder": "Pick the word that goes with each symbol.",
+  "targets": { "primary": ["1.1.2.2"], "secondary": ["1.1.3.1", "1.1.2.4"] },
+  "pattern": "5.2",
+  "daily": true,
+  "generator": {
+    "type": "pair_review",
+    "params": { "options": 4, "gap_days": [1, 3, 7] }
+  },
+  "difficulty": {
+    "dimensions": {
+      "new_pairs": { "type": "int", "min": 2, "max": 5, "start": 2, "step": 1, "label": "New pairs each day" }
+    },
+    "order": ["new_pairs"],
+    "weights": { "new_pairs": 1.0 }
+  },
+  "stimulus": {
+    "modalities": ["visual", "verbal"],
+    "exposure_ms": 0,
+    "inter_trial_ms": 0,
+    "notes": "Played by the session itself, not by TaskRunner (v2 item 3, 18 Dec): engine/pair_review.gd keeps each player's pairs and ui/pair_review_panel.gd shows them. Each pair due today is one answer: its symbol, and its word among options words of the player's other pairs, no time limit. New pairs show one card each, for as long as the player wants."
+  },
+  "input": {
+    "type": "choice",
+    "timeout_ms": 0,
+    "open_after_ms": 0,
+    "devices": ["touch", "mouse"]
+  },
+  "response": { "type": "choice", "scoring": "match", "partial_credit": false },
+  "measures": {
+    "primary": "accuracy",
+    "secondary": [],
+    "error_types": ["wrong_choice"],
+    "anticipation_ms": 0,
+    "success": { "rule": "correct" }
+  },
+  "training": {
+    "trials_per_round": 6,
+    "rounds": 1,
+    "practice_trials": 0,
+    "adaptation": { "scope": "misses", "harder_max_misses": 0, "easier_min_misses": 2 },
+    "feedback": { "immediate": true, "show_correct_answer": true, "sound": false, "end_of_round_summary": true },
+    "confidence_overlay": false
+  },
+  "presentations": [
+    { "id": "pair_cards", "scene": "res://ui/pair_review_panel.gd", "name": "Pair cards", "default": true, "params": {} }
+  ],
+  "metadata": {
+    "typical_trial_s": 6,
+    "min_run_s": 30,
+    "tags": ["memory", "long_term", "associative", "v2"],
+    "paradigm": "Spaced retrieval of symbol-word pairs: each pair is tested 1, 3 and 7 days after it is learned, a miss restarts it; one play a day",
+    "unlock": { "level": 13 },
+    "changelog": ["1: initial (v2 item 3, 18 Dec)"]
+  }
+}

@@ -9,6 +9,8 @@ extends Control
 ## When the picked games need a longer session an orange line says so and Start
 ## waits. The line about an assessment part that opens the session is here too.
 ## Back goes Home with the check-in answers kept.
+## v2 item 3 (18 Dec): on days Pair Review plays, Auto's list opens with it: "Extra · once a
+## day", as its time is on top of the session's minutes.
 
 const LENGTHS := [5, 10, 20]
 const TASKS_FOR_LONG := 5   # as on Home: 20 min opens with 5 games
@@ -94,14 +96,19 @@ func _show_auto() -> void:
 	for c in auto_list.get_children():
 		auto_list.remove_child(c)
 		c.queue_free()
+	var lines: Array = []   # [game, place]
+	if PairReview.in_session():
+		lines.append([PairReview.ID, "Extra · once a day"])
 	for s in SessionPlanner.plan(duration_s, Tasks.all(), Profile.planner_state()):
-		var id := str(s["task_id"])
+		lines.append([str(s["task_id"]), str(SLOTS.get(str(s["slot"]), "Game"))])
+	for e in lines:
+		var id := str(e[0])
 		var line := UI.hbox(12)
 		line.add_child(GameTile.make(id, 40))
 		var tv := UI.vbox(0)
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		tv.add_child(UI.label(str(SLOTS.get(str(s["slot"]), "Game")), "Small"))
+		tv.add_child(UI.label(str(e[1]), "Small"))
 		tv.add_child(UI.label(Tasks.get_spec(id).display_name, "Body", true))
 		line.add_child(tv)
 		auto_list.add_child(line)

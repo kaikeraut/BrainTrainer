@@ -262,6 +262,16 @@ static func _build(id: String) -> Array:
 			out.append(["rect", Rect2(3.0, 9.7, 13.0, 4.6), 1.4, accent])
 			out.append(["rect", Rect2(3.0, 15.9, 13.0, 4.6), 1.4, dimc])
 			out.append(_l([Vector2(17.6, 12.2), Vector2(19.2, 13.9), Vector2(22.0, 10.2)], text, 1.6))
+		"pair_review":
+			# v2 item 3: the pairs come back again and again: a loop of two arrows
+			out.append(_l([Vector2(4.0, 12.6), Vector2(4.0, 9.0)], accent, 2.0))
+			out.append(["arc", Vector2(7.0, 9.0), 3.0, 180.0, 270.0, accent, 2.0])
+			out.append(_l([Vector2(7.0, 6.0), Vector2(17.8, 6.0)], accent, 2.0))
+			out.append(["poly", _head(Vector2(20.6, 6.0), 0.0, 3.0, 2.4), accent])
+			out.append(_l([Vector2(20.0, 11.4), Vector2(20.0, 15.0)], text, 2.0))
+			out.append(["arc", Vector2(17.0, 15.0), 3.0, 0.0, 90.0, text, 2.0])
+			out.append(_l([Vector2(17.0, 18.0), Vector2(6.2, 18.0)], text, 2.0))
+			out.append(["poly", _head(Vector2(3.4, 18.0), 180.0, 3.0, 2.4), text])
 		"vigilance_stream":
 			# letters go by (K, T): tap only for the X
 			out.append(_l([Vector2(2.5, 9.0), Vector2(2.5, 15.0)], muted, 1.6))
