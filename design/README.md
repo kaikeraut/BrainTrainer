@@ -214,3 +214,7 @@ The user's five points of 18 Dec and the answers they approved ("Yes, build it")
 | The game bar's pieces get thinner so the bar fits with any number of games (14 picked games pushed the screen wider than the phone); a long title ends in "..." | `Session.segment_width` |
 
 Tests: `sim_test` (grey words, the steps-back notes, the game clock), `planner_test` (each game's part), `session_flow_test` (A, C and H play to each game's clock), `task_conformance_test`, `assessment_test`.
+
+## Version 1.1.0 - Word Recall and the 18 Dec feedback (18 Dec, user decision)
+
+Version 1.1.0 (code 9), not tagged: v2 items 1 and 2 (today's tip on Home, Word Recall) and the 18 Dec feedback (a clock for each game, one grey word a Stroop round, Dual N-Back's steps back said, the game bar fits) (`project.godot`, `export_presets.cfg`, `ui/kit/brand.gd`).
