@@ -233,3 +233,7 @@ The user approved the drawn screens and the answers in chat ("yes, once a day, a
 | A daily game with no assessment | `schema/taskspec.schema.json`, `tools/validate_taskspec.py` |
 
 Tests: `pair_review_test` (the pairs, the spec, the lists, next time, days 1 to 18, kept pairs, the screens, from Games on days 1 and 2, an Auto session ended during its questions), `howto_test` (15 games), `word_recall_test` (16 scored), `reports_test` (23 skills), `ui_smoke_test` (the Games list).
+
+## Version 1.2.0 - Pair Review (18 Dec, user decision)
+
+Version 1.2.0 (code 10), not tagged: v2 item 3 (Pair Review, once a day) on top of 1.1.0 (`project.godot`, `export_presets.cfg`, `ui/kit/brand.gd`).

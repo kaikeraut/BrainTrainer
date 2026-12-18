@@ -12,4 +12,4 @@ func _ready() -> void:
 
 
 static func version() -> String:
-	return str(ProjectSettings.get_setting("application/config/version", "1.1.0"))
+	return str(ProjectSettings.get_setting("application/config/version", "1.2.0"))
