@@ -255,6 +255,13 @@ static func _build(id: String) -> Array:
 			out.append(["ring", Vector2(19.0, 15.8), 2.2, text, 1.6])
 			out.append(_l([Vector2(21.2, 13.6), Vector2(21.2, 18.88)], text, 1.6))
 			out.append(["arc", Vector2(19.0, 18.88), 2.2, 0.0, 140.0, text, 1.6])
+		"word_recall":
+			# v2 item 2: three words to remember, the middle one picked back with a tick
+			var dimc := Color(UIStyle.MUTED, 0.30)
+			out.append(["rect", Rect2(3.0, 3.5, 13.0, 4.6), 1.4, dimc])
+			out.append(["rect", Rect2(3.0, 9.7, 13.0, 4.6), 1.4, accent])
+			out.append(["rect", Rect2(3.0, 15.9, 13.0, 4.6), 1.4, dimc])
+			out.append(_l([Vector2(17.6, 12.2), Vector2(19.2, 13.9), Vector2(22.0, 10.2)], text, 1.6))
 		"vigilance_stream":
 			# letters go by (K, T): tap only for the X
 			out.append(_l([Vector2(2.5, 9.0), Vector2(2.5, 15.0)], muted, 1.6))

@@ -183,3 +183,18 @@ The v2 list is section 9 of the scope (frozen 17 Dec). The user approved the dra
 | One tip per game; the open games take turns, a game a day, in the Games list's order; nothing is saved | `data/tips.json`, `engine/daily_tip.gd` (`DailyTip`) |
 
 Tests: `wording_test` (the tip on Home, one tip per game in plain words, the games taking turns).
+
+## v2 item 2 - Word Recall in every Start session (17 Dec, user decision)
+
+The user approved the drawn screens ("Build it"): a Start session opens with a few words to remember; after its games, before the scores, the player picks them out of three times as many.
+
+| Piece | File |
+|---|---|
+| The game: 3 to 7 words (3 at the start) picked out of 3 times as many; all right: one more word next time; two or more wrong: one fewer; last time's words left out | `tasks/word_recall.json`, `engine/word_recall.gd` (`WordRecall`) |
+| Its three screens: the words (Got them), the pick (Done once all are picked; a second tap takes a word back), the result (See your scores) | `ui/word_recall_panel.gd` (`WordRecallPanel`) |
+| In the session: the words before the first game (an assessment part too), the pick after the last game, outside the clock; ending early, or before the first answer, saves nothing of it; its answers count in the session's answers and points | `ui/session.gd` (`_recall_words`, `_recall_pick`) |
+| A game with a score but no game of its own: not in Games, Auto's plan, Choose games or Assessments; on Profile (Episodic Memory), Reports, Home's This week and its own page (no Play button; its starting point is its first play) | `tasks/manifest.json` (`session_only`), `Tasks.scored()`, `Tasks.is_session_only()`, `SkillView.score_status`, `ScoreHistory.start_score`, `ui/skill.gd` |
+| Episodic Memory's skill text (1.1.1.3.1) and the game's picture | `data/skill_texts.json`, `GameTile` |
+| A spec with no assessment and the "misses" adaptation, for session-only games | `schema/taskspec.schema.json`, `tools/validate_taskspec.py` |
+
+Tests: `word_recall_test` (words, picks, next time, rows and score, the lists, the screens' words), `session_flow_test` (A all right, B ended early, C none right after the time ran out, G ended on the words, H 2 of 3), `back_nav_test` (back on the words), `ui_smoke_test` and `reports_test` (Profile's row, 22 skills).

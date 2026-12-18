@@ -48,6 +48,7 @@ func _build() -> void:
 	col.add_child(UI.label("Each row is one game, named after the main skill it trains. Scores are out of 1000. Score now: the average of your last 3 plays. Starting point: the score of your first assessment. You're only compared with yourself, never with other people.", "Muted", true))
 
 	var specs := Tasks.all()
+	var scored := Tasks.scored()   # v2 item 2: with Word Recall, which has a score and a row but no assessment
 	var tests := Store.read_all("assessments")
 	var rows := Tasks.rows_in_band(tests)
 	var runs := Store.read_all("task_runs")
@@ -55,7 +56,7 @@ func _build() -> void:
 	_glance(col, specs, rows, runs, by_run, b)
 
 	# unlocked games by group (the group of the main skill), inside a group in unlock order
-	var ordered := SkillView.unlock_order(specs)
+	var ordered := SkillView.unlock_order(scored)
 	for g in Tasks.skill_groups():
 		var open: Array = ordered.filter(func(spec): return Profile.is_unlocked(spec.id) and (g["skills"] as Array).has(SkillView.first_skill(spec)))
 		if open.is_empty():
@@ -77,7 +78,7 @@ func _glance(col: VBoxContainer, specs: Array, rows: Array, runs: Array, by_run:
 	var card := UI.card(col, "Card", 6)
 	card.add_child(UI.label("At a glance", "Subheading"))
 	card.add_child(UI.label("From your score in each game: the average of your last 3 plays.", "Small", true))
-	var g := SkillView.glance(ScoreHistory.skills(SkillView.unlock_order(specs), runs, by_run, {}, int(Time.get_unix_time_from_system())))
+	var g := SkillView.glance(ScoreHistory.skills(SkillView.unlock_order(Tasks.scored()), runs, by_run, {}, int(Time.get_unix_time_from_system())))
 	if g["strongest"].is_empty():
 		card.add_child(UI.spacer(4))
 		card.add_child(UI.label("Shows once you've trained 2 games.", "Small", true))

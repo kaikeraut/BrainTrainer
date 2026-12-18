@@ -141,7 +141,7 @@ func _week(col: VBoxContainer) -> void:
 	var since := Time.get_datetime_string_from_unix_time(now - 8 * SkillView.DAY, true)
 	var runs := Store.read_all("task_runs").filter(func(r): return str(r.get("started_at", r.get("ended_at", ""))) >= since)
 	var by_run := Reports.trials_by_run(Store.read_all("trials")) if ScoreHistory.needs_answers(runs, []) else {}
-	var days := ScoreHistory.week(Tasks.all(), runs, by_run, SkillView.bias(), now)
+	var days := ScoreHistory.week(Tasks.scored(), runs, by_run, SkillView.bias(), now)   # v2 item 2: Word Recall counts too
 	var card := UI.card(col, "Card", 6)
 	var head := UI.hbox(6)
 	var t := UI.label("This week", "Subheading")

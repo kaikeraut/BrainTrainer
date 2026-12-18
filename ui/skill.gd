@@ -12,6 +12,7 @@ const VIEWS := ["day", "week", "month"]
 var view := 0          # the graphs' period: 0 day, 1 week, 2 month
 var _plays: Array = []
 var _start := -1       # the starting point's score, -1 before the first assessment
+var _start_label := "Test: %d"   # v2 item 2: Word Recall's starting point is its first play
 var _b := 0
 var _cap: Label
 var _score_chart       # UICharts.TrendChart
@@ -61,7 +62,9 @@ func _ready() -> void:
 		var ac := UI.card(col, "Card", 8)
 		ac.add_child(UI.label("In Avadhan", "Subheading"))
 		ac.add_child(_rich(str(t["in_avadhan"]), spec.display_name))
-	if Profile.is_unlocked(spec.id):
+	if Tasks.is_session_only(spec.id):   # v2 item 2: Word Recall has no game of its own to start
+		col.add_child(UI.label("You play it in every Start session.", "Muted", true, HORIZONTAL_ALIGNMENT_CENTER))
+	elif Profile.is_unlocked(spec.id):
 		var id := spec.id
 		col.add_child(UI.primary("Play %s" % spec.display_name, func():
 			Profile.pending_session = {"mode": "free_play", "task_id": id}
@@ -113,6 +116,7 @@ func _progress(col: VBoxContainer, spec: TaskSpec, b: int) -> void:
 		by_run = Reports.trials_by_run(Store.read_all("trials"))
 	_plays = ScoreHistory.plays(spec, runs, by_run)
 	_start = ScoreHistory.start_score(spec, tests, runs, by_run)
+	_start_label = "First play: %d" if Tasks.is_session_only(spec.id) else "Test: %d"
 	_b = b
 	var card := UI.card(col, "Card", 8)
 	if _plays.is_empty():
@@ -147,7 +151,7 @@ func _fill() -> void:
 	var axis_vals := scores.duplicate()
 	if _start >= 0:
 		axis_vals.append(float(_start))
-	_set_chart(_score_chart, scores, labels, ScoreHistory.axis(axis_vals, 100.0, float(PlayScore.MAX_SCORE)), "", float(_start), "Test: %d" % _start if _start >= 0 else "")
+	_set_chart(_score_chart, scores, labels, ScoreHistory.axis(axis_vals, 100.0, float(PlayScore.MAX_SCORE)), "", float(_start), (_start_label % _start) if _start >= 0 else "")
 	_set_chart(_reach_chart, reaches, labels, ScoreHistory.axis(reaches, 10.0, 100.0), "%", -1.0, "")
 
 

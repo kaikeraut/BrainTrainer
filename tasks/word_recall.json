@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "id": "word_recall",
+  "version": 1,
+  "name": "Word Recall",
+  "description": "A Start session opens with a few words to remember. After the session's games, pick them out of three times as many words. All right: one more word next time, up to 7. Two or more wrong: one fewer, down to 3.",
+  "instructions": [
+    "Remember the words shown before your games.",
+    "After your games, pick them out of three times as many words."
+  ],
+  "reminder": "Pick the words you saw at the start.",
+  "targets": { "primary": ["1.1.1.3.1"], "secondary": ["1.1.3.2"] },
+  "pattern": "5.2",
+  "session_only": true,
+  "generator": {
+    "type": "word_recall",
+    "params": { "choices_per_word": 3 }
+  },
+  "difficulty": {
+    "dimensions": {
+      "words": { "type": "int", "min": 3, "max": 7, "start": 3, "step": 1, "label": "Words to remember" }
+    },
+    "order": ["words"],
+    "weights": { "words": 1.0 }
+  },
+  "stimulus": {
+    "modalities": ["visual", "verbal"],
+    "exposure_ms": 0,
+    "inter_trial_ms": 0,
+    "notes": "Played by the session itself, not by TaskRunner (v2 item 2, 17 Dec): the words show before the first game (an assessment part included) for as long as the player wants; after the last game the player picks them out of choices_per_word times as many. Each pick is one answer."
+  },
+  "input": {
+    "type": "choice",
+    "timeout_ms": 0,
+    "open_after_ms": 0,
+    "devices": ["touch", "mouse"]
+  },
+  "response": { "type": "choice", "scoring": "match", "partial_credit": false },
+  "measures": {
+    "primary": "accuracy",
+    "secondary": [],
+    "error_types": ["wrong_choice"],
+    "anticipation_ms": 0,
+    "success": { "rule": "correct" }
+  },
+  "training": {
+    "trials_per_round": 3,
+    "rounds": 1,
+    "practice_trials": 0,
+    "adaptation": { "scope": "misses", "harder_max_misses": 0, "easier_min_misses": 2 },
+    "feedback": { "immediate": false, "show_correct_answer": true, "sound": false, "end_of_round_summary": true },
+    "confidence_overlay": false
+  },
+  "presentations": [
+    { "id": "word_list", "scene": "res://ui/word_recall_panel.gd", "name": "Word list", "default": true, "params": {} }
+  ],
+  "metadata": {
+    "typical_trial_s": 10,
+    "min_run_s": 30,
+    "tags": ["memory", "episodic", "verbal", "v2"],
+    "paradigm": "Delayed word recognition: a study list before the session's games, then the studied words picked out of three times as many",
+    "unlock": { "level": 1 },
+    "changelog": ["1: initial (v2 item 2, 17 Dec)"]
+  }
+}

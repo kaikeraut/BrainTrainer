@@ -7,6 +7,9 @@ extends Control
 ## "assessment" (parts of one task's series) and "free_play" (13 Dec: one game from
 ## the Games list, a round at a time until Done; XP and difficulty count as in
 ## training, but no check-in, clock, assessment part, session count or streak).
+## v2 item 2 (17 Dec): a Start session opens with Word Recall's words (before an assessment
+## part too) and, when its games are done, asks for them back before the scores
+## (WordRecall, WordRecallPanel). Ending early skips the asking, and nothing of it is saved.
 
 const FREE_PLAY_EASE := 1   # a replay re-enters one step easier, like a core slot
 
@@ -66,6 +69,10 @@ var back_to := ""   # where a session left before its first answer goes (the pag
 var back_sheet: Control   # "End session?" (13 Dec: back during a game asks first)
 var sheet_text: Label
 var sheet_open := false
+var recall_phase := ""   # v2 item 2: "words", "pick" or "result" while Word Recall is on screen
+var recall_panel: WordRecallPanel
+var recall_summary: Dictionary = {}   # the Word Recall play, once saved
+var recall_ms := 0.0   # Word Recall's own time: its words or pick on screen, the sheet closed (time away doesn't count)
 
 
 func _ready() -> void:
@@ -204,12 +211,17 @@ func _hide_arrow(g: int) -> void:
 func _on_end() -> void:
 	## Ends at once: the current run is abandoned, completed trials are kept,
 	## and the summary shows partial results (session marked stopped early).
+	if recall_phase == "result" and recall_panel:
+		recall_panel.finish()   # Word Recall is saved by now: X goes on to the scores
+		return
 	if stop_requested:
 		return
 	stop_requested = true
 	end_button.disabled = true
 	if current:
 		current.abort()
+	if recall_panel:
+		recall_panel.cancel()   # Word Recall's words or pick: nothing of it is saved
 
 
 func _notification(what: int) -> void:
@@ -222,14 +234,16 @@ func _notification(what: int) -> void:
 
 
 func _pause_on_leave() -> void:
-	if is_inside_tree() and not sheet_open and not stop_requested:
+	if is_inside_tree() and not sheet_open and not stop_requested and recall_phase != "result":
 		_ask_end()
 
 
 func go_back() -> void:
 	## Android back or Esc (13 Dec): ask before ending. The game pauses: the item on
 	## screen is dropped and a new one follows Keep playing. Back again = Keep playing.
-	if sheet_open:
+	if recall_phase == "result" and recall_panel:
+		recall_panel.finish()   # the last screen before the scores: back goes on
+	elif sheet_open:
 		_keep_playing()
 	elif not stop_requested:
 		_ask_end()
@@ -292,7 +306,9 @@ func _build_back_sheet() -> void:
 
 
 func _process(dt: float) -> void:
-	if not timed or time_up or stop_requested or not clock_started or sheet_open:   # the sheet pauses the clock
+	if (recall_phase == "words" or recall_phase == "pick") and not sheet_open:
+		recall_ms += dt * 1000.0
+	if not timed or time_up or stop_requested or not clock_started or sheet_open or recall_phase != "":   # the sheet pauses the clock; Word Recall is outside it
 		return
 	time_left_s -= dt
 	if time_left_s <= 0.0:
@@ -322,6 +338,11 @@ func _run_session() -> void:
 	session_id = Store.uuid()
 	started_at = Store.now()
 
+	# v2 item 2 (17 Dec): Word Recall's words open a Start session, before an assessment part too.
+	var recall: WordRecall = null
+	if session_mode == "training" and not plan.is_empty():
+		recall = await _recall_words()
+
 	# Assessment parts (13 Dec): the task picked on Assessments, or the one waiting
 	# part that opens a training session. Parts sit outside the session clock.
 	var part_task := ""
@@ -334,7 +355,7 @@ func _run_session() -> void:
 
 	if session_mode == "free_play":
 		var fspec := Tasks.get_spec(str(cfg.get("task_id", "")))
-		if fspec == null or not Profile.is_unlocked(fspec.id):
+		if fspec == null or Tasks.is_session_only(fspec.id) or not Profile.is_unlocked(fspec.id):
 			UI.go_to("res://ui/games.tscn")   # only open games can be played
 			return
 		var pid := SessionPlanner._presentation_for(fspec, Profile.planner_state())
@@ -355,6 +376,10 @@ func _run_session() -> void:
 			var start := Profile.start_point(spec, int(slot["ease_steps"]))
 			_keep_run(await _run_one(spec, "training", str(slot["slot"]), rounds,
 				start["state"], str(slot.get("presentation_id", "")), {}, i < plan.size() - 1, false, start["memory"]))
+
+	# v2 item 2: the words back after the last game, before the scores (not after an early end)
+	if recall != null and not stop_requested and answered > 0:
+		await _recall_pick(recall)
 
 	if answered == 0:
 		# Round 8 (15 Dec): left before the first answer: straight back to where it was
@@ -380,6 +405,8 @@ func _run_session() -> void:
 		"new_unlocks": new_unlocks, "new_achievements": new_achievements,
 		"run_summaries": run_summaries, "assessment_parts": part_notes,
 	}
+	if not recall_summary.is_empty():
+		summary["recall"] = recall_summary   # v2 item 2: Word Recall, apart from the games ("runs")
 	var row := {
 		"id": session_id, "player_id": Profile.player.get("id", ""), "started_at": started_at,
 		"ended_at": summary["ended_at"], "planned_duration_s": int(cfg.get("duration_s", 0)), "kind": session_mode,
@@ -411,7 +438,7 @@ func _run_parts(task_id: String) -> void:
 	## Runs parts of one series until it completes, the player picks Later, or the
 	## session ends (13 Dec: "Next part now" or "Later" after each part).
 	var spec := Tasks.get_spec(task_id)
-	if spec == null or not Profile.is_unlocked(task_id):
+	if spec == null or Tasks.is_session_only(task_id) or not Profile.is_unlocked(task_id):
 		return
 	time_pill.visible = false
 	while not stop_requested:
@@ -429,6 +456,62 @@ func _run_parts(task_id: String) -> void:
 		if s.get("series_complete", false) or not s.get("next_part_now", false):
 			break
 	time_pill.visible = timed
+
+
+func _recall_words() -> WordRecall:
+	## Word Recall's words before the first game (v2 item 2): as long as the player wants,
+	## outside the clock. Null when the game is missing or the session ended here.
+	var w := WordRecall.begin()
+	if w == null:
+		return null
+	var panel := _open_recall("words")
+	var m0 := recall_ms
+	var v: Variant = await panel.show_words(w.targets, WordRecall.per_word(w.spec))
+	w.study_ms = int(recall_ms - m0)
+	await _close_recall(panel)
+	return w if v != null and not stop_requested else null
+
+
+func _recall_pick(w: WordRecall) -> void:
+	## Word Recall's pick after the last game, saved at Done, then its result (v2 item 2).
+	## Its answers count in the session's answers and points like a game's.
+	var panel := _open_recall("pick")
+	var m0 := recall_ms
+	var picks: Variant = await panel.show_pick(w.targets, w.choices)
+	w.pick_ms = int(recall_ms - m0)
+	if picks == null or stop_requested:
+		await _close_recall(panel)
+		return
+	var rows := w.rows_for(picks, panel.pick_ms_of)
+	recall_summary = w.save(session_id, rows)
+	active_s += float(recall_summary["active_s"])
+	current_mode = "training"
+	for i in rows.size():
+		_on_trial_scored(w.run_id, i, rows[i])
+	recall_phase = "result"
+	_hud()
+	await panel.show_result(int(recall_summary["next_words"]))
+	await _close_recall(panel)
+
+
+func _open_recall(phase: String) -> WordRecallPanel:
+	recall_phase = phase
+	var panel := WordRecallPanel.new()
+	host.add_child(panel)
+	recall_panel = panel
+	if sheet_open:
+		move_child(back_sheet, get_child_count() - 1)   # an open sheet stays on top
+	_hud()
+	return panel
+
+
+func _close_recall(panel: WordRecallPanel) -> void:
+	recall_panel = null
+	recall_phase = ""
+	panel.queue_free()
+	time_pill.visible = timed
+	_hud()
+	await get_tree().process_frame
 
 
 func _run_one(spec: TaskSpec, mode: String, slot_name: String, rounds: int, start_d: Dictionary, presentation_id: String, series: Dictionary, has_next: bool, open_ended: bool = false, start_memory: Dictionary = {}) -> Dictionary:
@@ -546,6 +629,14 @@ func _on_trial_scored(_run_id: String, _index: int, m: Dictionary) -> void:
 
 
 func _hud() -> void:
+	if recall_phase != "":   # v2 item 2: Word Recall shows only the X and where it is
+		title_label.text = "Before your games" if recall_phase == "words" else "After your games"
+		task_strip.visible = false
+		diff_row.visible = false
+		progress.visible = false
+		dots.visible = false
+		time_pill.visible = false
+		return
 	task_strip.visible = current_mode != "assessment" and session_mode != "free_play"   # a part or a replay is not one of the session's games
 	diff_row.visible = current_mode != "assessment" and diff_now >= 0.0   # an assessment's difficulty never changes
 	if current_mode == "assessment":

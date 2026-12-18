@@ -240,7 +240,7 @@ func _round8() -> void:
 	await get_tree().process_frame
 	var rows := 0
 	var also := 0
-	for spec in Tasks.all():
+	for spec in Tasks.scored():   # v2 item 2: Word Recall has a Profile row too
 		if Profile.is_unlocked(spec.id):
 			rows += 1
 			also += 1 if (spec.data["targets"]["primary"] as Array).size() > 1 else 0

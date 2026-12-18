@@ -4,9 +4,15 @@ extends Node
 ## 13 Dec: a task with age_bands (Number Sprint) is served as the copy for the age
 ## of the person playing (set_age, from People). Age -1 (nobody, tests) or an age
 ## outside every band gets the default band, which is the spec as written.
+## v2 item 2 (17 Dec): the manifest's "session_only" games (Word Recall) are played only
+## inside Start sessions, by the session itself. They load like the others (get_spec) and
+## show where scores show (scored(): Profile, Reports, Home's week, their own page), but
+## all() leaves them out, so no list of games to play has them: Games, Choose games,
+## planning, assessments, tips, achievements.
 
 var specs: Dictionary = {}     # id -> TaskSpec
 var order: Array[String] = []  # manifest order
+var session_only: Array[String] = []   # v2 item 2: games played only inside Start sessions
 var age := -1
 var _banded: Dictionary = {}   # id -> TaskSpec for the current age band
 var _band: Dictionary = {}     # id -> current band id (tasks with age_bands only)
@@ -19,6 +25,7 @@ func _ready() -> void:
 func reload() -> void:
 	specs.clear()
 	order.clear()
+	session_only.clear()
 	var manifest = JSON.parse_string(FileAccess.get_file_as_string("res://tasks/manifest.json"))
 	if typeof(manifest) != TYPE_DICTIONARY:
 		push_error("Tasks: manifest.json unreadable")
@@ -33,6 +40,11 @@ func reload() -> void:
 		if s:
 			specs[s.id] = s
 			order.append(s.id)
+	for id in manifest.get("session_only", []):
+		var s := TaskSpec.load_from("res://tasks/%s.json" % id)
+		if s:
+			specs[s.id] = s
+			session_only.append(s.id)
 	if not missing.is_empty():
 		print("Tasks: %d loaded; not yet available: %s" % [specs.size(), ", ".join(missing)])
 	_apply_age()
@@ -43,6 +55,18 @@ func all() -> Array:
 	for id in order:
 		out.append(_banded.get(id, specs[id]))
 	return out
+
+
+func scored() -> Array:
+	## The games whose scores show (v2 item 2): all() and then the session_only games.
+	var out := all()
+	for id in session_only:
+		out.append(specs[id])
+	return out
+
+
+func is_session_only(id: String) -> bool:
+	return session_only.has(id)
 
 
 func get_spec(id: String) -> TaskSpec:

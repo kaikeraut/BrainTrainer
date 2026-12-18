@@ -73,6 +73,10 @@ static func test_score(spec: TaskSpec, row: Dictionary, tests: Array, runs: Arra
 
 static func start_score(spec: TaskSpec, tests: Array, runs: Array, by_run: Dictionary) -> int:
 	## The score of the game's first assessment that counts now (its starting point), or -1.
+	## A game with no assessment (v2 item 2, Word Recall): its first play's score.
+	if not spec.data.has("assessment"):
+		var ps := plays(spec, runs, by_run)
+		return int(ps[0]["score"]) if not ps.is_empty() else -1
 	var own := SkillView.own_rows(spec, Tasks.rows_in_band(tests))
 	if own.is_empty():
 		return -1

@@ -49,15 +49,16 @@ func _skills(col: VBoxContainer, runs: Array, by_run: Dictionary) -> void:
 	for spec in Tasks.all():
 		if Profile.difficulty_state.has(spec.id):
 			reach_of[spec.id] = spec.composite(Profile.start_difficulty(spec, 0))
-	var rows := ScoreHistory.skills(SkillView.unlock_order(Tasks.all()), runs, by_run, reach_of, int(Time.get_unix_time_from_system()))
+	var rows := ScoreHistory.skills(SkillView.unlock_order(Tasks.scored()), runs, by_run, reach_of, int(Time.get_unix_time_from_system()))
 	if rows.is_empty():
 		card.add_child(UI.label("Play a game to see your score here.", "Small", true))
 		return
 	card.add_child(UI.label("Score out of 1000: the average of your last 3 plays. Difficulty reached beside it. Arrows: since 2 weeks ago. Tap a game to see more.", "Small", true))
 	for r in rows:
 		card.add_child(_skill_row(r))
-	if rows.size() >= 2:
-		var low: TaskSpec = rows[-1]["spec"]
+	var playable := rows.filter(func(r): return not Tasks.is_session_only((r["spec"] as TaskSpec).id))   # v2 item 2: Word Recall is played only in Start sessions
+	if playable.size() >= 2:
+		var low: TaskSpec = playable[-1]["spec"]
 		var pc := UI.card(col, "Card", 4)
 		pc.add_child(UI.label("Practise next", "Small"))
 		pc.add_child(UI.label(low.display_name, "Subheading", true))

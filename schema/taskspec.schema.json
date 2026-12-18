@@ -17,7 +17,6 @@
     "response",
     "measures",
     "training",
-    "assessment",
     "presentations",
     "metadata"
   ],
@@ -54,6 +53,10 @@
       "type": "string",
       "minLength": 1,
       "description": "One-line rule shown on later plays and above the stimulus"
+    },
+    "session_only": {
+      "type": "boolean",
+      "description": "v2 item 2 (17 Dec): played only inside Start sessions, by the session itself (Word Recall); no assessment, never on a list of games to play"
     },
     "targets": {
       "type": "object",
@@ -621,8 +624,19 @@
         "scope": {
           "enum": [
             "trial",
-            "round"
+            "round",
+            "misses"
           ]
+        },
+        "harder_max_misses": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "scope misses (v2 item 2): one step harder next play when the misses are at most this"
+        },
+        "easier_min_misses": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "scope misses: one step easier next play when the misses are at least this"
         },
         "harder_after": {
           "type": "integer",

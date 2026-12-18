@@ -6,6 +6,7 @@
       "name": "Memory",
       "skills": [
         "1.1.1.2",
+        "1.1.1.3.1",
         "1.1.3.1",
         "1.1.4.1",
         "1.1.4.2"
@@ -73,6 +74,20 @@
         "Keeping score in a game"
       ],
       "in_avadhan": "Dual N-Back checks and challenges this skill. A square appears in one of nine places, in one of several colours. You tap Position when its place matches the square a set number of steps back, and Colour when its colour does."
+    },
+    "1.1.1.3.1": {
+      "name": "Episodic Memory",
+      "one_line": "Remembering what you saw or did earlier",
+      "what": "Episodic memory keeps the things that happened to you: what you saw, heard or did, and about when. It lets you go back to a moment and find what was there.",
+      "why": "Many things you need later were seen or heard only once, with other things going on in between. Episodic memory is what keeps them until you need them.",
+      "where": [
+        "Remembering where you left your keys",
+        "Telling someone what you did last weekend",
+        "Remembering what a teacher said at the start of a class",
+        "Remembering the things someone asked you to buy",
+        "Knowing whether you have seen a film before"
+      ],
+      "in_avadhan": "Word Recall checks and challenges this skill. A Start session opens with a few words to remember, and after your games you pick them out of three times as many."
     },
     "1.1.3.1": {
       "name": "Associative Memory",

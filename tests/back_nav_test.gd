@@ -211,6 +211,20 @@ class BackDriver extends Node:
 		Profile.save_state()
 		Profile.pending_session = {"duration_s": 300, "alertness": 2, "mood": 2}
 		var ses := await _go("res://ui/session.tscn")
+		# v2 item 2: on Word Recall's words, back asks first as in a game; back again goes on
+		var wt := 0.0
+		while not (is_instance_valid(ses.recall_panel) and ses.recall_panel.state == "words") and wt < 5.0:
+			await get_tree().process_frame
+			wt += get_process_delta_time()
+		await _esc()
+		check(ses.sheet_open and ses.recall_phase == "words" and _has_text(ses.back_sheet, "End session?"), "words: back on Word Recall's words opens End session?")
+		var m0: float = ses.recall_ms
+		await get_tree().create_timer(0.6).timeout
+		check(is_equal_approx(ses.recall_ms, m0), "words: while the sheet is open, Word Recall's time stops")
+		await _system_back()
+		check(not ses.sheet_open and is_instance_valid(ses.recall_panel) and ses.recall_panel.state == "words", "words: back again leaves the words on screen")
+		await get_tree().create_timer(0.3).timeout
+		check(ses.recall_ms > m0, "words: and goes on after Keep playing")
 		var box := {"seed": 0, "index": -1, "expected": null}
 		var r := await _until_accepting(box)
 		if r == null:
@@ -325,6 +339,9 @@ class BackDriver extends Node:
 		var hooked := {}
 		var t := 0.0
 		while t < 30.0:
+			var cs := get_tree().current_scene
+			if cs and cs.name == "Session" and is_instance_valid(cs.recall_panel) and cs.recall_panel.state == "words":
+				cs.recall_panel.main_button.pressed.emit()   # v2 item 2: Got them on Word Recall's words
 			var r = get_tree().get_first_node_in_group("task_runner")
 			if r:
 				if not hooked.has(r.get_instance_id()):

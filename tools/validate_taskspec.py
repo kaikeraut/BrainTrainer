@@ -132,8 +132,11 @@ def semantic(spec, errs):
                 e(f"difficulty.dimensions.{name}.new_look.up: the first step can't be reached going up, so its words must be empty")
             if isinstance(d["new_look"].get("down"), list) and d["new_look"]["down"][-1]:
                 e(f"difficulty.dimensions.{name}.new_look.down: the last step can't be reached going down, so its words must be empty")
-    # 4-5 assessment
-    a = spec["assessment"]
+    # 4-5 assessment (v2 item 2, 17 Dec: a session_only game has none; its first play is its starting point)
+    a = spec.get("assessment")
+    if a is None:
+        if not spec.get("session_only"): e("assessment: required, unless the game is session_only")
+        a = {}
     if a.get("type") == "ladder":
         prev = -1.0
         for i, lvl in enumerate(a["levels"]):
@@ -186,6 +189,10 @@ def semantic(spec, errs):
     if ad["scope"] == "round":
         if not ("round_harder_accuracy" in ad and "round_easier_accuracy" in ad): e("training.adaptation: round scope needs both accuracy thresholds")
         elif ad["round_easier_accuracy"] >= ad["round_harder_accuracy"]: e("training.adaptation: round_easier_accuracy must be < round_harder_accuracy")
+    if ad["scope"] == "misses":
+        if not spec.get("session_only"): e("training.adaptation: misses scope is for session_only games (one step per play)")
+        if not ("harder_max_misses" in ad and "easier_min_misses" in ad): e("training.adaptation: misses scope needs harder_max_misses and easier_min_misses")
+        elif ad["harder_max_misses"] >= ad["easier_min_misses"]: e("training.adaptation: harder_max_misses must be < easier_min_misses")
     # 8b placeholders in player text (14 Dec): {steps} reads the n dimension ("2 steps")
     for txt in list(spec.get("instructions", [])) + [spec.get("reminder", "")]:
         if "{steps}" in txt and "n" not in dims: e("instructions: {steps} needs an n dimension")

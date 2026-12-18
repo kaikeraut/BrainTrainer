@@ -110,8 +110,9 @@ static func unlock_order(specs: Array) -> Array:
 
 
 static func game_of(skill_id: String) -> TaskSpec:
-	## The game that measures a skill directly (each of the 21 has one).
-	for s in Tasks.all():
+	## The game that measures a skill directly (each of the 22 has one; Word Recall's
+	## Episodic Memory since v2 item 2).
+	for s in Tasks.scored():
 		if (s.data["targets"]["primary"] as Array).has(skill_id):
 			return s
 	return null
@@ -152,6 +153,11 @@ static func score_status(spec: TaskSpec, rows: Array, parts_done: int, now_score
 	## instead of the game's own units. now_score: the average of the last 3 plays, as on
 	## Reports (-1 with none); start_score: the first assessment's score (-1 with none).
 	## [{kind, text}], kind: "score", "start", "parts" or "none".
+	## A game with no assessment (v2 item 2, Word Recall): its first play is its starting point.
+	if not spec.data.has("assessment"):
+		if now_score < 0.0:
+			return [{"kind": "none", "text": "Starting point: your first play"}]
+		return [{"kind": "score", "text": "Score now %d · Starting point %d" % [int(round(now_score)), start_score]}]
 	var own := own_rows(spec, rows)
 	var out: Array = []
 	if now_score >= 0.0 and not own.is_empty() and start_score >= 0:
@@ -501,6 +507,7 @@ static func training_note(spec: TaskSpec, d: Dictionary, start_row: Dictionary) 
 ## One line for each way a game gets harder: [what changes, the word for its hardest
 ## value, and words after a value when the value alone reads oddly].
 const HARDER := {
+	"word_recall": {"words": ["More words to remember", "most", " words"]},   # v2 item 2
 	"choice_reaction": {"alternatives": ["More colours to choose from", "most"],
 		"foreperiod_max_ms": ["Longer pauses before the circle", "longest"],
 		"response_window_ms": ["Less time to answer", "least"]},

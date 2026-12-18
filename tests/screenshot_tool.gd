@@ -13,6 +13,9 @@ extends Node
 ## the update and About you, for three sample people in a scratch folder)
 ## and/or task:<task_id> entries, which start an assessment of that task and capture
 ## the instructions overlay and the first stimulus with its options. Default: all.
+## "recall" (v2 item 2, 17 Dec): Word Recall's three screens in a Start session, then
+## Profile, its page, Reports, Home and the end screen on a copy of the phone's data in
+## user://shots_wr, before and after one play saved on the copy.
 
 func _ready() -> void:
 	HowToCards.auto = false   # round 8: this test presses through the rules page itself; howto_test checks the cards
@@ -48,6 +51,9 @@ func _run() -> void:
 			continue
 		if n == "assess_end":
 			await _assess_end_shots()
+			continue
+		if n == "recall":
+			await _recall_shots()
 			continue
 		if n == "summary" and Profile.last_session_summary.is_empty():
 			Profile.last_session_summary = _sample_summary()
@@ -120,6 +126,11 @@ func _flow_shots() -> void:
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < 240000 and not got.has("flow_next_round"):
 		await get_tree().process_frame
+		if is_instance_valid(scene.recall_panel) and scene.recall_panel.state == "words":
+			await _once(got, "flow_words", 0.3)   # v2 item 2: Word Recall's words open the session
+			scene.recall_panel.main_button.pressed.emit()
+			await get_tree().create_timer(0.1).timeout
+			continue
 		var r := get_tree().get_first_node_in_group("task_runner")
 		if r != runner and r != null:
 			runner = r
@@ -226,6 +237,107 @@ func _replay_shots() -> void:
 			if is_instance_valid(n):
 				n.free()
 	await get_tree().process_frame
+
+
+func _recall_shots() -> void:
+	## v2 item 2: a 1-second Start session in a scratch folder, every starting point done:
+	## recall_words, one game, recall_pick (a right and a wrong word picked), recall_pick_full,
+	## recall_result (one wrong: green, red and dashed). Not past See your scores: the end
+	## screen would replace this tool. Then the copy of the phone's data (wr_*).
+	Store.set_base_dir("user://shots_tmp")
+	Store.erase_all()
+	Profile.reset_for_test()
+	for spec in Tasks.all():
+		Profile.assessment_meta[spec.id] = {"count": 1, "ts": Store.now(), "sessions_count": 0}
+	Profile.save_state()
+	Profile.pending_session = {"duration_s": 1, "alertness": 2, "mood": 2}
+	var scene: Node = load("res://ui/session.tscn").instantiate()
+	get_tree().root.add_child(scene)   # under the window, so the root theme applies
+	var got := {}
+	var runner: Node = null
+	var box := {"expected": null, "has": false}
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 240000 and not got.has("recall_result"):
+		await get_tree().process_frame
+		var p = scene.recall_panel
+		if is_instance_valid(p):
+			if p.state == "words":
+				await _once(got, "recall_words", 0.3)
+				p.main_button.pressed.emit()
+				await get_tree().create_timer(0.2).timeout
+			elif p.state == "pick":
+				var wrong: Array = p.choices.filter(func(w): return not p.targets.has(w))
+				p.chips[p.targets[0]].pressed.emit()
+				p.chips[wrong[0]].pressed.emit()
+				await _once(got, "recall_pick", 0.3)
+				p.chips[p.targets[1]].pressed.emit()
+				await _once(got, "recall_pick_full", 0.3)
+				p.main_button.pressed.emit()
+				await get_tree().create_timer(0.2).timeout
+			elif p.state == "result":
+				await _once(got, "recall_result", 0.4)
+			continue
+		var r := get_tree().get_first_node_in_group("task_runner")
+		if r != runner and r != null:
+			runner = r
+			r.trial_stimulus.connect(func(_id, _i, stim): box["expected"] = stim["expected"]; box["has"] = true)
+		if runner == null or not is_instance_valid(runner):
+			continue
+		var pres = runner.presentation
+		if not is_instance_valid(pres):
+			continue
+		if pres.conf_panel and pres.conf_panel.visible:
+			pres.conf_buttons[2].pressed.emit()
+			await get_tree().create_timer(0.1).timeout
+		elif pres.overlay and pres.overlay.visible:
+			if pres.overlay_button.text == "See summary":
+				await _once(got, "recall_last_game_end", 0.3)   # the button before Word Recall's pick
+			pres.overlay_button.pressed.emit()
+			await get_tree().create_timer(0.1).timeout
+		elif box["has"] and pres.has_method("is_accepting") and pres.is_accepting():
+			box["has"] = false
+			await get_tree().create_timer(0.2).timeout
+			var e = box["expected"]
+			var items: Array = e if typeof(e) == TYPE_ARRAY else ([] if str(e) == "none" else [e])
+			if pres.is_accepting():
+				pres.sim_respond(items)
+	scene.free()
+	for g in ["presentation", "task_runner"]:
+		for n in get_tree().get_nodes_in_group(g):
+			if is_instance_valid(n):
+				n.free()
+	await get_tree().process_frame
+	# the copy of the phone's data: before and after one Word Recall play (on the copy)
+	var root_before := People.root
+	var base_before := Store.base_dir
+	People.deactivate()
+	People.set_root("user://shots_wr")
+	if People.list.is_empty():
+		print("recall: no copy in user://shots_wr")
+		People.set_root(root_before)
+		Store.set_base_dir(base_before)
+		return
+	People.activate(str(People.list[0]["id"]))
+	BackNav.skill_id = "1.1.1.3.1"
+	await _long_shot("wr_profile", "res://ui/profile.tscn")
+	await _long_shot("wr_skill", "res://ui/skill.tscn")
+	var w := WordRecall.begin()
+	var s := w.save("shots", w.rows_for(w.targets, {w.targets[0]: 2400, w.targets[1]: 3100, w.targets[2]: 4200}))
+	print("recall: one play on the copy, score %d, next time %d words" % [int(s["play_score"]), int(s["next_words"])])
+	await _long_shot("wr_profile_after", "res://ui/profile.tscn")
+	await _long_shot("wr_skill_after", "res://ui/skill.tscn")
+	await _long_shot("wr_reports_after", "res://ui/reports.tscn")
+	await _long_shot("wr_home_after", "res://ui/main.tscn")
+	var sessions := Store.read_all("sessions").filter(func(x): return str(x.get("kind", "")) == "training")
+	if not sessions.is_empty():
+		var sm: Dictionary = (sessions[sessions.size() - 1]["summary"] as Dictionary).duplicate(true)
+		sm["recall"] = s
+		Profile.last_session_summary = sm
+		await _long_shot("wr_summary_after", "res://ui/summary.tscn")
+	People.deactivate()
+	People.set_root(root_before)
+	Store.set_base_dir(base_before)
+	Profile.reset_for_test()
 
 
 func _once(got: Dictionary, name: String, delay: float) -> void:
