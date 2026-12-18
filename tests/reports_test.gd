@@ -158,7 +158,7 @@ func _test_setting_words() -> void:
 	check(cr.dim_label("foreperiod_max_ms") == "Longest pause before the circle", "settings: plain name for Choice Reaction's wait")
 	check(cr.format_dim("response_window_ms", 750) == "0.75\u00a0s" and cr.format_dim("foreperiod_max_ms", 1250) == "1.25\u00a0s", "settings: times read in seconds (0.75 s, 1.25 s)")
 	var st := Tasks.get_spec("stroop_gonogo")
-	check(st.format_dim("incongruent_ratio", 0.6) == "6\u00a0in\u00a010" and st.format_dim("nogo_ratio", 0.3) == "3\u00a0in\u00a010", "settings: shares read 'N in 10'")
+	check(st.format_dim("incongruent_ratio", 0.6) == "6\u00a0in\u00a010" and Tasks.get_spec("flanker_search").format_dim("incongruent_ratio", 0.3) == "3\u00a0in\u00a010", "settings: shares read 'N in 10'")
 	check(Tasks.get_spec("vigilance_stream").format_dim("target_rate", 0.15) == "3\u00a0in\u00a020", "settings: Vigilance's X reads 'N in 20'")
 	check(Tasks.get_spec("vigilance_stream").format_dim("lure_rate", 0.0) == "none", "settings: a share of 0 reads 'none'")
 	check(Tasks.get_spec("spatial_span").format_dim("grid", 4) == "4×4", "settings: grids read '4×4'")
@@ -177,12 +177,13 @@ func _test_setting_words() -> void:
 
 func _test_every_change() -> void:
 	## Mockup 7, call C: every changed setting, then the unchanged ones, with the
-	## numbers from your Stroop and Choice Reaction games on 14 Dec.
+	## numbers from your Stroop and Choice Reaction games on 14 Dec. 18 Dec: Stroop's grey
+	## words are no longer a setting, so the grey-word share saved then is left out.
 	var st := Tasks.get_spec("stroop_gonogo")
 	var c := TaskRunner.describe_changes(st, {"incongruent_ratio": 0.4, "nogo_ratio": 0.2, "response_window_ms": 1200}, {"incongruent_ratio": 0.6, "nogo_ratio": 0.3, "response_window_ms": 1200})
-	check(c["direction"] == "up" and int(round(c["from"] * 100)) == 31 and int(round(c["to"] * 100)) == 48, "changes: Stroop reads 'Difficulty up: 31%% → 48%%' (got %d → %d)" % [int(round(c["from"] * 100)), int(round(c["to"] * 100))])
-	check(c["changed"].size() == 2 and c["changed"][0]["text"] == "6\u00a0in\u00a010" and c["changed"][0]["was"] == "4\u00a0in\u00a010", "changes: Words that don't match their ink: 6 in 10, was 4 in 10")
-	check(c["changed"].size() == 2 and c["changed"][1]["label"] == "Grey words (don't tap)" and c["changed"][1]["text"] == "3\u00a0in\u00a010", "changes: Grey words (don't tap): 3 in 10, was 2 in 10")
+	check(c["direction"] == "up" and int(round(c["from"] * 100)) == 30 and int(round(c["to"] * 100)) == 41, "changes: Stroop reads 'Difficulty up: 30%% → 41%%' (got %d → %d)" % [int(round(c["from"] * 100)), int(round(c["to"] * 100))])
+	check(c["changed"].size() == 1 and c["changed"][0]["text"] == "6\u00a0in\u00a010" and c["changed"][0]["was"] == "4\u00a0in\u00a010", "changes: Words that don't match their ink: 6 in 10, was 4 in 10")
+	check((c["changed"] + c["unchanged"]).all(func(x): return x["dimension"] != "nogo_ratio"), "changes: the grey-word share saved before 18 Dec is left out")
 	check(c["unchanged"].size() == 1 and c["unchanged"][0]["text"] == "1.2\u00a0s", "changes: Unchanged: time to answer, 1.2 s")
 	var cr := Tasks.get_spec("choice_reaction")
 	var c2 := TaskRunner.describe_changes(cr, {"alternatives": 2, "foreperiod_max_ms": 750, "response_window_ms": 1050}, {"alternatives": 2, "foreperiod_max_ms": 1250, "response_window_ms": 750})
@@ -443,14 +444,13 @@ func _test_score_history() -> void:
 func _test_plain_lines() -> void:
 	## "Use plain lines" (16 Dec): one line for each way the game gets harder, as in the mockup.
 	var st := Tasks.get_spec("stroop_gonogo")
-	var lines := SkillView.harder_lines(st, {"incongruent_ratio": 0.6, "nogo_ratio": 0.2, "response_window_ms": 1050})
-	var want := [
+	var lines := SkillView.harder_lines(st, {"incongruent_ratio": 0.6, "response_window_ms": 1050})
+	var want := [   # 18 Dec: the grey-word line left with the setting
 		["More words that don't match their ink", "6\u00a0in\u00a010 now · the most is 8\u00a0in\u00a010"],
-		["More grey words, where you wait", "2\u00a0in\u00a010 now · the most is 4\u00a0in\u00a010"],
 		["Less time to answer", "1.05\u00a0s now · the least is 0.45\u00a0s"]]
 	check(lines.map(func(l): return [l["title"], l["now"]]) == want, "plain lines: Stroop, as in the mockup (%s)" % [lines])
-	var top := SkillView.harder_lines(st, {"incongruent_ratio": 0.8, "nogo_ratio": 0.2, "response_window_ms": 450})
-	check(str(top[0]["now"]) == "8\u00a0in\u00a010 now · that's the most" and str(top[2]["now"]) == "0.45\u00a0s now · that's the least", "plain lines: at the hardest value it says so")
+	var top := SkillView.harder_lines(st, {"incongruent_ratio": 0.8, "response_window_ms": 450})
+	check(str(top[0]["now"]) == "8\u00a0in\u00a010 now · that's the most" and str(top[1]["now"]) == "0.45\u00a0s now · that's the least", "plain lines: at the hardest value it says so")
 	var fl := Tasks.get_spec("flanker_search")
 	check(str(SkillView.harder_lines(fl, {"flankers": 2})[0]["now"]) == "3 now · the most is 7", "plain lines: Flanker counts the whole row (3, the most is 7)")
 	var mx := Tasks.get_spec("matrix_completion")

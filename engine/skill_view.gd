@@ -542,7 +542,6 @@ const HARDER := {
 		"isi_ms": ["Less time per square", "least"],
 		"grid": ["Bigger grid", "biggest"]},
 	"stroop_gonogo": {"incongruent_ratio": ["More words that don't match their ink", "most"],
-		"nogo_ratio": ["More grey words, where you wait", "most"],
 		"response_window_ms": ["Less time to answer", "least"]},
 	"symbol_coding": {"key_size": ["More symbols in the key", "most"],
 		"response_window_ms": ["Less time to answer", "least"]},

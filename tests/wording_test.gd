@@ -149,7 +149,8 @@ func _test_round_page() -> void:
 
 
 func _test_game_complete() -> void:
-	## Phone 3: Stroop Go/No-Go in your 09:01 session.
+	## Phone 3: Stroop Go/No-Go in your 09:01 session. 18 Dec: grey words are no longer a
+	## setting (one in every round), so the grey-word share saved then is left out.
 	var st := Tasks.get_spec("stroop_gonogo")
 	var pres := PresentationBase.new()
 	add_child(pres)
@@ -164,9 +165,10 @@ func _test_game_complete() -> void:
 	await get_tree().process_frame
 	var t := _texts(pres.overlay)
 	_expect("game complete", t, ["Game complete", "Nice and steady", "88%", "right", "0.93 s", "typical answer", "+356", "points",
-		"Difficulty up: 31% → 48%", "Start 31%", "Now 48%",
-		"Words that don't match their ink: 6 in 10, was 4 in 10", "Grey words (don't tap): 3 in 10, was 2 in 10",
+		"Difficulty up: 30% → 41%", "Start 30%", "Now 41%",
+		"Words that don't match their ink: 6 in 10, was 4 in 10",
 		"Unchanged: time to answer, 1.2 s", "Last round"])
+	check(not t.any(func(x): return str(x).contains("Grey words")), "game complete: the grey-word share saved before 18 Dec is left out")
 	check(pres.overlay_button.text == "Next game", "game complete: the button says Next game")
 	_no_old_words("game complete", t)
 	pres.overlay_button.pressed.emit()
@@ -199,10 +201,12 @@ func _test_card_directions() -> void:
 	var mixed := TaskRunner.describe_changes(mr, {"angle_max": 90, "cells": 4, "response_window_ms": 7000}, {"angle_max": 60, "cells": 5, "response_window_ms": 7000})
 	t = _card_texts(mixed)
 	_expect("Mental Rotation card (your 09:52 free play)", t, ["Difficulty down: 18% → 13%", "Largest turn: 60°, was 90°", "Blocks per figure: 5, was 4", "Unchanged: time to answer, 7 s"])
-	var st := Tasks.get_spec("stroop_gonogo")
-	var both := TaskRunner.describe_changes(st, {"incongruent_ratio": 0.4, "nogo_ratio": 0.3, "response_window_ms": 1200}, {"incongruent_ratio": 0.6, "nogo_ratio": 0.2, "response_window_ms": 1200})
+	# 18 Dec: Stroop's grey words are no longer a setting, so Flanker Search: a step harder
+	# on one setting and a step easier on another leave it at 30%
+	var fl := Tasks.get_spec("flanker_search")
+	var both := TaskRunner.describe_changes(fl, {"flankers": 2, "incongruent_ratio": 0.5, "response_window_ms": 1100}, {"flankers": 2, "incongruent_ratio": 0.6, "response_window_ms": 1200})
 	t = _card_texts(both)
-	_expect("settings that moved both ways", t, ["Difficulty steady at 39%", "Words that don't match their ink: 6 in 10, was 4 in 10", "Grey words (don't tap): 2 in 10, was 3 in 10", "Unchanged: time to answer, 1.2 s"])
+	_expect("settings that moved both ways", t, ["Difficulty steady at 30%", "Side arrows pointing the other way: 6 in 10, was 5 in 10", "Time to answer: 1.2 s, was 1.1 s", "Unchanged: arrows in the row, 3"])
 
 
 func _test_assessment_pages() -> void:

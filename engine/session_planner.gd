@@ -82,7 +82,7 @@ static func plan(duration_s: int, specs: Array, state: Dictionary = {}) -> Array
 	if not (state.get("picks", []) as Array).is_empty():
 		var picked := plan_picks(duration_s, specs, state)
 		if not picked.is_empty():
-			return picked
+			return share_seconds(picked, duration_s, specs, state)
 	var slots: Array = []
 	var avail := unlocked(specs, int(state.get("level", 1)))
 	if avail.is_empty():
@@ -154,6 +154,38 @@ static func plan(duration_s: int, specs: Array, state: Dictionary = {}) -> Array
 			cool = spec
 			break
 	slots.append({"task_id": cool.id, "slot": "cool_down", "rounds": 1, "ease_steps": 1, "presentation_id": _presentation_for(cool, state)})
+	return share_seconds(slots, duration_s, specs, state)
+
+
+static func share_seconds(slots: Array, duration_s: int, specs: Array, state: Dictionary = {}) -> Array:
+	## 18 Dec: each game's own part of the session's minutes, "seconds" in its slot (its
+	## clock in the session). Auto splits the way its planned rounds would take (a short
+	## warm-up and cool-down); picked games share by the length of one round, so each gets
+	## about the same number of rounds (the extra rounds plan_picks hands out in turn would
+	## give some games twice the time of others). The rules page is left out (a game's
+	## clock starts at its first question), and the parts add up to the session's length
+	## exactly. A game then plays rounds until its time is up.
+	var by_id := {}
+	for s in specs:
+		by_id[(s as TaskSpec).id] = s
+	var pace: Dictionary = state.get("pace", {})
+	var weights: Array = []
+	var total := 0.0
+	for sl in slots:
+		var w := 1.0
+		if by_id.has(str(sl["task_id"])):
+			var spec: TaskSpec = by_id[str(sl["task_id"])]
+			var rounds := 1 if sl.get("picked", false) else int(sl["rounds"])
+			w = maxf(1.0, estimate_s(spec, rounds, float(pace.get(spec.id, 0.0))) - INSTRUCTIONS_S)
+		weights.append(w)
+		total += w
+	var upto := 0.0
+	var given := 0
+	for i in slots.size():
+		upto += float(weights[i])
+		var end := int(round(float(duration_s) * upto / total))
+		slots[i]["seconds"] = end - given
+		given = end
 	return slots
 
 

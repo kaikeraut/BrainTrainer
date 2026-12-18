@@ -37,6 +37,9 @@ var presentation_id := ""
 var pause_between_rounds := false   # set by the session: the next round waits for a tap
 var open_ended := false   # set by the session for a replay from Games (13 Dec): a round at a time until Done
 const OPEN_ENDED_MAX_ROUNDS := 99
+var time_limit_s := 0.0   # 18 Dec: a Start session game's own time; the session counts it and calls time_up(). Rounds go on until then.
+var out_of_time := false   # time_up() came: the game stops at once and goes to its end page
+var _on_round_page := false
 var assessment_series: Dictionary = {}   # set by the session: run one part of this series (Profile.assessment_series)
 const PART_SECONDS := 60.0
 
@@ -54,7 +57,10 @@ var assessment_result: Dictionary = {}
 var _generator: GDScript
 var _scorer: GDScript
 var _gen_ctx: Dictionary = {}
+var _block: Dictionary = {}       # the stretch being played (18 Dec): practice, a round, a level, the test
+var _block_first := -1            # the index of its first item
 var _last_round_info: Dictionary = {}
+var _end_note: Dictionary = {}    # 18 Dec: a change after the last round played, for the end page ("Now at 2 steps back")
 var _look_d: Dictionary = {}      # the difficulty the screen last showed an item at (round 8)
 var _look_stim: Dictionary = {}   # and that item
 var _labels: Dictionary = {}      # answer button labels from the presentation's params
@@ -101,6 +107,21 @@ func release() -> void:
 	_released.emit()
 
 
+func time_up() -> void:
+	## 18 Dec: the game's own clock in a Start session reached 0. The game stops at once:
+	## the item on screen is dropped unless its answer is already stored (as with End
+	## session), a round page closes, and run() goes on to the end page. A round cut short
+	## counts its answers in the game but changes no level.
+	if aborted or out_of_time:
+		return
+	out_of_time = true
+	if _in_trial:
+		interrupted = true
+		presentation.cancel_trial()
+	elif _on_round_page:
+		_step_done.emit()   # the page's own tap comes too late: _step ignores it
+
+
 func _step(coro: Callable) -> Variant:
 	## Awaits a presentation coroutine but returns early (null) when abort() is called.
 	_step_gen += 1
@@ -113,7 +134,7 @@ func _step(coro: Callable) -> Variant:
 			box["value"] = v
 			_step_done.emit()
 	runner.call()
-	if not box["done"] and not aborted:
+	if not box["done"] and not aborted and not (out_of_time and _on_round_page):   # time_up() may come as the page opens
 		await _step_done
 	return box["value"]
 
@@ -146,6 +167,19 @@ static func fill_text(text: String, s: TaskSpec, d: Dictionary = {}) -> String:
 		var n := int(dd["n"])
 		text = text.replace("{steps}", "%d step%s" % [n, "" if n == 1 else "s"])
 	return text
+
+
+static func change_note(s: TaskSpec, before: Dictionary, after: Dictionary, way: String) -> Dictionary:
+	## 18 Dec: {text, up} for the first setting with a change_note that moved ("Next round:
+	## 2 steps back"); {} when none did. way is "round" or "end".
+	for k in s.dims():
+		var dim: Dictionary = s.dims()[k]
+		var cn: Dictionary = dim.get("change_note", {})
+		if cn.is_empty() or not before.has(k) or not after.has(k) or float(before[k]) == float(after[k]):
+			continue
+		var up := (float(after[k]) - float(before[k])) * (float(dim["max"]) - float(dim["min"])) > 0.0
+		return {"text": fill_text(str(cn[way]), s, after), "up": up}
+	return {}
 
 
 static func assessment_trials(s: TaskSpec) -> int:
@@ -369,6 +403,8 @@ func _fill_context(first_run: bool) -> void:
 	ctx["trials"] = trials
 	ctx["practice"] = practice
 	ctx["typical_trial_s"] = float(spec.data.get("metadata", {}).get("typical_trial_s", 2.0))
+	if time_limit_s > 0.0 and mode == "training":   # 18 Dec: "1:30 to play", not a count of answers
+		ctx["play_s"] = time_limit_s
 	var rd := _rules_difficulty()
 	if rd.has("n"):
 		ctx["steps"] = int(rd["n"])   # round 8: the how-to-play cards use your number of steps, like the rules
@@ -421,14 +457,17 @@ func run() -> Dictionary:
 
 	# COMPLETION
 	var summary := _summary()
-	if not aborted:
+	summary["out_of_time"] = out_of_time
+	# 18 Dec: a game whose time ran out before its first scored answer (in practice) keeps
+	# the level and play count it had
+	if not aborted and not (out_of_time and rows.is_empty()):
 		if mode == "training":
 			Profile.store_difficulty(spec, engine.d, engine.memory())
 			kept_difficulty = engine.d.duplicate()
 		Profile.bump_run(spec.id)
 	# Round 8 (15 Dec): a game left before its first answer counts nothing: no row,
-	# so no time in Reports and no card there.
-	if not (aborted and answered == 0):
+	# so no time in Reports and no card there. 18 Dec: the same when its time ran out first.
+	if not ((aborted or out_of_time) and answered == 0):
 		Store.append("task_runs", {
 			"id": run_id, "session_id": session_id, "player_id": Profile.player.get("id", ""),
 			"task_id": spec.id, "spec_version": spec.version, "mode": mode, "slot": slot,
@@ -453,6 +492,8 @@ func run() -> Dictionary:
 	if not aborted:
 		var shown := summary.duplicate()
 		shown["last_round"] = _last_round_info
+		if not _end_note.is_empty():   # 18 Dec: changed after the last round played
+			shown["note"] = _end_note
 		if summary.has("assessment"):   # "Your starting point is about 4 squares." (mockup 7)
 			var own := SkillView.own_rows(spec, Tasks.rows_in_band(Store.read_all("assessments")))
 			shown["result_text"] = SkillView.assessment_result_text(spec, own, summary["assessment"])
@@ -478,9 +519,17 @@ func _rules_difficulty() -> Dictionary:
 	return _typed_vector(a.get("difficulty", {}))
 
 
+func _begin_block(length: int) -> void:
+	## A new stretch of items (18 Dec). Generators that plan per stretch see it in their
+	## context as block {id, at, length, mode}: Stroop's one grey word in each round.
+	_block = {"id": int(_block.get("id", 0)) + 1, "length": length, "mode": mode}
+	_block_first = -1
+
+
 func _practice(count: int) -> void:
+	_begin_block(count)
 	for i in count:
-		if aborted:
+		if aborted or out_of_time:
 			break
 		practice_turn.emit(run_id, i + 1, count)
 		await _play_trial(i, 0, true)
@@ -493,12 +542,12 @@ func _run_training(first_run: bool) -> void:
 	if first_run and practice_allowed:
 		await _practice(int(tr.get("practice_trials", 0)))
 	var rounds := rounds_override if rounds_override > 0 else int(tr["rounds"])
-	if open_ended:
-		rounds = OPEN_ENDED_MAX_ROUNDS
+	if open_ended or time_limit_s > 0.0:
+		rounds = OPEN_ENDED_MAX_ROUNDS   # 18 Dec: a Start session game plays rounds until its time is up
 	var tpr := trials_override if trials_override > 0 else int(tr["trials_per_round"])
 	var idx := 0
 	for r in rounds:
-		if aborted:
+		if aborted or out_of_time:
 			break
 		var d_before := engine.d.duplicate()
 		round_started.emit(run_id, r, engine.d.duplicate())
@@ -508,13 +557,17 @@ func _run_training(first_run: bool) -> void:
 		var cg := catch_game(spec)
 		var tally := {"targets": 0, "caught": 0, "false_taps": 0}
 		var ask_at := conf_rng.randi_range(0, tpr - 1) if bool(spec.training().get("confidence_overlay", false)) else -1
+		_begin_block(tpr)
+		var played := 0
 		for t in tpr:
-			if aborted:
+			if aborted or out_of_time:
 				break
 			var m := await _play_trial(idx, r, false, t == ask_at)
 			idx += 1
 			if m.is_empty():
 				continue
+			played += 1
+			_end_note = {}   # the new steps back have been played
 			if m.get("success", false):
 				ok += 1
 			var oc := outcome_of(m)
@@ -527,6 +580,20 @@ func _run_training(first_run: bool) -> void:
 				_add_counts(tally, m)
 			if m.get("correct", false) and int(m.get("rt_ms", -1)) >= 0:
 				rts.append(int(m["rt_ms"]))
+		if out_of_time and played < tpr:
+			# 18 Dec: the game's time ran out in this round. Its answers count in the game and
+			# show as the last round on the end page, but the round changes no level.
+			if played > 0:
+				_last_round_info = {
+					"round_index": r, "rounds": 0, "accuracy": tally_score(tally) if cg else float(ok) / float(played),
+					"rt_median_ms": AbilityIndex.median(rts), "outcomes": outcomes, "partial": true,
+					"change": describe_change(spec, d_before, engine.d), "reach": spec.composite(engine.d),
+					"changes": describe_changes(spec, d_before, engine.d),
+				}
+				if cg:
+					tally["label"] = catch_label(spec)
+					_last_round_info["catch"] = tally
+			break
 		var acc := tally_score(tally) if cg else float(ok) / float(tpr)
 		var before_round := spec.composite(engine.d)
 		var ch := engine.on_round(acc)
@@ -535,10 +602,14 @@ func _run_training(first_run: bool) -> void:
 			_emit_now(before_round)
 		round_ended.emit(run_id, r, {"accuracy": acc, "difficulty": engine.d.duplicate()})
 		_last_round_info = {
-			"round_index": r, "rounds": 0 if open_ended else rounds, "accuracy": acc, "rt_median_ms": AbilityIndex.median(rts),
+			"round_index": r, "rounds": 0 if open_ended or time_limit_s > 0.0 else rounds, "accuracy": acc, "rt_median_ms": AbilityIndex.median(rts),
 			"outcomes": outcomes, "change": describe_change(spec, d_before, engine.d), "reach": spec.composite(engine.d),
 			"changes": describe_changes(spec, d_before, engine.d),
 		}
+		var note := change_note(spec, d_before, engine.d, "round")
+		if not note.is_empty():   # 18 Dec: "Next round: 2 steps back" on a line of its own
+			_last_round_info["note"] = note
+			_end_note = change_note(spec, d_before, engine.d, "end")
 		if cg:   # round 8 (mockup 10): "9 of 12 matches caught", "2 wrong taps"
 			tally["label"] = catch_label(spec)
 			_last_round_info["catch"] = tally
@@ -550,8 +621,10 @@ func _run_training(first_run: bool) -> void:
 			var again = await _step(presentation.show_replay_round.bind(_last_round_info))
 			if again != true:
 				break
-		elif pause_between_rounds and r < rounds - 1 and not aborted:
+		elif pause_between_rounds and r < rounds - 1 and not aborted and not out_of_time:
+			_on_round_page = true   # 18 Dec: the game's clock keeps running here; time_up() closes the page
 			await _step(presentation.show_round_break.bind(_last_round_info))
+			_on_round_page = false
 
 
 # ---------------- assessment ----------------
@@ -594,6 +667,7 @@ func _run_ladder(a: Dictionary) -> void:
 		round_started.emit(run_id, li, engine.d.duplicate())
 		var ok := 0
 		var tally := {"targets": 0, "caught": 0, "false_taps": 0}
+		_begin_block(tpl)
 		for t in tpl:
 			if aborted:
 				break
@@ -633,6 +707,7 @@ func _run_fixed_block(a: Dictionary) -> void:
 	engine.d = _typed_vector(a["difficulty"])
 	round_started.emit(run_id, 0, engine.d.duplicate())
 	var n := trials_override if trials_override > 0 else int(a["trials"])
+	_begin_block(n)
 	for i in n:
 		if aborted:
 			break
@@ -683,6 +758,7 @@ func _run_assessment_part(first_run: bool) -> void:
 func _fixed_part(a: Dictionary, n: int) -> void:
 	engine.d = _typed_vector(a["difficulty"])
 	round_started.emit(run_id, 0, engine.d.duplicate())
+	_begin_block(n)
 	for i in n:
 		if aborted:
 			break
@@ -708,6 +784,8 @@ func _ladder_part(a: Dictionary, n: int, work: Dictionary) -> void:
 		engine.d = _typed_vector(levels[li])
 		if int(climb["t"]) == 0:
 			round_started.emit(run_id, li, engine.d.duplicate())
+		if int(climb["t"]) == 0 or _block.is_empty():
+			_begin_block(tpl)
 		var m := await _play_trial(idx, li, false)
 		idx += 1
 		done += 1
@@ -853,8 +931,9 @@ func _feedback_kind(sc: Dictionary) -> String:
 
 func _play_trial(index: int, round_index: int, practice: bool, ask_conf: bool = false) -> Dictionary:
 	## One trial that counts. A trial dropped by back (13 Dec) is not stored; once
-	## the player picks Keep playing, a new item takes its place. {} when aborted.
-	while not aborted:
+	## the player picks Keep playing, a new item takes its place. {} when aborted, or when
+	## the game's time ran out (18 Dec) before this answer was stored.
+	while not aborted and not out_of_time:
 		if held:
 			await _released
 			continue
@@ -874,6 +953,11 @@ func _trial(index: int, round_index: int, practice: bool, ask_conf: bool = false
 	var seed := rng.randi()
 	var trng := RandomNumberGenerator.new()
 	trng.seed = seed
+	if not _block.is_empty():   # 18 Dec: where this item sits in its stretch; an item shown again keeps its place
+		if _block_first < 0:
+			_block_first = index
+		_block["at"] = index - _block_first
+		_gen_ctx["block"] = _block.duplicate()
 	var stim: Dictionary = _generator.generate(d, spec.generator_params(), trng, _gen_ctx)
 	trial_started.emit(run_id, index, d, seed)
 	trial_stimulus.emit(run_id, index, stim)

@@ -86,6 +86,7 @@ func _run() -> void:
 	check(Profile.progression["achievements"].size() == got.size(), "achievements: stored in progression only")
 
 	_test_picks(specs, by_id)
+	_test_seconds(specs, by_id)
 
 	print("")
 	if failures.is_empty():
@@ -94,6 +95,30 @@ func _run() -> void:
 	else:
 		printerr("%d FAILURES" % failures.size())
 		get_tree().quit(1)
+
+
+func _test_seconds(specs: Array, by_id: Dictionary) -> void:
+	## 18 Dec: each game's own clock, its part of the session's minutes.
+	var all_ids: Array = specs.filter(func(s): return not Tasks.is_session_only(s.id)).map(func(s): return s.id)
+	var st := {"difficulty_state": {}, "run_counts": {}, "level": 20}
+	for dur in [300, 600, 1200]:
+		var auto := SessionPlanner.plan(dur, specs, st)
+		var picks := SessionPlanner.plan(dur, specs, st.merged({"picks": all_ids}))
+		for p in [auto, picks]:
+			var sum := 0
+			for s in p:
+				sum += int(s["seconds"])
+			check(sum == dur and p.all(func(s): return int(s["seconds"]) > 0), "seconds %ds: the games' clocks add up to the session (%d s, %d games)" % [dur, sum, p.size()])
+		# Auto: the warm-up and cool-down are short, the main games longer
+		var w: int = auto[0]["seconds"]
+		var core: Array = auto.filter(func(s): return s["slot"] == "core" or s["slot"] == "challenge")
+		check(auto[0]["slot"] == "warm_up" and core.all(func(s): return int(s["seconds"]) >= w) and int(auto[-1]["seconds"]) <= core.map(func(s): return int(s["seconds"])).max(), "seconds %ds: Auto keeps a short warm-up and cool-down (%s)" % [dur, str(auto.map(func(s): return int(s["seconds"])))])
+	# picked games share by the length of one round: about the same rounds each, whatever extra rounds the plan gave
+	var picks := SessionPlanner.plan(1200, specs, st.merged({"picks": all_ids}))
+	var per_round: Array = picks.map(func(s): return float(s["seconds"]) / (SessionPlanner.estimate_s(by_id[s["task_id"]], 1) - SessionPlanner.INSTRUCTIONS_S))
+	check(per_round.max() - per_round.min() < 0.05, "seconds: all %d picked games in 20 min get about the same rounds each (%.2f to %.2f)" % [picks.size(), per_round.min(), per_round.max()])
+	var three := SessionPlanner.plan(1200, specs, st.merged({"picks": ["spatial_span", "stroop_gonogo", "number_sprint"]}))
+	check(three.all(func(s): return float(s["seconds"]) > 3.0 * (SessionPlanner.estimate_s(by_id[s["task_id"]], 1) - SessionPlanner.INSTRUCTIONS_S)), "seconds: 3 picked games in 20 min get more than 3 rounds' time each (%s)" % str(three.map(func(s): return int(s["seconds"]))))
 
 
 func _test_picks(specs: Array, by_id: Dictionary) -> void:

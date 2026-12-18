@@ -132,6 +132,12 @@ def semantic(spec, errs):
                 e(f"difficulty.dimensions.{name}.new_look.up: the first step can't be reached going up, so its words must be empty")
             if isinstance(d["new_look"].get("down"), list) and d["new_look"]["down"][-1]:
                 e(f"difficulty.dimensions.{name}.new_look.down: the last step can't be reached going down, so its words must be empty")
+        # 18 Dec: a line of its own on the round page and end page when this setting changes
+        if "change_note" in d:
+            for way in ("round", "end"):
+                for ph in re.findall(r"\{([^}]*)\}", str(d["change_note"].get(way, ""))):
+                    if ph != "steps" or name != "n":
+                        e(f"difficulty.dimensions.{name}.change_note.{way}: unknown placeholder {{{ph}}} ({{steps}} is for the setting n)")
     # 4-5 assessment (v2 item 2, 17 Dec: a session_only game has none; its first play is its starting point)
     a = spec.get("assessment")
     if a is None:

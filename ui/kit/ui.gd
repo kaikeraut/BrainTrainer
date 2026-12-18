@@ -25,6 +25,12 @@ static func go_to(path: String) -> void:
 	(Engine.get_main_loop() as SceneTree).change_scene_to_file.call_deferred(path)
 
 
+static func clock_text(seconds: float) -> String:
+	## A clock's time, "1:30" (whole seconds rounded up, so it reads 0:00 only at the end).
+	var t := maxi(0, int(ceil(seconds)))
+	return "%d:%02d" % [t / 60, t % 60]
+
+
 static func label(text: String, variation: String = "Body", wrap: bool = false, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var l := Label.new()
 	l.text = text

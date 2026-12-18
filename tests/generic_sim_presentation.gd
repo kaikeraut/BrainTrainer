@@ -24,8 +24,11 @@ func show_instructions(_t: String, _f: bool) -> void:
 	pass
 
 
-func show_completion(_s: Dictionary) -> void:
-	pass
+var completion: Dictionary = {}   # what the end page was given (18 Dec: its note)
+
+
+func show_completion(s: Dictionary) -> void:
+	completion = s
 
 
 func ask_confidence() -> int:
@@ -73,6 +76,17 @@ func open_input(window: Dictionary) -> Dictionary:
 			items = [expected] if ok else [float(expected) + 1.0]
 	var first := _onset + rt_us if not items.is_empty() else 0
 	return {"items": items, "timed_out": items.is_empty(), "first_input_us": first, "opened_us": _onset, "complete_us": _onset + rt_us}
+
+
+signal round_break_shown(info: Dictionary)
+signal _never
+var wait_on_round_break := false   # 18 Dec: the player doesn't tap Next round; only the game's time closes the page
+
+
+func show_round_break(info: Dictionary) -> void:
+	round_break_shown.emit(info)
+	if wait_on_round_break:
+		await _never
 
 
 func show_part_done(_info: Dictionary) -> bool:

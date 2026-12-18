@@ -15,8 +15,6 @@ func _ready() -> void:
 	var eyebrow := "Session complete"
 	if free:
 		eyebrow = "Game stopped early" if s.get("stopped_early", false) else "Game finished"
-	elif s.get("time_up", false) and int(s.get("runs", 0)) < int(s.get("runs_planned", 0)):
-		eyebrow = "Time is up"
 	elif s.get("stopped_early", false):
 		eyebrow = "Session ended early"
 	col.add_child(UI.label(eyebrow, "Eyebrow"))

@@ -38,7 +38,8 @@
         "max": 5,
         "start": 2,
         "step": 1,
-        "label": "Steps back"
+        "label": "Steps back",
+        "change_note": {"round": "Next round: {steps} back", "end": "Now at {steps} back"}
       },
       "isi_ms": {
         "type": "int",

@@ -572,6 +572,25 @@
               "$ref": "#/$defs/lookWords"
             }
           }
+        },
+        "change_note": {
+          "type": "object",
+          "required": [
+            "round",
+            "end"
+          ],
+          "additionalProperties": false,
+          "description": "18 Dec: a line of its own when this setting changes (Dual N-Back's steps back). round: on the round page, for the next round ('Next round: {steps} back'); end: on the game's end page when it changed after the last round played ('Now at {steps} back'). {steps} is '1 step' or '2 steps'.",
+          "properties": {
+            "round": {
+              "type": "string",
+              "minLength": 1
+            },
+            "end": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
         }
       }
     },

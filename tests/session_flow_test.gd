@@ -4,15 +4,18 @@ extends Node
 ##      then training -> summary (plan, rows, achievements, progression)
 ##   E  Assessments: parts 2 and 3 back to back ("Next part now") -> baseline final
 ##   B  one answer, then End session pressed while a trial waits for input -> summary at once, partial results
-##   C  1-second session -> time runs out, current run finishes, session ends
+##   C  30-second session -> each game's own clock runs out in its first round: the
+##      game stops, its end page comes, then the next game; every planned game is played
 ##   D  task played 3 times -> one-line reminder with a "Go" button (first plays show "Start");
 ##      ending there leaves the new check-up at 0 parts
 ##   F  free play from Games (13 Dec): Stroop, "Another round" once, then "Done" -> summary;
 ##      XP and difficulty saved, no session count or streak, summary's Done opens Games
 ##   G  round 8 (15 Dec): a training session ended before its first answer -> straight back
 ##      Home; nothing stored or counted (no session or game row, session count, streak)
-##   H  round 8: Choose games with two picked games and a 1-second session -> the time is
-##      up in the first game, and the second picked game still gets its round
+##   H  round 8: Choose games with two picked games and a 1-minute session -> each picked
+##      game plays to its own part of the minute (18 Dec)
+## 18 Dec: each game of a Start session has its own clock; clock_rate runs it faster here
+## (A at 5x, H at 2x).
 ## v2 item 2 (17 Dec): every Start session opens with Word Recall's words and asks for them
 ## after its games. A picks all 3 (4 next time), B ends early (nothing saved), C picks
 ## none of its 4 (3 next time), G ends on the words (straight back Home), H picks 2 of 3.
@@ -51,6 +54,8 @@ class SessionDriver extends Node:
 	var clock_seen := false
 	var hud := {}   # 14 Dec, mockup 7: every HUD title seen and how the difficulty bar behaved
 	var recall_seen := {}   # v2 item 2: Word Recall's words shown and its result line
+	var game_clocks: Array = []   # 18 Dec: each training game's clock on its rules page
+	const CLOCK_RATES := {"A": 5.0, "H": 2.0}
 
 	func check(cond: bool, msg: String) -> void:
 		if not cond:
@@ -76,8 +81,9 @@ class SessionDriver extends Node:
 		overlay_texts = []
 		end_pressed = false
 		b_answered = 0
-		hud = {"titles": {}, "diff_in_assessment": false, "diff_seen": false, "diff_checked": 0, "diff_mismatch": 0, "arrow_seen": false, "pill_in_recall": false}
+		hud = {"titles": {}, "diff_in_assessment": false, "diff_seen": false, "diff_checked": 0, "diff_mismatch": 0, "arrow_seen": false, "pill_in_recall": false, "pill_in_game": false, "pill_off_game": false}
 		recall_seen = {}
+		game_clocks = []
 		sessions_before = Store.read_all("sessions").size()
 		runs_before = Store.read_all("task_runs").size()
 		match p:
@@ -92,7 +98,7 @@ class SessionDriver extends Node:
 				Profile.assessment_series = {}
 				Profile.save_state()
 				Profile.pending_session = {"duration_s": 1200, "alertness": 2, "mood": 2}
-			"C": Profile.pending_session = {"duration_s": 1, "alertness": 2, "mood": 2}
+			"C": Profile.pending_session = {"duration_s": 30, "alertness": 2, "mood": 2}
 			"D":
 				Profile.run_counts["spatial_span"] = 3
 				Profile.save_state()
@@ -119,7 +125,7 @@ class SessionDriver extends Node:
 				Profile.assessment_series = {}
 				Profile.save_state()
 				Profile.set_game_picks(["spatial_span", "stroop_gonogo"])
-				Profile.pending_session = {"duration_s": 1, "alertness": 2, "mood": 2}
+				Profile.pending_session = {"duration_s": 60, "alertness": 2, "mood": 2}
 		started_at = Time.get_unix_time_from_system()
 		print("--- phase " + p)
 		get_tree().change_scene_to_file("res://ui/session.tscn")
@@ -158,6 +164,10 @@ class SessionDriver extends Node:
 			have_expected = false
 			if r.mode == "assessment":
 				r.trials_override = 4
+			elif cs and cs.name == "Session":
+				cs.clock_rate = float(CLOCK_RATES.get(phase, 1.0))
+				if cs.game_seconds > 0.0:
+					game_clocks.append(cs.time_left_s)   # on the rules page: the game's whole time
 			r.trial_stimulus.connect(func(_id, _i, stim): pending_expected = stim["expected"]; have_expected = true)
 		if pres == null or not is_instance_valid(pres) or busy:
 			return
@@ -190,6 +200,10 @@ class SessionDriver extends Node:
 		## training, always showing the game's difficulty now, with an arrow on a change.
 		if cs.title_label.text != "":
 			hud["titles"][cs.title_label.text] = true
+		if cs.time_pill.visible:
+			hud["pill_in_game"] = true
+		if cs.time_pill.visible and cs.current_mode != "training":
+			hud["pill_off_game"] = true
 		if cs.current_mode == "assessment":
 			hud["diff_in_assessment"] = hud["diff_in_assessment"] or cs.diff_row.visible
 			return
@@ -210,6 +224,8 @@ class SessionDriver extends Node:
 		if assessed:
 			check(ts.has("Assessment · part 1 of 3") or ts.has("Assessment · part 2 of 3"), "flow %s: the HUD says Assessment · part N of 3" % phase)
 		check(not hud["diff_in_assessment"], "flow %s: no difficulty bar during an assessment" % phase)
+		check(not hud["pill_off_game"], "flow %s: no clock during an assessment part" % phase)
+		check(not ts.any(func(t): return str(t).contains("Round") and str(t).get_slice("Round", 1).contains(" of ")), "flow %s: a game on its own clock says Round N, not Round N of M (%s)" % [phase, str(ts)])
 
 	func _recall_step(cs: Node) -> void:
 		## v2 item 2: Word Recall's screens. Words: Got them (G ends there). Pick: A picks the
@@ -320,7 +336,8 @@ class SessionDriver extends Node:
 					for sl in s["plan"]:
 						slots.append(sl["slot"])
 					check(slots[0] == "warm_up" and slots[slots.size() - 1] == "cool_down", "flow A: plan has warm-up and cool-down (%s)" % str(slots))
-					check(int(s["summary"]["trials"]) > 0 and not s["aborted"] and not s["summary"]["time_up"], "flow A: session completed with %d trials" % int(s["summary"]["trials"]))
+					check(int(s["summary"]["trials"]) > 0 and not s["aborted"], "flow A: session completed with %d trials" % int(s["summary"]["trials"]))
+					_clock_checks(s, 300, new_runs)
 					check(float(s["summary"]["accuracy"]) >= 0.9, "flow A: driver accuracy %.2f" % float(s["summary"]["accuracy"]))
 					check(s["summary"].has("new_achievements") and s["summary"]["new_achievements"].has("first_session"), "flow A: first_session achievement awarded")
 					check(new_runs.size() == s["plan"].size() + 2, "flow A: one task_run row per planned slot plus the baseline part and Word Recall (%d)" % new_runs.size())
@@ -377,11 +394,12 @@ class SessionDriver extends Node:
 				else: _start("C")
 			"C":
 				check(scene_name == "Summary", "flow C: ends on the summary scene")
-				check(new_sessions.size() == 1 and new_sessions[0]["summary"]["time_up"], "flow C: time_up recorded in the summary")
 				var games := new_runs.filter(func(x): return str(x["task_id"]) != "word_recall")
 				if new_sessions.size() == 1:
-					check(new_sessions[0]["plan"].size() >= 2 and games.size() == 1, "flow C: time ran out after the first run (%d planned, %d run)" % [new_sessions[0]["plan"].size(), games.size()])
-					check(not games.is_empty() and not games[0]["aborted"], "flow C: the current run was finished, not cut")
+					var n: int = new_sessions[0]["plan"].size()
+					check(n >= 2 and overlay_texts.count("Next game") == n - 1 and overlay_texts.count("See summary") == 1, "flow C: every planned game came, each to its end page (%d planned: %s)" % [n, str(overlay_texts)])
+					_clock_checks(new_sessions[0], 30, new_runs)
+					check(games.all(func(x): return int(x["summary"]["trials"]) < int(Tasks.get_spec(str(x["task_id"])).training()["trials_per_round"])), "flow C: each game stopped in its first round (%s answers)" % str(games.map(func(x): return int(x["summary"]["trials"]))))
 				check(new_runs.size() == games.size() + 1 and int(recall_seen.get("words", 0)) == 4 and int(recall_seen.get("choices", 0)) == 12, "flow C: after the time ran out, 4 words asked for out of 12")
 				check(str(recall_seen.get("result", "")) == "0 of 4 right" and str(recall_seen.get("sub", "")).begins_with("The words were ") and int(Profile.difficulty_state.get("word_recall", {}).get("state", {}).get("words", 0)) == 3, "flow C: none right: the words shown, 3 words next time (%s)" % recall_seen.get("sub", ""))
 				if OS.get_environment("MG_FLOW_ONLY") != "": _finish()
@@ -426,18 +444,25 @@ class SessionDriver extends Node:
 				check(wr.size() == 1 and str(recall_seen.get("result", "")) == "2 of 3 right" and int(Profile.difficulty_state.get("word_recall", {}).get("state", {}).get("words", 0)) == 3, "flow H: 2 of 3 right: still 3 words next time")
 				var ids: Array = new_runs.map(func(r): return str(r["task_id"]))
 				check(scene_name == "Summary", "flow H: a Choose games session ends on the summary")
-				check(new_sessions.size() == 1 and new_sessions[0]["summary"]["time_up"], "flow H: the time ran out")
 				check(new_sessions.size() == 1 and new_sessions[0]["plan"].size() == 2 and new_sessions[0]["plan"].all(func(s): return s.get("picked", false)), "flow H: the plan is the 2 picked games")
-				check(ids.size() == 2 and ids.has("spatial_span") and ids.has("stroop_gonogo") and new_runs.all(func(r): return not r["aborted"]), "flow H: both picked games played to their end, though the time was up (%s)" % str(ids))
-				if new_runs.size() == 2:
-					var tpr := int(Tasks.get_spec(ids[1]).training()["trials_per_round"])
-					var played := int(new_runs[1]["summary"]["trials"])
-					check(played <= tpr, "flow H: after the time was up, one round of the second game (%d answers, a round is %d)" % [played, tpr])
-				check(overlay_texts.has("Next game"), "flow H: the first game's end says Next game, not See summary (%s)" % str(overlay_texts))
+				check(ids.size() == 2 and ids.has("spatial_span") and ids.has("stroop_gonogo"), "flow H: both picked games played (%s)" % str(ids))
+				if new_sessions.size() == 1:
+					_clock_checks(new_sessions[0], 60, new_runs)
+				check(overlay_texts.count("Next game") == 1 and overlay_texts.count("See summary") == 1, "flow H: the first game's end says Next game, the last one's See summary (%s)" % str(overlay_texts))
+				_hud_checks(2, false)
 				Profile.set_games_mode("auto")
 				_finish()
 			_:
 				_finish()
+
+	func _clock_checks(s: Dictionary, duration: int, runs: Array) -> void:
+		## 18 Dec: each game's own part of the session's minutes, counted on its own clock.
+		var secs: Array = s["plan"].map(func(sl): return int(sl.get("seconds", 0)))
+		check(secs.reduce(func(a, b): return a + b, 0) == duration and secs.all(func(x): return x > 0), "flow %s: each game has its own part of the %d s (%s)" % [phase, duration, str(secs)])
+		check(game_clocks == secs.map(func(x): return float(x)), "flow %s: each game's clock starts at its own part (%s)" % [phase, str(game_clocks)])
+		var games := runs.filter(func(x): return x["mode"] == "training" and str(x["task_id"]) != "word_recall")
+		check(games.size() == secs.size() and games.all(func(x): return x["summary"]["out_of_time"] and not x["aborted"]), "flow %s: every game played until its own time was up (%s)" % [phase, str(games.map(func(x): return x["summary"]["out_of_time"]))])
+		check(hud["pill_in_game"] and not hud["pill_in_recall"], "flow %s: the clock shows in the games, not in Word Recall" % phase)
 
 	func _find_button(n: Node, text: String) -> Button:
 		if n is Button and (n as Button).text == text:

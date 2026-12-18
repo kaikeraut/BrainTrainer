@@ -510,20 +510,22 @@ func _game_real_shots() -> void:
 			"changes": TaskRunner.describe_changes(spec, r["start_difficulty"], r["end_difficulty"])}
 		await _session_page(str(sh["name"]), spec.id, func(sc, pres):
 			sc.round_index = 0
-			sc.round_count = 1
+			sc.round_count = 1 if int(sh["slot"]) == 0 else 0   # 18 Dec: a session game has its own clock and no last round
 			sc.round_trials = outs.size()
 			sc.round_outcomes = outs
 			sc._on_difficulty_now("", spec.composite(r["end_difficulty"]), 0)
 			if int(sh["slot"]) == 0:   # free play: the round page with Another round / Done
 				pres.context["points_round"] = int(sh["points"])
 				pres.show_replay_round(info)
-			else:   # a session game: Game N of 3, the clock at 2:00
+			else:   # a session game: Game N of 3, its own clock at 0:00 on the end page (18 Dec)
 				sc.session_mode = "training"
+				sc.current_mode = "training"
 				sc.slot_index = int(sh["slot"])
 				sc.slot_count = 3
 				sc.timed = true
-				sc.time_pill.visible = true
-				sc.time_left_s = 120.0
+				sc.game_seconds = 90.0
+				sc.time_left_s = 0.0
+				sc.time_up = true
 				pres.context["points_run"] = int(sh["points"])
 				pres.context["next_label"] = "Next game"
 				pres.show_completion({"mode": "training", "accuracy": float(sm["accuracy"]), "rt_median_ms": int(sm["rt_median_ms"]),

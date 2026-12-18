@@ -198,3 +198,19 @@ The user approved the drawn screens ("Build it"): a Start session opens with a f
 | A spec with no assessment and the "misses" adaptation, for session-only games | `schema/taskspec.schema.json`, `tools/validate_taskspec.py` |
 
 Tests: `word_recall_test` (words, picks, next time, rows and score, the lists, the screens' words), `session_flow_test` (A all right, B ended early, C none right after the time ran out, G ended on the words, H 2 of 3), `back_nav_test` (back on the words), `ui_smoke_test` and `reports_test` (Profile's row, 22 skills).
+
+## 18 Dec feedback - a clock for each game, one grey word a round, steps back said, the game bar fits (18 Dec, user decisions)
+
+The user's five points of 18 Dec and the answers they approved ("Yes, build it").
+
+| Piece | File |
+|---|---|
+| Stroop Go/No-Go: one grey word in each round of 24 at every level (one in practice; one in each 20 in the test, so 3 in 60); grey words are no longer a difficulty step (`nogo_ratio` removed, spec version 2); a grey word shown again after Back stays grey | `tasks/stroop_gonogo.json`, `engine/generators/stroop_stream.gd` (`grey_turn`), `engine/task_runner.gd` (`_begin_block`: the stretch in the generator's context), `engine/skill_view.gd` |
+| Dual N-Back: when the steps back change, the round page says "Next round: 2 steps back" in a pill of its own (teal going up, amber going down); a change after the last round played shows "Now at 2 steps back" on the end page (not "Next time": the next play starts a step easier) | `tasks/dual_nback.json` (`change_note`), `TaskRunner.change_note`, `PresentationBase.note_chip`, `schema/taskspec.schema.json`, `tools/validate_taskspec.py` |
+| A clock for each game of a Start session, its part of the session's minutes, at the top right. Auto splits by its planned rounds (a short warm-up and cool-down), picked games by one round's length (about the same rounds each); the parts add up to the session's length | `SessionPlanner.share_seconds` (each slot's `seconds`) |
+| The clock runs from the game's first question (practice too) through its round pages and stops only while End session? is open. At 0 the game stops at once: the item on screen is dropped unless its answer is stored, a round page closes, and the end page comes (it waits for a tap). Rounds go on until then ("Round 2", not "Round 2 of 3"); a round cut short counts its answers but changes no level. The rules page says "1:30 to play" | `ui/session.gd` (`_process`, `_run_one`, `_hud`, `clock_rate` for tests), `TaskRunner.time_up` (`time_limit_s`, `out_of_time`), `PresentationBase` (`show_round_break`, `_meta_line`) |
+| Time up before the first counted answer: "Only practice this time" (practice again next time) or "No answers this time"; no level or play counted, and no game row when nothing was answered | `PresentationBase.show_completion`, `TaskRunner.run`, `Session._keep_run` |
+| Not changed: free play from Games and assessment parts have no clock, and Word Recall stays outside the clocks. The summary's "Time is up" line is gone (every game ends on its own clock) | `ui/summary.gd` |
+| The game bar's pieces get thinner so the bar fits with any number of games (14 picked games pushed the screen wider than the phone); a long title ends in "..." | `Session.segment_width` |
+
+Tests: `sim_test` (grey words, the steps-back notes, the game clock), `planner_test` (each game's part), `session_flow_test` (A, C and H play to each game's clock), `task_conformance_test`, `assessment_test`.

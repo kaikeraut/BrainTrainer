@@ -3,6 +3,11 @@ extends Control
 ## presentation under the HUD (exit, task and round, time left, task strip, trial
 ## dots). Rounds wait for a tap between them (decided 12 Dec). Points are the game
 ## layer and are kept apart from ability data.
+## 18 Dec: each game of a Start session has its own clock, its part of the session's
+## minutes (SessionPlanner.share_seconds), shown at the top right. It runs from the
+## game's first question (practice included) through its round pages, stops while "End
+## session?" is open, and at 0 the game stops at once (TaskRunner.time_up) and its end
+## page comes; then the next game. Rounds go on until then.
 ## Modes (Profile.pending_session.mode): "training" (default, planned and timed),
 ## "assessment" (parts of one task's series) and "free_play" (13 Dec: one game from
 ## the Games list, a round at a time until Done; XP and difficulty count as in
@@ -12,6 +17,13 @@ extends Control
 ## (WordRecall, WordRecallPanel). Ending early skips the asking, and nothing of it is saved.
 
 const FREE_PLAY_EASE := 1   # a replay re-enters one step easier, like a core slot
+# The top bar (18 Dec): its sides, the X on the left and the clock on the right, and the
+# gaps. The game bar between them gets thinner pieces when many games would not fit.
+const HUD_MARGIN := 16
+const HUD_SIDE := 76
+const HUD_GAP := 8
+const SEGMENT_W := 28
+const SEGMENT_MIN_W := 4
 
 var end_button: Button
 var host: Control
@@ -42,11 +54,12 @@ var run_summaries: Array = []
 var current: TaskRunner
 var current_pres: Node
 var stop_requested := false
-var time_left_s := 0.0
-var time_up := false
-var clock_started := false   # starts at the first training trial (13 Dec decision)
+var time_left_s := 0.0      # 18 Dec: the current game's own time left (a Start session)
+var time_up := false         # the current game's clock reached 0
+var clock_started := false   # the current game's clock: from its first question (13 Dec decision), practice included
+var game_seconds := 0.0      # the current game's whole time; 0 = no clock (free play, assessment parts)
+var clock_rate := 1.0        # tests run the game clocks faster
 var timed := false
-var picks_plan := false   # round 8 (mockups 4 and 5): the session plays the games the person picked
 var slot_index := 0
 var slot_count := 0
 var round_index := -1
@@ -92,16 +105,16 @@ func _ready() -> void:
 
 func _build_hud() -> Control:
 	var m := MarginContainer.new()
-	m.add_theme_constant_override("margin_left", UIStyle.px(16))
-	m.add_theme_constant_override("margin_right", UIStyle.px(16))
+	m.add_theme_constant_override("margin_left", UIStyle.px(HUD_MARGIN))
+	m.add_theme_constant_override("margin_right", UIStyle.px(HUD_MARGIN))
 	m.add_theme_constant_override("margin_top", UIStyle.px(16))
 	m.add_theme_constant_override("margin_bottom", UIStyle.px(8))
 	var v := UI.vbox(8)
 	m.add_child(v)
-	var row := UI.hbox(8)
+	var row := UI.hbox(HUD_GAP)
 	v.add_child(row)
 	var left := Control.new()
-	left.custom_minimum_size = Vector2(UIStyle.px(76), UIStyle.px(44))
+	left.custom_minimum_size = Vector2(UIStyle.px(HUD_SIDE), UIStyle.px(44))
 	row.add_child(left)
 	end_button = Button.new()
 	end_button.focus_mode = Control.FOCUS_NONE
@@ -119,6 +132,7 @@ func _build_hud() -> Control:
 	center.alignment = BoxContainer.ALIGNMENT_CENTER
 	title_label = UI.label("", "Small", false, HORIZONTAL_ALIGNMENT_CENTER)
 	title_label.add_theme_font_override("font", UIStyle.bold_font())
+	title_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS   # a long title never pushes the page wider (18 Dec)
 	center.add_child(title_label)
 	task_strip = UI.hbox(4)
 	task_strip.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -126,10 +140,11 @@ func _build_hud() -> Control:
 	row.add_child(center)
 	var right := HBoxContainer.new()
 	right.alignment = BoxContainer.ALIGNMENT_END
-	right.custom_minimum_size = Vector2(UIStyle.px(76), 0)
+	right.custom_minimum_size = Vector2(UIStyle.px(HUD_SIDE), 0)
 	time_pill = PanelContainer.new()
 	time_pill.add_theme_stylebox_override("panel", UIStyle.box(UIStyle.SURFACE, 999, UIStyle.BORDER, 2, 12, 7))
 	time_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	time_pill.visible = false   # _hud() shows it for a game on its own clock (18 Dec)
 	var tp := UI.hbox(6)
 	time_icon = UIIcon.new("clock", UIStyle.MUTED, UIStyle.px(14))
 	time_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -308,14 +323,13 @@ func _build_back_sheet() -> void:
 func _process(dt: float) -> void:
 	if (recall_phase == "words" or recall_phase == "pick") and not sheet_open:
 		recall_ms += dt * 1000.0
-	if not timed or time_up or stop_requested or not clock_started or sheet_open or recall_phase != "":   # the sheet pauses the clock; Word Recall is outside it
+	# the game's own clock (18 Dec); the sheet pauses it, Word Recall and assessment parts are outside it
+	if game_seconds <= 0.0 or current == null or time_up or not clock_started or stop_requested or sheet_open or recall_phase != "":
 		return
-	time_left_s -= dt
+	time_left_s = maxf(0.0, time_left_s - dt * clock_rate)
 	if time_left_s <= 0.0:
-		time_left_s = 0.0
-		time_up = true   # the current run finishes, then the session ends (picked games: the rest get one round each)
-		if not picks_plan and current_pres and current_pres.get("context") is Dictionary:
-			current_pres.context["next_label"] = "See summary"
+		time_up = true
+		current.time_up()   # the item on screen is dropped unless its answer is stored; the end page comes
 	_hud()
 
 
@@ -328,11 +342,8 @@ func _run_session() -> void:
 	var plan: Array = []
 	back_to = _back_page(session_mode)
 	if session_mode == "training":
-		plan = SessionPlanner.plan(int(cfg["duration_s"]), specs, Profile.planner_state())
-		time_left_s = float(cfg["duration_s"])   # round 8: the streak and session count wait for the first answer
+		plan = SessionPlanner.plan(int(cfg["duration_s"]), specs, Profile.planner_state())   # each slot has its "seconds"
 		timed = true
-	time_pill.visible = timed
-	picks_plan = plan.any(func(s): return s.get("picked", false))
 	slot_count = plan.size()
 	var unlocked_before := Profile.unlocked_ids()
 	session_id = Store.uuid()
@@ -368,14 +379,14 @@ func _run_session() -> void:
 	if session_mode == "training":
 		for i in plan.size():
 			var slot: Dictionary = plan[i]
-			if stop_requested or (time_up and not slot.get("picked", false)):
-				break   # round 8: every picked game is played, even when the time is up
+			if stop_requested:
+				break
 			slot_index = i + 1
 			var spec: TaskSpec = Tasks.get_spec(str(slot["task_id"]))
-			var rounds := 1 if time_up else int(slot["rounds"])   # after the time is up, one round of each picked game left
 			var start := Profile.start_point(spec, int(slot["ease_steps"]))
-			_keep_run(await _run_one(spec, "training", str(slot["slot"]), rounds,
-				start["state"], str(slot.get("presentation_id", "")), {}, i < plan.size() - 1, false, start["memory"]))
+			var seconds := maxf(1.0, float(slot["seconds"])) if slot.has("seconds") else 0.0   # 18 Dec: every game plays to its own clock
+			_keep_run(await _run_one(spec, "training", str(slot["slot"]), int(slot["rounds"]),
+				start["state"], str(slot.get("presentation_id", "")), {}, i < plan.size() - 1, false, start["memory"], seconds))
 
 	# v2 item 2: the words back after the last game, before the scores (not after an early end)
 	if recall != null and not stop_requested and answered > 0:
@@ -400,7 +411,7 @@ func _run_session() -> void:
 		"started_at": started_at, "ended_at": Store.now(),
 		"runs": run_summaries.size(), "trials": trials_total,
 		"accuracy": float(correct_total) / trials_total if trials_total > 0 else 0.0,
-		"points": points, "stopped_early": stop_requested, "time_up": time_up,
+		"points": points, "stopped_early": stop_requested,
 		"runs_planned": plan.size(), "active_s": snappedf(active_s, 0.1),
 		"new_unlocks": new_unlocks, "new_achievements": new_achievements,
 		"run_summaries": run_summaries, "assessment_parts": part_notes,
@@ -421,8 +432,9 @@ func _run_session() -> void:
 
 
 func _keep_run(summary: Dictionary) -> void:
-	## A game left before its first answer is not one of the games played (round 8).
-	if not (summary.get("aborted", false) and int(summary.get("answered", 0)) == 0):
+	## A game left before its first answer is not one of the games played (round 8), nor
+	## one whose own time ran out first (18 Dec).
+	if not ((summary.get("aborted", false) or summary.get("out_of_time", false)) and int(summary.get("answered", 0)) == 0):
 		run_summaries.append(summary)
 
 
@@ -440,7 +452,6 @@ func _run_parts(task_id: String) -> void:
 	var spec := Tasks.get_spec(task_id)
 	if spec == null or Tasks.is_session_only(task_id) or not Profile.is_unlocked(task_id):
 		return
-	time_pill.visible = false
 	while not stop_requested:
 		var series := Profile.series(task_id)
 		if series.is_empty():
@@ -455,7 +466,6 @@ func _run_parts(task_id: String) -> void:
 			"assessment_id": str(s.get("assessment", {}).get("id", ""))})   # the summary says the result (mockup 6)
 		if s.get("series_complete", false) or not s.get("next_part_now", false):
 			break
-	time_pill.visible = timed
 
 
 func _recall_words() -> WordRecall:
@@ -509,12 +519,11 @@ func _close_recall(panel: WordRecallPanel) -> void:
 	recall_panel = null
 	recall_phase = ""
 	panel.queue_free()
-	time_pill.visible = timed
 	_hud()
 	await get_tree().process_frame
 
 
-func _run_one(spec: TaskSpec, mode: String, slot_name: String, rounds: int, start_d: Dictionary, presentation_id: String, series: Dictionary, has_next: bool, open_ended: bool = false, start_memory: Dictionary = {}) -> Dictionary:
+func _run_one(spec: TaskSpec, mode: String, slot_name: String, rounds: int, start_d: Dictionary, presentation_id: String, series: Dictionary, has_next: bool, open_ended: bool = false, start_memory: Dictionary = {}, seconds: float = 0.0) -> Dictionary:
 	var pres_def: Dictionary = spec.default_presentation()
 	if presentation_id != "":
 		for pd in spec.data["presentations"]:
@@ -533,6 +542,11 @@ func _run_one(spec: TaskSpec, mode: String, slot_name: String, rounds: int, star
 	runner.pause_between_rounds = mode == "training"
 	runner.open_ended = open_ended
 	runner.assessment_series = series
+	runner.time_limit_s = seconds if mode == "training" else 0.0   # 18 Dec: the game's own clock
+	game_seconds = runner.time_limit_s
+	time_left_s = game_seconds   # the full time shows on the rules page; it counts from the first question
+	time_up = false
+	clock_started = false
 	part_title = "Assessment"
 	if mode == "assessment" and not series.is_empty():
 		part_title = "Assessment · part %d of %d" % [int(series.get("parts_done", 0)) + 1, Profile.PARTS]
@@ -542,6 +556,8 @@ func _run_one(spec: TaskSpec, mode: String, slot_name: String, rounds: int, star
 		runner.trial_started.connect(func(_r, _i, _d, _s): clock_started = true)
 	var trn := spec.training()
 	round_count = rounds if rounds > 0 else int(trn.get("rounds", 1))
+	if game_seconds > 0.0:
+		round_count = 0   # rounds go on until the time is up: "Round 2", not "Round 2 of 3"
 	round_trials = int(trn.get("trials_per_round", 0))
 	round_index = -1
 	round_outcomes = []
@@ -554,7 +570,7 @@ func _run_one(spec: TaskSpec, mode: String, slot_name: String, rounds: int, star
 	current_mode = mode
 	diff_now = -1.0   # the bar shows this game's difficulty once the runner gives it
 	if pres.get("context") is Dictionary:
-		pres.context["next_label"] = "Next game" if has_next and (picks_plan or not time_up) else "See summary"
+		pres.context["next_label"] = "Next game" if has_next else "See summary"
 		pres.context["points_round"] = 0
 		pres.context["points_run"] = 0
 	runner.trial_scored.connect(_on_trial_scored)
@@ -628,6 +644,16 @@ func _on_trial_scored(_run_id: String, _index: int, m: Dictionary) -> void:
 	_hud()
 
 
+static func segment_width(n: int, screen_w: float) -> float:
+	## One piece of the game bar (18 Dec): 28 wide, thinner when n pieces would not fit
+	## between the X and the clock (with 7 or more games the bar was wider than the
+	## screen and the whole page was drawn too wide). Never thinner than 4.
+	var room := screen_w - 2.0 * (UIStyle.px(HUD_MARGIN) + UIStyle.px(HUD_SIDE) + UIStyle.px(HUD_GAP))
+	var gap := float(UIStyle.px(4))   # the bar's own gap (UI.hbox(4))
+	var w := floorf((room - gap * maxf(0.0, n - 1)) / maxf(1.0, n))
+	return clampf(w, float(UIStyle.px(SEGMENT_MIN_W)), float(UIStyle.px(SEGMENT_W)))
+
+
 func _hud() -> void:
 	if recall_phase != "":   # v2 item 2: Word Recall shows only the X and where it is
 		title_label.text = "Before your games" if recall_phase == "words" else "After your games"
@@ -659,6 +685,8 @@ func _hud() -> void:
 			t = "Game %d of %d" % [slot_index, slot_count]
 			if round_index >= 0 and round_count > 1:   # "Round 1 of 1" is left out (mockup 7)
 				t += " · Round %d of %d" % [round_index + 1, round_count]
+			elif round_index >= 1 and round_count == 0:   # 18 Dec: a game on its own clock, from its second round on
+				t += " · Round %d" % (round_index + 1)
 		if round_index < 0 and practice_n > 0:   # round 8 (mockups 6 and 7), where the round goes
 			t += " · Practice %d of %d" % [practice_n, practice_total]
 		title_label.text = t
@@ -680,15 +708,15 @@ func _hud() -> void:
 		for c in task_strip.get_children():
 			task_strip.remove_child(c)
 			c.queue_free()
+		var w := segment_width(slot_count, get_viewport_rect().size.x)
 		for i in slot_count:
 			var seg := ColorRect.new()
-			seg.custom_minimum_size = Vector2(UIStyle.px(28), UIStyle.px(4))
+			seg.custom_minimum_size = Vector2(w, UIStyle.px(4))
 			task_strip.add_child(seg)
 	for i in task_strip.get_child_count():
 		(task_strip.get_child(i) as ColorRect).color = UIStyle.ACCENT if i < slot_index else UIStyle.BORDER
-	if timed:
-		var m := int(ceil(time_left_s)) / 60
-		var s := int(ceil(time_left_s)) % 60
-		time_label.text = "%d:%02d" % [m, s]
+	time_pill.visible = timed and game_seconds > 0.0 and current_mode == "training" and recall_phase == ""   # 18 Dec: the game's own time
+	if time_pill.visible:
+		time_label.text = UI.clock_text(time_left_s)
 		var c := UIStyle.PROGRESS if time_up else UIStyle.TEXT
 		time_label.add_theme_color_override("font_color", c)

@@ -32,6 +32,8 @@ func _run() -> void:
 	_test_planner(spec)
 	await _test_catch_games()
 	await _test_new_look()
+	await _test_grey_words()
+	await _test_game_clock()
 
 	print("")
 	if failures.is_empty():
@@ -259,6 +261,127 @@ class NoTapSim extends GenericSimPresentation:
 		return {"items": [], "timed_out": true, "first_input_us": 0, "opened_us": _onset, "complete_us": _onset}
 
 
+func _test_grey_words() -> void:
+	## 18 Dec: Stroop shows exactly one grey word in each round of 24 (practice too), and
+	## 1 in 20 in the test; grey words are no longer a difficulty step.
+	var st := TaskSpec.load_from("res://tasks/stroop_gonogo.json")
+	check(not st.dims().has("nogo_ratio") and not st.order().has("nogo_ratio"), "grey: no longer a difficulty step")
+	var gen: GDScript = load("res://engine/generators/stroop_stream.gd")
+	var d := st.start_difficulty()
+	var g := RandomNumberGenerator.new()
+	for s in 30:
+		g.seed = 100 + s
+		var ctx := {}
+		var counts := {}
+		for kind in [["practice", 8, "training"], ["round", 24, "training"], ["test", 60, "assessment"]]:
+			ctx["block"] = {"id": "%s%d" % [kind[0], s], "length": kind[1], "mode": kind[2]}
+			var greys: Array = []
+			for at in kind[1]:
+				ctx["block"]["at"] = at
+				if str(gen.generate(d, st.generator_params(), g, ctx)["expected"]) == "none":
+					greys.append(at)
+			counts[kind[0]] = greys
+		if (counts["practice"] as Array).size() != 1 or (counts["round"] as Array).size() != 1:
+			check(false, "grey: one in practice and one in a round (seed %d: %s)" % [s, str(counts)])
+			return
+		var tg: Array = counts["test"]
+		if tg.size() != 3 or int(tg[0]) >= 20 or int(tg[1]) < 20 or int(tg[1]) >= 40 or int(tg[2]) < 40:
+			check(false, "grey: the test has one in each 20 (seed %d: %s)" % [s, str(tg)])
+			return
+	check(true, "grey: exactly one in practice (8) and in a round (24), one in each 20 of the test, 30 seeds")
+	# a word shown again after Back keeps its place: the grey one comes back grey
+	var ctx2 := {"block": {"id": 1, "length": 24, "mode": "training", "at": 0}}
+	var first_grey := -1
+	for at in 24:
+		ctx2["block"]["at"] = at
+		if str(gen.generate(d, st.generator_params(), g, ctx2)["expected"]) == "none":
+			first_grey = at
+			break
+	ctx2["block"]["at"] = first_grey
+	check(first_grey >= 0 and str(gen.generate(d, st.generator_params(), g, ctx2)["expected"]) == "none", "grey: a grey word shown again is still grey")
+	# a whole game through the runner: practice 8, then 3 rounds of 24
+	var r := TaskRunner.new()
+	r.spec = st
+	var pres := GenericSimPresentation.new()
+	pres.p_correct = 1.0
+	r.presentation = pres
+	r.mode = "training"
+	var stims: Array = []
+	r.trial_stimulus.connect(func(_id, _i, s): stims.append(s))
+	add_child(pres)
+	add_child(r)
+	await r.run()
+	var per: Array = []
+	for b in [[0, 8], [8, 32], [32, 56], [56, 80]]:
+		per.append(stims.slice(b[0], b[1]).filter(func(s): return str(s["expected"]) == "none").size())
+	check(stims.size() == 80 and per == [1, 1, 1, 1], "grey: a game has one grey word in practice and in each round (%d words, %s)" % [stims.size(), str(per)])
+	r.queue_free()
+	pres.queue_free()
+
+
+func _clock_run(stop_at: int, wait_on_page: bool) -> Dictionary:
+	## 18 Dec: a Start session game on its own clock. The session calls time_up() when
+	## the clock reaches 0; here it comes at the stop_at-th item (practice counted), or on
+	## the first round page when stop_at is -1. Returns the run, its summary and its items.
+	var st := TaskSpec.load_from("res://tasks/stroop_gonogo.json")
+	Profile.difficulty_state.erase(st.id)   # a first play: practice 8, then rounds of 24
+	var r := TaskRunner.new()
+	r.spec = st
+	var pres := GenericSimPresentation.new()
+	pres.p_correct = 1.0
+	pres.wait_on_round_break = wait_on_page
+	r.presentation = pres
+	r.mode = "training"
+	r.time_limit_s = 90.0
+	r.pause_between_rounds = true
+	var out := {"started": 0, "plays": Profile.run_count(st.id), "pages": 0}
+	r.trial_started.connect(func(_id, _i, _d, _s):
+		out["started"] += 1
+		if int(out["started"]) == stop_at:
+			r.time_up())
+	pres.round_break_shown.connect(func(_info):
+		out["pages"] += 1
+		if stop_at < 0:
+			r.time_up())
+	add_child(pres)
+	add_child(r)
+	out["summary"] = await r.run()
+	out["runner"] = r
+	out["pres"] = pres
+	out["row"] = Store.read_all("task_runs").filter(func(x): return str(x["id"]) == r.run_id)
+	out["stored"] = Store.read_all("trials").filter(func(x): return str(x["task_run_id"]) == r.run_id).size()
+	r.queue_free()
+	pres.queue_free()
+	return out
+
+
+func _test_game_clock() -> void:
+	## 18 Dec: each game of a Start session has its own clock. Rounds go on until the
+	## time is up; then the game stops at once: the item on screen is dropped unless
+	## its answer is stored, a round page closes, and the end page comes.
+	var a := await _clock_run(8 + 4 * 24 + 6, false)   # the 6th item of round 5
+	var s: Dictionary = a["summary"]
+	check(int(s["trials"]) == 4 * 24 + 5 and s["out_of_time"] and not s["aborted"], "clock: rounds go on past the planned 3; at 0 the item on screen is dropped (%d answers counted)" % int(s["trials"]))
+	check(int(a["stored"]) == 8 + 4 * 24 + 5 and int(s["answered"]) == 8 + 4 * 24 + 5, "clock: the dropped item is not stored (%d stored)" % int(a["stored"]))
+	var last: Dictionary = a["pres"].completion.get("last_round", {})
+	check(last.get("partial", false) and (last.get("outcomes", []) as Array).size() == 5 and int(last.get("rounds", -1)) == 0 and int(last.get("round_index", -1)) == 4, "clock: the end page's last round is the 5 answers of round 5 (%d)" % (last.get("outcomes", []) as Array).size())
+	check(int(a["pres"].completion.get("trials", -1)) == int(s["trials"]) and int(a["pages"]) == 4, "clock: the end page came, after 4 round pages")
+	check(Profile.run_count("stroop_gonogo") == int(a["plays"]) + 1 and Profile.difficulty_state.has("stroop_gonogo"), "clock: the game counts and keeps its level")
+	check(str(a["pres"].context.get("next_label", "")) == "" and a["pres"]._meta_line() == "1:30 to play · the first 8 are practice", "clock: the rules page says the game's time (%s)" % a["pres"]._meta_line())
+	var b := await _clock_run(-1, true)   # on the first round page, which waits for a tap
+	s = b["summary"]
+	var last_b: Dictionary = b["pres"].completion.get("last_round", {})
+	check(int(s["trials"]) == 24 and s["out_of_time"] and int(b["pages"]) == 1 and int(b["pres"].completion.get("trials", -1)) == 24, "clock: at 0 on a round page the page closes and the end page comes (%d answers)" % int(s["trials"]))
+	check(not last_b.get("partial", false) and int(last_b.get("round_index", -1)) == 0 and (last_b.get("outcomes", []) as Array).size() == 24, "clock: the last round is the full round 1")
+	var c := await _clock_run(3, false)   # the 3rd practice item
+	s = c["summary"]
+	check(int(s["trials"]) == 0 and int(s["answered"]) == 2 and s["out_of_time"], "clock: at 0 in practice nothing is counted (%d practice answers)" % int(s["answered"]))
+	check(Profile.run_count("stroop_gonogo") == int(c["plays"]) and not Profile.difficulty_state.has("stroop_gonogo"), "clock: at 0 in practice the game keeps its play count and has no level yet: practice again next time")
+	check((c["row"] as Array).size() == 1, "clock: the time spent practising still shows in Reports (one game row)")
+	var d := await _clock_run(1, false)   # before the first answer
+	check(int(d["summary"]["answered"]) == 0 and (d["row"] as Array).is_empty(), "clock: at 0 before the first answer, no game row (as when left before it)")
+
+
 func _catch_run(id: String, pres: GenericSimPresentation, mode: String, practice: bool, seen: Dictionary) -> TaskRunner:
 	var r := TaskRunner.new()
 	r.spec = TaskSpec.load_from("res://tasks/%s.json" % id)
@@ -328,6 +451,15 @@ func _test_catch_games() -> void:
 	var cp: Dictionary = sp.get("catch", {})
 	check(float(sp["accuracy"]) == 1.0 and int(cp["caught"]) == int(cp["targets"]) and int(cp["false_taps"]) == 0, "dual_nback: a perfect game scores 100%% %s" % cp)
 	check(rp.spec.composite(sp["end_difficulty"]) > rp.spec.composite(sp["start_difficulty"]), "dual_nback: a perfect game goes up a level")
+	# 18 Dec: the steps back went up after the last round, so the end page says so
+	var n_end := int(sp["end_difficulty"]["n"])
+	var note: Dictionary = perfect.completion.get("note", {})
+	check(int(sp["start_difficulty"]["n"]) != n_end and note.get("text", "") == "Now at %d steps back" % n_end and bool(note.get("up", false)), "dual_nback: the end page says the new steps back (%s)" % str(note))
+	check(str(rp._last_round_info.get("note", {}).get("text", "")) == "Next round: %d steps back" % n_end, "dual_nback: the round page says the next round's steps back")
+	var nb2 := TaskSpec.load_from("res://tasks/dual_nback.json")
+	var down := TaskRunner.change_note(nb2, {"n": 2, "isi_ms": 2500, "modalities_count": 2}, {"n": 1, "isi_ms": 2500, "modalities_count": 2}, "round")
+	check(down.get("text", "") == "Next round: 1 step back" and not bool(down.get("up", true)), "dual_nback: going down says 1 step back (%s)" % str(down))
+	check(TaskRunner.change_note(nb2, {"n": 2, "isi_ms": 2500}, {"n": 2, "isi_ms": 2250}, "round").is_empty(), "dual_nback: no note when only the time changes")
 
 
 func _test_new_look() -> void:

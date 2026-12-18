@@ -265,7 +265,9 @@ func show_new_look(_stimulus: Dictionary, look: Dictionary) -> void:
 ## Between rounds (frame 07, mockup 7): three tiles, the difficulty card, the
 ## answer strip, and Next round. Nothing starts until the player taps.
 func show_round_break(info: Dictionary) -> void:
-	_round_page(info, "Round %d of %d done" % [int(info.get("round_index", 0)) + 1, int(info.get("rounds", 1))])
+	var n := int(info.get("round_index", 0)) + 1
+	var of := int(info.get("rounds", 1))
+	_round_page(info, "Round %d of %d done" % [n, of] if of > 0 else "Round %d done" % n)   # 18 Dec: a game on its own clock has no last round
 	await _await_button("Next round")
 
 
@@ -276,12 +278,32 @@ func show_replay_round(info: Dictionary) -> bool:
 	return await _await_choice("Another round", "Done")
 
 
+static func note_chip(note: Dictionary) -> Control:
+	## 18 Dec: a change the player must not miss (Dual N-Back's steps back), on a line of
+	## its own under the title: an arrow and "Next round: 2 steps back", teal going up,
+	## amber going down.
+	var up := bool(note.get("up", true))
+	var col := UIStyle.ACCENT if up else UIStyle.PROGRESS
+	var chip := PanelContainer.new()
+	chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	chip.add_theme_stylebox_override("panel", UIStyle.box(UIStyle.ACCENT_DIM if up else UIStyle.PROGRESS_DIM, 999, Color(0, 0, 0, 0), 0, 16, 10))
+	var row := UI.hbox(8)
+	row.add_child(UI.icon("arrow_up" if up else "arrow_down", col, 22))
+	var l := UI.label(str(note.get("text", "")), "Subheading")
+	l.add_theme_color_override("font_color", col)
+	row.add_child(l)
+	chip.add_child(row)
+	return chip
+
+
 func _round_page(info: Dictionary, eyebrow: String) -> void:
 	_ensure_ui()
 	_clear_body()
 	_add(_game_line())
 	_add(UI.label(eyebrow, "Eyebrow"))
 	_add(UI.label(_phrase(float(info.get("accuracy", 0.0))), "Title", true))
+	if info.has("note"):   # 18 Dec: "Next round: 2 steps back"
+		_add(note_chip(info["note"]))
 	var c: Dictionary = info.get("catch", {})
 	if not c.is_empty():   # round 8 (mockup 10): what you caught and your wrong taps
 		_add(_catch_tiles(c, int(context.get("points_round", 0))))
@@ -304,8 +326,19 @@ func show_completion(summary: Dictionary) -> void:
 		await _await_button("Continue")
 		return
 	_add(_game_line())   # round 8 (mockup 3): so "Nice and steady" isn't read as a game's name
+	if bool(summary.get("out_of_time", false)) and int(summary.get("trials", 0)) == 0:
+		# 18 Dec: the game's own time ran out before its first counted answer
+		_add(UI.label("Time is up", "Eyebrow"))
+		var practised := int(summary.get("answered", 0)) > 0
+		_add(UI.label("Only practice this time" if practised else "No answers this time", "Title", true))
+		if practised:
+			_add(UI.label("Practice doesn't count. Next time this game starts with practice again.", "Muted", true))
+		await _await_button(str(context.get("next_label", "Next game")))
+		return
 	_add(UI.label("Game complete", "Eyebrow"))
 	_add(UI.label(_phrase(float(summary.get("accuracy", 0.0))), "Title", true))
+	if summary.has("note"):   # 18 Dec: changed after the last round played, "Now at 2 steps back"
+		_add(note_chip(summary["note"]))
 	var c: Dictionary = summary.get("catch", {})
 	if not c.is_empty():   # round 8 (mockup 10): the whole game's catches and wrong taps
 		_add(_catch_tiles(c, int(context.get("points_run", 0))))
@@ -390,12 +423,16 @@ func _eyebrow() -> String:
 
 
 func _meta_line() -> String:
+	var practice := int(context.get("practice", 0))
+	var play_s := float(context.get("play_s", 0.0))
+	if play_s > 0.0:   # 18 Dec: a Start session game plays until its own clock ends, practice included
+		var line := "%s to play" % UI.clock_text(play_s)
+		return line + (" · the first %d are practice" % practice if practice > 0 else "")
 	var trials := int(context.get("trials", 0))
 	if trials <= 0:
 		return ""
 	var minutes := maxi(1, int(round(trials * float(context.get("typical_trial_s", 2.0)) / 60.0)))
 	var parts: Array = ["%d answer%s" % [trials, "s" if trials != 1 else ""], "about %d minute%s" % [minutes, "s" if minutes != 1 else ""]]
-	var practice := int(context.get("practice", 0))
 	if practice > 0:
 		parts.append("%d to practise first" % practice)
 	return " · ".join(PackedStringArray(parts))
