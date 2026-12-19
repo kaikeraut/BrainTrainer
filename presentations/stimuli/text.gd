@@ -1,5 +1,6 @@
 extends Control
-## kind "text": stim.text (String), optional stim.color (Color or hex string), stim.font_size, stim.prompt.
+## kind "text": stim.text (String), optional stim.color (Color or hex string), stim.font_size, stim.prompt,
+## stim.wrap (v2 item 4: a Listening question wraps onto more lines, with a margin each side).
 
 var label: Label
 var prompt: Label
@@ -26,6 +27,10 @@ func set_stimulus(stim: Dictionary) -> void:
 		_ready()
 	label.text = str(stim.get("text", ""))
 	label.add_theme_font_size_override("font_size", int(stim.get("font_size", 96)))
+	var wrap := bool(stim.get("wrap", false))
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
+	label.offset_left = UIStyle.px(24) if wrap else 0.0
+	label.offset_right = -UIStyle.px(24) if wrap else 0.0
 	var c = stim.get("color", null)
 	label.add_theme_color_override("font_color", Color(c) if c != null else Color.WHITE)
 	prompt.text = str(stim.get("prompt", ""))

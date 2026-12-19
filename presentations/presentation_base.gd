@@ -342,6 +342,8 @@ func show_completion(summary: Dictionary) -> void:
 	var c: Dictionary = summary.get("catch", {})
 	if not c.is_empty():   # round 8 (mockup 10): the whole game's catches and wrong taps
 		_add(_catch_tiles(c, int(context.get("points_run", 0))))
+	elif summary.has("longest_listen_s"):   # v2 item 4 (18 Dec, mockup screen 5): Listening
+		_add(_listen_tiles(int(summary.get("right", 0)), int(summary.get("trials", 0)), float(summary["longest_listen_s"]), int(context.get("points_run", 0))))
 	else:
 		_add(_tiles(float(summary.get("accuracy", 0.0)), int(summary.get("rt_median_ms", 0)), int(context.get("points_run", 0))))
 	if spec_ref:   # the whole game: its start to its end
@@ -467,6 +469,16 @@ static func _tiles(acc: float, rt_ms: int, points: int) -> HBoxContainer:
 	var row := UI.hbox(10)
 	row.add_child(UI.stat_tile("%d%%" % int(round(acc * 100.0)), "right"))
 	row.add_child(UI.stat_tile(PlainUnits.seconds(rt_ms / 1000.0) + " s" if rt_ms > 0 else "-", "typical answer"))
+	row.add_child(UI.stat_tile("+%d" % points, "points", UIStyle.PROGRESS))
+	return row
+
+
+static func _listen_tiles(right: int, n: int, longest_s: float, points: int) -> HBoxContainer:
+	## v2 item 4 (18 Dec, mockup screen 5): "7 of 8" right, "0:16" longest (the longest
+	## message heard), "+240" points.
+	var row := UI.hbox(10)
+	row.add_child(UI.stat_tile("%d of %d" % [right, n], "right"))
+	row.add_child(UI.stat_tile(UI.clock_text(longest_s), "longest"))
 	row.add_child(UI.stat_tile("+%d" % points, "points", UIStyle.PROGRESS))
 	return row
 

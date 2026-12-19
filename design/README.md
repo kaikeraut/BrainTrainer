@@ -237,3 +237,7 @@ Tests: `pair_review_test` (the pairs, the spec, the lists, next time, days 1 to 
 ## Version 1.2.0 - Pair Review (18 Dec, user decision)
 
 Version 1.2.0 (code 10), not tagged: v2 item 3 (Pair Review, once a day) on top of 1.1.0 (`project.godot`, `export_presets.cfg`, `ui/kit/brand.gd`).
+
+## Version 1.3.0 - Listening (19 Dec)
+
+Listening opens at level 14 and uses the phone voice. Practice has one sentence and two questions. Each scored message has three untimed questions with four choices each. Difficulty changes after a complete message. The first play sets the baseline. Interrupted speech can be retried. Android version code 11.

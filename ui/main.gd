@@ -166,6 +166,8 @@ func _banner(col: VBoxContainer) -> void:
 	var baseline := 0
 	var due := 0
 	for spec in SessionPlanner.unlocked(Tasks.all(), Profile.level()):
+		if not spec.has_assessment():
+			continue   # v2 item 4: Listening has no assessment
 		match Profile.assessment_status(spec.id):
 			"baseline": baseline += 1
 			"due": due += 1

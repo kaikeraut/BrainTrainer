@@ -102,7 +102,7 @@ func _test_speed() -> void:
 	for k in st.dims():
 		wsum += float(st.weights().get(k, 1.0))
 	var share := float(st.weights().get("response_window_ms", 1.0)) / wsum
-	var d := {"incongruent_ratio": 0.5, "nogo_ratio": 0.2, "response_window_ms": 1050}
+	var d := {"incongruent_ratio": 0.5, "response_window_ms": 1050}
 	var di := st.composite(d)
 	var base_extra := {"difficulty": d, "options_n": 4, "signal": true}
 	var slow := PlayScore.of_rows(st, _rows(di, 40, 10, base_extra.merged({"rt_ms": 1050}), {"rt_ms": 200}))
@@ -131,7 +131,7 @@ func _test_luck() -> void:
 	var tap_s := PlayScore.of_rows(st, tap)
 	var care_s := PlayScore.of_rows(st, careful)
 	check(tap_s == 0, "Stroop: tapping fast at random scores 0 (%d)" % tap_s)
-	check(care_s == 537, "Stroop: a careful player at the start settings: 537 (%d)" % care_s)
+	check(care_s == 593, "Stroop: a careful player at the start settings: 593 (%d)" % care_s)
 	var fl := _spec("flanker_search")
 	var fd := fl.start_difficulty()
 	var fdi := fl.composite(fd)
@@ -223,13 +223,13 @@ func _test_looks() -> void:
 
 
 func _test_decimal_save() -> void:
-	## Stroop's no-go share 0.2 is 0.19999999999999998 in the engine but 0.2 in the save
-	## (15 digits). Reading it back is not a move, so the steps stay (review, 16 Dec).
+	## A decimal share rounded by JSON must preserve the undo history.
 	var st := _spec("stroop_gonogo")
-	check(float(st.typed("nogo_ratio", 0.2)) != 0.2, "the engine's 0.2 is not exactly the saved 0.2 (the case the review found)")
-	var e := DifficultyEngine.new(st, st.start_difficulty())
+	var start := st.start_difficulty()
+	start["incongruent_ratio"] = st.typed("incongruent_ratio", 0.6)
+	var e := DifficultyEngine.new(st, start)
 	for i in 3:
-		e.harder("x")   # time limit, wrong-colour words, time limit; the no-go share stays 0.2
+		e.harder("x")   # time limit, wrong-colour words, time limit
 	Profile.store_difficulty(st, e.d, e.memory())
 	Profile.difficulty_state = {}
 	Profile.load_state()
@@ -237,7 +237,7 @@ func _test_decimal_save() -> void:
 	var saved: Dictionary = Profile.difficulty_state.get("stroop_gonogo", {})
 	check((saved.get("undo", []) as Array).size() == 3, "a decimal setting read back from the save keeps the steps (%d)" % (saved.get("undo", []) as Array).size())
 	var sp := Profile.start_point(st, 1)
-	check(sp["memory"]["undo"].size() == 2 and is_equal_approx(float(sp["state"]["nogo_ratio"]), 0.2), "and the next play takes back the last of them")
+	check(sp["memory"]["undo"].size() == 2 and is_equal_approx(float(sp["state"]["incongruent_ratio"]), 0.7), "and the next play takes back the last of them")
 
 
 func _test_old_save() -> void:

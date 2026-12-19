@@ -139,12 +139,13 @@ def semantic(spec, errs):
                     if ph != "steps" or name != "n":
                         e(f"difficulty.dimensions.{name}.change_note.{way}: unknown placeholder {{{ph}}} ({{steps}} is for the setting n)")
     # 4-5 assessment (v2 item 2, 17 Dec: a session_only game has none; its first play is its starting point.
-    # v2 item 3, 18 Dec: nor has a daily game, Pair Review)
+    # v2 item 3, 18 Dec: nor has a daily game, Pair Review; v2 item 4, 18 Dec: nor Listening, no_assessment)
     own = spec.get("session_only") or spec.get("daily")
     if spec.get("session_only") and spec.get("daily"): e("session_only and daily: a game is one or the other")
     a = spec.get("assessment")
+    if spec.get("no_assessment") and a is not None: e("no_assessment: the game has an assessment")
     if a is None:
-        if not own: e("assessment: required, unless the game is session_only or daily")
+        if not (own or spec.get("no_assessment")): e("assessment: required, unless the game is session_only, daily or no_assessment")
         a = {}
     if a.get("type") == "ladder":
         prev = -1.0
@@ -201,6 +202,10 @@ def semantic(spec, errs):
     if ad["scope"] == "misses":
         if not own: e("training.adaptation: misses scope is for session_only and daily games (one step per play)")
         if not ("harder_max_misses" in ad and "easier_min_misses" in ad): e("training.adaptation: misses scope needs harder_max_misses and easier_min_misses")
+        elif ad["harder_max_misses"] >= ad["easier_min_misses"]: e("training.adaptation: harder_max_misses must be < easier_min_misses")
+    if ad["scope"] == "set":   # v2 item 4 (18 Dec): after each set of questions (a Listening message)
+        if own: e("training.adaptation: set scope is for games the task runner plays")
+        if not ("harder_max_misses" in ad and "easier_min_misses" in ad): e("training.adaptation: set scope needs harder_max_misses and easier_min_misses")
         elif ad["harder_max_misses"] >= ad["easier_min_misses"]: e("training.adaptation: harder_max_misses must be < easier_min_misses")
     # 8b placeholders in player text (14 Dec): {steps} reads the n dimension ("2 steps")
     for txt in list(spec.get("instructions", [])) + [spec.get("reminder", "")]:

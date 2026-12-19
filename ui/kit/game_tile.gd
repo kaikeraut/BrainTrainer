@@ -272,6 +272,13 @@ static func _build(id: String) -> Array:
 			out.append(["arc", Vector2(17.0, 15.0), 3.0, 0.0, 90.0, text, 2.0])
 			out.append(_l([Vector2(17.0, 18.0), Vector2(6.2, 18.0)], text, 2.0))
 			out.append(["poly", _head(Vector2(3.4, 18.0), 180.0, 3.0, 2.4), text])
+		"listening":
+			# v2 item 4: headphones, the band over the head and two ear cups
+			out.append(["arc", Vector2(12.0, 13.0), 7.6, 180.0, 360.0, text, 2.0])
+			out.append(_l([Vector2(4.4, 13.0), Vector2(4.4, 14.6)], text, 2.0))
+			out.append(_l([Vector2(19.6, 13.0), Vector2(19.6, 14.6)], text, 2.0))
+			out.append(["poly", [Vector2(3.0, 14.2), Vector2(7.8, 14.2), Vector2(7.8, 20.2), Vector2(3.0, 20.2)], accent])
+			out.append(["poly", [Vector2(16.2, 14.2), Vector2(21.0, 14.2), Vector2(21.0, 20.2), Vector2(16.2, 20.2)], accent])
 		"vigilance_stream":
 			# letters go by (K, T): tap only for the X
 			out.append(_l([Vector2(2.5, 9.0), Vector2(2.5, 15.0)], muted, 1.6))

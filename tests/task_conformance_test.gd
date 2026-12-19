@@ -1,7 +1,8 @@
 extends Node
 ## Every task in the manifest must pass this: assets exist, a training round and a
 ## three-part assessment both complete with the oracle player, rows are well formed, and the
-## staircase moves. Run: godot --headless --path . res://tests/task_conformance_test.tscn
+## staircase moves. A game with no test (Listening, 18 Dec) skips the assessment part.
+## Run: godot --headless --path . res://tests/task_conformance_test.tscn
 
 var failures: Array[String] = []
 
@@ -93,6 +94,11 @@ func _test_task(spec: TaskSpec) -> void:
 	check(float(sw["reach"]) <= spec.composite(spec.start_difficulty()) + 1e-9, "%s: difficulty did not rise for a 30%% player (reach %.2f)" % [id, float(sw["reach"])])
 	pres_w.queue_free()
 	rw.queue_free()
+
+	# 18 Dec: a game with no test (Listening) starts from its first play, so no parts to run
+	if not spec.has_assessment():
+		check(spec.data.get("no_assessment", false), "%s: no test, its first play is the starting point" % id)
+		return
 
 	# assessment: three parts of about a minute (13 Dec), the way the app runs it
 	var per_part := TaskRunner.part_trials(spec)

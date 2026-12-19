@@ -17,6 +17,8 @@ func _ready() -> void:
 	var items: Array = []
 	var missing := 0
 	for spec in Tasks.all():
+		if not spec.has_assessment():
+			continue   # v2 item 4: Listening has no assessment
 		var st := Profile.task_state(spec.id)
 		if st == "baseline" or (st == "in_progress" and str(Profile.series(spec.id).get("kind", "")) == "baseline"):
 			missing += 1

@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "id": "listening",
+  "version": 1,
+  "name": "Listening",
+  "description": "The phone's voice reads a short message once, with no words on screen. Then answer questions about it, picking from four choices. Every question right: the next message is a sentence longer. Two or more wrong: a sentence shorter.",
+  "instructions": [
+    "Listen to a message. It plays once, with no words on screen.",
+    "Then answer 3 questions about it. Pick each answer from 4 choices.",
+    "All 3 right: the next message is a sentence longer."
+  ],
+  "reminder": "Pick the answer from the message.",
+  "targets": { "primary": ["1.1.4.3"], "secondary": [] },
+  "pattern": "5.2",
+  "no_assessment": true,
+  "generator": {
+    "type": "listening",
+    "params": { "choices": 4 }
+  },
+  "difficulty": {
+    "dimensions": {
+      "sentences": { "type": "int", "min": 1, "max": 30, "start": 2, "step": 1, "label": "Sentences in a message" }
+    },
+    "order": ["sentences"],
+    "weights": { "sentences": 1.0 }
+  },
+  "stimulus": {
+    "modalities": ["auditory", "verbal"],
+    "exposure_ms": 0,
+    "inter_trial_ms": 500,
+    "notes": "One message of d.sentences sentences, read once by the phone's own voice (engine/voice.gd), serves 3 question trials (the practice message: 1 sentence, 2 questions). sentences is read only when a new message is made."
+  },
+  "input": {
+    "type": "choice",
+    "timeout_ms": 0,
+    "open_after_ms": 0,
+    "devices": ["touch", "mouse", "keyboard"]
+  },
+  "response": { "type": "choice", "scoring": "match", "partial_credit": false },
+  "measures": {
+    "primary": "accuracy",
+    "secondary": [],
+    "error_types": ["wrong_choice", "anticipation"],
+    "anticipation_ms": 150,
+    "success": { "rule": "correct" }
+  },
+  "training": {
+    "trials_per_round": 9,
+    "rounds": 2,
+    "practice_trials": 2,
+    "practice_every_play": true,
+    "adaptation": { "scope": "set", "harder_max_misses": 0, "easier_min_misses": 2 },
+    "feedback": { "immediate": true, "show_correct_answer": true, "sound": true, "end_of_round_summary": true },
+    "confidence_overlay": false
+  },
+  "presentations": [
+    { "id": "listen_card", "scene": "res://presentations/choice_card.tscn", "name": "Listen card", "default": true,
+      "params": { "columns": 2, "listen": true } }
+  ],
+  "metadata": {
+    "typical_trial_s": 10,
+    "min_run_s": 150,
+    "tags": ["memory", "verbal", "auditory", "v2"],
+    "paradigm": "Spoken message recall: a message heard once, then questions about its details with four choices",
+    "unlock": { "level": 14 },
+    "changelog": ["1: initial (v2 item 4, 18 Dec)"]
+  }
+}

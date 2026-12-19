@@ -66,7 +66,10 @@ func _drive(spec: TaskSpec, pdef: Dictionary) -> void:
 	_overlay_pump(pres, state)
 	var timer := get_tree().create_timer(90.0)
 	var done := {"v": false}
-	runner.task_run_ended.connect(func(_r, _s, _a): done["v"] = true)
+	runner.task_run_ended.connect(func(_r, summary, _a):
+		if spec.id == "listening":
+			check(summary.get("right", -1) == TRIALS and summary.get("longest_listen_s", 0.0) > 0.0, "Listening summary includes correct answers and speech duration")
+		done["v"] = true)
 	runner.run()
 	while not done["v"] and timer.time_left > 0.0:
 		await get_tree().process_frame

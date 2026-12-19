@@ -221,7 +221,7 @@ func next_auto_part() -> String:
 	var all := Tasks.all()
 	var open: Array = []
 	for i in all.size():
-		if SessionPlanner.is_unlocked(all[i], level()):
+		if SessionPlanner.is_unlocked(all[i], level()) and all[i].has_assessment():   # v2 item 4: not Listening
 			open.append([SessionPlanner.unlock_level(all[i]), i, all[i].id])
 	open.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
 	for e in open:

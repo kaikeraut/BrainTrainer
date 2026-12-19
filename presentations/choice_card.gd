@@ -5,7 +5,11 @@ extends PresentationBase
 ## study phase (stimulus.study = [[a, b], ...], stimulus.study_ms) for pair learning.
 ## params: option_labels {id: label}, option_colors {id: colour id or hex}, columns (int),
 ## fast_feedback (bool), commission_text (chip text after a response on a no-go trial),
-## example {text, color, caption} (a sample stimulus shown under the instructions)
+## example {text, color, caption} (a sample stimulus shown under the instructions),
+## listen (bool, v2 item 4, 18 Dec: the Listening game. The first question of a message
+## brings stimulus.listen, the sentences the phone's voice reads once (engine/voice.gd)
+## while sound rings, "Listen carefully" and a time bar show; no words on screen. The
+## rules page shows the headphones card. Questions have no time limit.)
 
 signal _input_done
 
@@ -27,6 +31,48 @@ var timed_out := false
 var generation := 0
 var current_options: Array = []
 var _hide_gen := 0
+
+const GAP_S := 0.45   # v2 item 4: the pause between two sentences of a message
+var _listen := false
+var _listen_box: VBoxContainer
+var _rings: ListenRings
+var _listen_bar: UIBar
+var _listen_now: Label
+var _listen_all: Label
+var _options_margin: MarginContainer
+var _listening := false   # the voice is reading: _process moves the time bar
+var _listen_t0 := 0
+var _listen_total := 0.0
+var _listen_frac := 0.0
+
+
+class ListenRings extends Control:
+	## v2 item 4 (mockup screen 2): a speaker in a teal circle, rings growing out of it
+	## while the voice reads.
+	var t := 0.0
+	var on := false
+
+	func _process(delta: float) -> void:
+		if on and is_visible_in_tree():
+			t += delta
+			queue_redraw()
+
+	func _draw() -> void:
+		var c := size / 2.0
+		var r := minf(size.x, size.y) * 0.24
+		var w := float(UIStyle.px(2))
+		for k in 3:
+			var p := fmod(t / 2.4 + k / 3.0, 1.0)   # each ring grows out and fades
+			draw_arc(c, r * (1.12 + p * 0.95), 0.0, TAU, 72, Color(UIStyle.ACCENT, 0.5 * (1.0 - p)), w, true)
+		draw_circle(c, r, UIStyle.ACCENT_DIM)
+		draw_arc(c, r, 0.0, TAU, 72, UIStyle.ACCENT_MID, w, true)
+		var s := r * 0.5
+		var o := c + Vector2(-0.1, 0.0) * s
+		draw_colored_polygon(PackedVector2Array([o + Vector2(-0.8, -0.32) * s, o + Vector2(-0.3, -0.32) * s,
+			o + Vector2(0.25, -0.8) * s, o + Vector2(0.25, 0.8) * s, o + Vector2(-0.3, 0.32) * s,
+			o + Vector2(-0.8, 0.32) * s]), UIStyle.ACCENT)
+		draw_arc(o + Vector2(0.3, 0.0) * s, 0.42 * s, -0.85, 0.85, 16, UIStyle.ACCENT, w * 1.2, true)
+		draw_arc(o + Vector2(0.3, 0.0) * s, 0.8 * s, -0.85, 0.85, 16, UIStyle.ACCENT, w * 1.2, true)
 
 
 func setup(spec: TaskSpec, params: Dictionary) -> void:
@@ -54,6 +100,9 @@ func setup(spec: TaskSpec, params: Dictionary) -> void:
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	view.custom_minimum_size = Vector2(0, 460)
 	vbox.add_child(view)
+	_listen = bool(params.get("listen", false))
+	if _listen:
+		_build_listen(vbox)
 	vbox.add_child(make_trial_bar())
 	options_box = GridContainer.new()
 	options_box.columns = int(params.get("columns", 2))
@@ -67,11 +116,62 @@ func setup(spec: TaskSpec, params: Dictionary) -> void:
 	margin.add_theme_constant_override("margin_bottom", UIStyle.px(16))
 	margin.add_child(options_box)
 	vbox.add_child(margin)
+	_options_margin = margin
+
+
+func _build_listen(parent: VBoxContainer) -> void:
+	## v2 item 4 (18 Dec, mockup screen 2): what shows while the voice reads a message.
+	_listen_box = UI.vbox(14)
+	_listen_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_listen_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_listen_box.visible = false
+	_rings = ListenRings.new()
+	_rings.custom_minimum_size = Vector2(0, UIStyle.px(190))
+	_listen_box.add_child(_rings)
+	_listen_box.add_child(UI.label("Listen carefully", "Title", false, HORIZONTAL_ALIGNMENT_CENTER))
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", UIStyle.px(48))
+	m.add_theme_constant_override("margin_right", UIStyle.px(48))
+	var bv := UI.vbox(6)
+	_listen_bar = UIBar.new(0.0, UIStyle.ACCENT, 6)
+	_listen_bar.track = UIStyle.SURFACE_HI
+	bv.add_child(_listen_bar)
+	var times := UI.hbox(0)
+	_listen_now = UI.label("0:00", "Small")
+	_listen_now.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	times.add_child(_listen_now)
+	_listen_all = UI.label("0:00", "Small", false, HORIZONTAL_ALIGNMENT_RIGHT)
+	times.add_child(_listen_all)
+	bv.add_child(times)
+	m.add_child(bv)
+	_listen_box.add_child(m)
+	_listen_box.add_child(UI.label("Can't hear it? Turn your sound up.", "Muted", true, HORIZONTAL_ALIGNMENT_CENTER))
+	parent.add_child(_listen_box)
+
+
+static func listen_note() -> PanelContainer:
+	## v2 item 4 (18 Dec, mockup screen 1): on the rules page before each play, in amber.
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UIStyle.box(UIStyle.PROGRESS_DIM, 16, UIStyle.PROGRESS, 1, 16, 12))
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row := UI.hbox(14)
+	var ic := UI.icon("headphones", UIStyle.PROGRESS, 28)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(ic)
+	var l := UI.label("Use headphones or find a quiet place. Turn your sound up.", "Body", true)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(l)
+	p.add_child(row)
+	return p
 
 
 func instruction_extra() -> Control:
 	## params.example: one sample stimulus with what to do (13 Dec: Stroop shows a
-	## grey word marked "Grey: don't tap").
+	## grey word marked "Grey: don't tap"). Listening: the headphones card.
+	if _listen:
+		Voice.warm_up()   # wakes the phone's voice while the rules are read
+		return listen_note()
 	var ex: Dictionary = params_.get("example", {})
 	if ex.is_empty():
 		return null
@@ -142,6 +242,11 @@ func _build_options(options: Array, labels: Dictionary, colors: Dictionary) -> v
 
 func cancel_trial() -> void:
 	super.cancel_trial()
+	if _listen and _listen_box.visible:
+		if _overlay.visible:
+			_overlay_pressed.emit()
+		Voice.stop()   # back, or the game's time is up: the voice stops at once
+		_show_listen(false)
 	_hide_gen += 1
 	view.clear()
 	view.modulate.a = 1.0
@@ -161,6 +266,10 @@ func present(stimulus: Dictionary, _difficulty: Dictionary) -> int:
 	hide_chip()
 	view.modulate.a = 1.0
 	status.text = str(stimulus.get("status", ""))
+	if stimulus.has("listen"):
+		if not await _listen_to(stimulus, tg):
+			return 0
+		status.text = str(stimulus.get("status", ""))
 	if stimulus.has("study"):
 		status.text = "Remember these pairs"
 		var study_ms := float(stimulus.get("study_ms", 1500))
@@ -243,11 +352,12 @@ func open_input(window: Dictionary) -> Dictionary:
 	accepting = true
 	var opened := Time.get_ticks_usec()
 	start_trial_bar(float(window["timeout_ms"]))
-	get_tree().create_timer(float(window["timeout_ms"]) / 1000.0).timeout.connect(func():
-		if g == generation and accepting:
-			timed_out = true
-			accepting = false
-			_input_done.emit())
+	if float(window["timeout_ms"]) > 0.0:   # v2 item 4: Listening's questions have no time limit
+		get_tree().create_timer(float(window["timeout_ms"]) / 1000.0).timeout.connect(func():
+			if g == generation and accepting:
+				timed_out = true
+				accepting = false
+				_input_done.emit())
 	await _input_done
 	accepting = false
 	stop_trial_bar()
@@ -319,3 +429,108 @@ func show_feedback(result: Dictionary, _mode: String) -> void:
 	view.clear()
 	view.modulate.a = 1.0
 	hide_chip()
+
+
+# ---- v2 item 4 (18 Dec): Listening ----
+
+func _listen_to(stimulus: Dictionary, tg: int) -> bool:
+	## The phone's voice reads the message once, a sentence at a time, with no words on
+	## screen; then the first question shows. Writes the seconds it took to
+	## stimulus.listen_s. false when back or the game's time cut it short.
+	var lines: Array = stimulus["listen"]
+	status.text = ""
+	view.clear()
+	_show_listen(true)
+	_listen_total = Voice.estimate(lines, GAP_S)
+	_listen_frac = 0.0
+	_listen_bar.set_value(0.0)
+	_set_times(0.0, _listen_total)
+	await wait(0.8)   # a moment to get ready
+	if tg != _trial_gen:
+		return false
+	_listen_t0 = Time.get_ticks_msec()
+	_listening = true
+	_rings.on = true
+	for i in lines.size():
+		if i > 0:
+			await wait(GAP_S)
+			if tg != _trial_gen:
+				return false
+		while true:
+			var ok: bool = await Voice.say(str(lines[i]), get_tree())
+			if tg != _trial_gen:
+				return false
+			if ok:
+				break
+			_listening = false
+			_rings.on = false
+			var paused_at := Time.get_ticks_msec()
+			await show_overlay("The phone could not finish speaking. Check text-to-speech in phone settings, then try again.", "Try again")
+			if tg != _trial_gen:
+				return false
+			_listen_t0 += Time.get_ticks_msec() - paused_at
+			_listening = true
+			_rings.on = true
+		# what is left, at the speed the voice has read so far
+		var rest := lines.slice(i + 1)
+		var done_s := (Time.get_ticks_msec() - _listen_t0) / 1000.0
+		_listen_total = done_s + ((Voice.estimate(rest, GAP_S) + GAP_S) if not rest.is_empty() else 0.0)
+	var secs := (Time.get_ticks_msec() - _listen_t0) / 1000.0
+	_listening = false
+	_rings.on = false
+	stimulus["listen_s"] = snappedf(secs, 0.1)
+	_listen_frac = 1.0
+	_listen_bar.set_value(1.0)
+	_set_times(secs, secs)
+	await wait(0.5)
+	if tg != _trial_gen:
+		return false
+	_show_listen(false)
+	return true
+
+
+func _show_listen(on: bool) -> void:
+	_listen_box.visible = on
+	view.visible = not on
+	_options_margin.visible = not on
+	if not on:
+		_listening = false
+		_rings.on = false
+
+
+func _set_times(now_s: float, total_s: float) -> void:
+	## "0:04" heard so far, "0:16" in all.
+	_listen_now.text = "%d:%02d" % [int(now_s) / 60, int(now_s) % 60]
+	_listen_all.text = UI.clock_text(total_s)
+
+
+func _process(_delta: float) -> void:
+	if not _listening:
+		return
+	var now_s := (Time.get_ticks_msec() - _listen_t0) / 1000.0
+	var total := maxf(_listen_total, now_s)
+	if total > 0.0:
+		_listen_frac = maxf(_listen_frac, clampf(now_s / total, 0.0, 1.0))   # the bar never goes back
+	_listen_bar.set_value(_listen_frac)
+	_set_times(now_s, total)
+
+
+func _exit_tree() -> void:
+	if _listening:
+		Voice.stop()
+
+
+func _meta_line() -> String:
+	## Listening's rules page: "1:22 to play · the first message is practice", or in a
+	## game of its own "A practice message, then 6 messages".
+	if not _listen:
+		return super._meta_line()
+	var practice := int(context.get("practice", 0)) > 0
+	var play_s := float(context.get("play_s", 0.0))
+	if play_s > 0.0:
+		return "%s to play" % UI.clock_text(play_s) + (" · the first message is practice" if practice else "")
+	var messages := int(context.get("trials", 0)) / 3
+	if messages <= 0:
+		return ""
+	var line := "%d message%s" % [messages, "s" if messages != 1 else ""]
+	return ("A practice message, then " + line) if practice else line

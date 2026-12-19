@@ -62,6 +62,10 @@
       "type": "boolean",
       "description": "v2 item 3 (18 Dec): one play a day, played by the session itself (Pair Review); no assessment; on the Games list, not in Choose games or planning"
     },
+    "no_assessment": {
+      "type": "boolean",
+      "description": "v2 item 4 (18 Dec): a regular game with no assessment (Listening); its first play is its starting point"
+    },
     "targets": {
       "type": "object",
       "required": [
@@ -329,6 +333,10 @@
         "practice_trials": {
           "type": "integer",
           "minimum": 0
+        },
+        "practice_every_play": {
+          "type": "boolean",
+          "description": "v2 item 4 (18 Dec): the practice comes on every play, not only the first (Listening: set the volume on it)"
         },
         "adaptation": {
           "$ref": "#/$defs/adaptation"
@@ -648,18 +656,19 @@
           "enum": [
             "trial",
             "round",
-            "misses"
+            "misses",
+            "set"
           ]
         },
         "harder_max_misses": {
           "type": "integer",
           "minimum": 0,
-          "description": "scope misses (v2 item 2): one step harder next play when the misses are at most this"
+          "description": "scope misses (v2 item 2): one step harder next play when the misses are at most this; scope set (v2 item 4): after each set of questions (a Listening message)"
         },
         "easier_min_misses": {
           "type": "integer",
           "minimum": 1,
-          "description": "scope misses: one step easier next play when the misses are at least this"
+          "description": "scope misses: one step easier next play when the misses are at least this; scope set: after each set"
         },
         "harder_after": {
           "type": "integer",

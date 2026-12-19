@@ -57,6 +57,7 @@ var assessment_result: Dictionary = {}
 var _generator: GDScript
 var _scorer: GDScript
 var _gen_ctx: Dictionary = {}
+var _set_misses := 0   # v2 item 4: misses in the Listening message being asked
 var _block: Dictionary = {}       # the stretch being played (18 Dec): practice, a round, a level, the test
 var _block_first := -1            # the index of its first item
 var _last_round_info: Dictionary = {}
@@ -389,7 +390,7 @@ func _fill_context(first_run: bool) -> void:
 		rounds = 1   # the page describes one round; the player then picks Another round or Done
 	var tpr := trials_override if trials_override > 0 else int(trn.get("trials_per_round", 0))
 	var trials := rounds * tpr
-	var practice := int(trn.get("practice_trials", 0)) if first_run and practice_allowed else 0
+	var practice := int(trn.get("practice_trials", 0)) if (first_run or bool(trn.get("practice_every_play", false))) and practice_allowed else 0
 	if mode == "assessment":
 		trials = assessment_trials(spec) if assessment_series.is_empty() else part_trials(spec)
 		practice = int(spec.data["assessment"].get("familiarization_trials", 0)) if first_run else 0
@@ -528,18 +529,20 @@ func _begin_block(length: int) -> void:
 
 func _practice(count: int) -> void:
 	_begin_block(count)
+	_gen_ctx["practice"] = true   # v2 item 4: Listening's practice message is a short one
 	for i in count:
 		if aborted or out_of_time:
 			break
 		practice_turn.emit(run_id, i + 1, count)
 		await _play_trial(i, 0, true)
+	_gen_ctx["practice"] = false
 
 
 # ---------------- training ----------------
 
 func _run_training(first_run: bool) -> void:
 	var tr := spec.training()
-	if first_run and practice_allowed:
+	if (first_run or bool(tr.get("practice_every_play", false))) and practice_allowed:   # v2 item 4: Listening practises every play
 		await _practice(int(tr.get("practice_trials", 0)))
 	var rounds := rounds_override if rounds_override > 0 else int(tr["rounds"])
 	if open_ended or time_limit_s > 0.0:
@@ -945,6 +948,8 @@ func _play_trial(index: int, round_index: int, practice: bool, ask_conf: bool = 
 		_in_trial = false
 		if not m.get("void", false):
 			return m
+		_gen_ctx["void"] = true   # v2 item 4: a Listening message cut short makes way for a new one
+		_set_misses = 0
 	return {}
 
 
@@ -1032,6 +1037,8 @@ func _trial(index: int, round_index: int, practice: bool, ask_conf: bool = false
 		"options_n": (window["options"] as Array).size() if window["options"] is Array else 0,   # round 9: the luck of a random tap (PlayScore)
 	}
 	m.merge(cc)
+	if stim.has("listen_s"):   # v2 item 4: how long the message took to hear
+		m["listen_s"] = stim["listen_s"]
 	response_received.emit(run_id, index, m["response"], rt_ms)
 	trial_scored.emit(run_id, index, m)
 	Store.append("trials", m)
@@ -1049,6 +1056,12 @@ func _trial(index: int, round_index: int, practice: bool, ask_conf: bool = false
 	if not practice and mode == "training":
 		var before_trial := spec.composite(engine.d)
 		var ch := engine.on_trial(success)
+		if stim.has("set_end"):   # v2 item 4 (18 Dec): Listening changes after each message's questions
+			if not success:
+				_set_misses += 1
+			if bool(stim["set_end"]):
+				ch = engine.on_set(_set_misses)
+				_set_misses = 0
 		if not ch.is_empty():
 			difficulty_changed.emit(run_id, index, ch["dimension"], ch["old"], ch["new"], ch["reason"])
 			_emit_now(before_trial)
@@ -1093,6 +1106,13 @@ func _summary() -> Dictionary:
 		"active_s": snappedf(active_ms / 1000.0, 0.1), "answered": answered,
 		"play_score": PlayScore.of_rows(spec, rows),   # round 9 (16 Dec): 0 to 1000, -1 with no answers
 	}
+	var longest := -1.0
+	for m in rows:
+		if m.has("listen_s"):
+			longest = maxf(longest, float(m["listen_s"]))
+	if longest >= 0.0:   # v2 item 4 (18 Dec): "7 of 8 right", "0:16 longest" on the end page
+		s["longest_listen_s"] = longest
+		s["right"] = correct
 	if catch_game(spec):   # round 8 (mockup 10): the whole game's catches and wrong taps
 		var tally := {"targets": 0, "caught": 0, "false_taps": 0}
 		for m in rows:

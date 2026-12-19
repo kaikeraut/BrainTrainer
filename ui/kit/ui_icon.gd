@@ -3,7 +3,8 @@ extends Control
 ## Line icons drawn in code on a 24-unit grid (no image assets): round caps and
 ## joins, 2-unit strokes, like the mockup icons. kind: home, profile, reports,
 ## settings, play, flame, check, close, clock, arrow_up, arrow_down, info, star,
-## back, chevron, target, shield, lock, sparkle, minus, trend_up, trend_same, trend_down.
+## back, chevron, target, shield, lock, sparkle, minus, trend_up, trend_same, trend_down,
+## headphones, volume (v2 item 4, Listening).
 
 var kind := "home"
 var color := UIStyle.TEXT
@@ -135,5 +136,13 @@ func _draw() -> void:
 		"lock":
 			_line([[6, 11], [18, 11], [18, 20], [6, 20], [6, 11]])
 			_ring(12, 11, 4, 180, 360)
+		"headphones":   # v2 item 4: the band over the head and two ear cups
+			_ring(12, 13.5, 8, 180, 360)
+			_fill([[3, 14], [8, 14], [8, 20.5], [3, 20.5]])
+			_fill([[16, 14], [21, 14], [21, 20.5], [16, 20.5]])
+		"volume":   # v2 item 4: a speaker and two sound waves
+			_fill([[3, 9.5], [7, 9.5], [12, 5], [12, 19], [7, 14.5], [3, 14.5]])
+			_ring(13, 12, 4, -45, 45)
+			_ring(13, 12, 8, -45, 45)
 		_:
 			_ring(12, 12, 8)

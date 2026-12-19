@@ -20,6 +20,8 @@ var easier_after := 1
 var min_trials := 0
 var round_harder := 0.85
 var round_easier := 0.6
+var set_harder_max := 0   # scope "set" (v2 item 4): misses in a set that make the next one harder
+var set_easier_min := 2   # and easier
 
 const SETTLE_ANSWERS := 3   # round 8 (15 Dec): after a change you can see, the next 3 answers can't change the level
 var hold := 0               # answers left before the level can change again
@@ -40,6 +42,8 @@ func _init(p_spec: TaskSpec, start: Dictionary, p_memory: Dictionary = {}) -> vo
 	min_trials = int(ad.get("min_trials_before_change", 0))
 	round_harder = float(ad.get("round_harder_accuracy", 0.85))
 	round_easier = float(ad.get("round_easier_accuracy", 0.6))
+	set_harder_max = int(ad.get("harder_max_misses", 0))
+	set_easier_min = int(ad.get("easier_min_misses", 2))
 
 
 func on_trial(success: bool) -> Dictionary:
@@ -64,6 +68,18 @@ func on_trial(success: bool) -> Dictionary:
 	if consecutive_fail >= easier_after:
 		consecutive_fail = 0
 		return easier("fail")
+	return {}
+
+
+func on_set(misses: int) -> Dictionary:
+	## v2 item 4 (18 Dec), scope "set": after each set of questions (a Listening message).
+	## None missed: the next set is one step harder; 2 or more missed: one step easier.
+	if scope != "set":
+		return {}
+	if misses <= set_harder_max:
+		return harder("set")
+	if misses >= set_easier_min:
+		return easier("set")
 	return {}
 
 

@@ -61,6 +61,12 @@ func dims() -> Dictionary:
 	return data["difficulty"]["dimensions"]
 
 
+func has_assessment() -> bool:
+	## v2 item 4 (18 Dec): Listening has none (no_assessment), nor have Word Recall and
+	## Pair Review: their first play is their starting point.
+	return data.has("assessment")
+
+
 func dim_label(k: String) -> String:
 	return str(dims().get(k, {}).get("label", k))
 
