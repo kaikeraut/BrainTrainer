@@ -7,6 +7,7 @@ extends Node
 ## pauses it the same way: see Session._notification (pause_on_leave).
 
 var assess_from := "res://ui/profile.tscn"   # where Assessments was opened from: Home or Profile
+var skill_game_id := ""   # disambiguate games with the same primary skill
 var skill_id := ""   # the skill page to show (14 Dec): set by Profile before it opens ui/skill.tscn
 var skill_from := "res://ui/profile.tscn"   # where the skill page was opened from: Profile, or Reports' Your skills (round 9)
 var home_checkin := {}   # round 10: the check-in answers, kept by Which games? for the way back to Home

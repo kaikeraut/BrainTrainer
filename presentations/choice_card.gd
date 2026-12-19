@@ -33,6 +33,7 @@ var current_options: Array = []
 var _hide_gen := 0
 
 const GAP_S := 0.45   # v2 item 4: the pause between two sentences of a message
+var _reading := false   # waiting for Done on a written message
 var _listen := false
 var _listen_box: VBoxContainer
 var _rings: ListenRings
@@ -242,6 +243,8 @@ func _build_options(options: Array, labels: Dictionary, colors: Dictionary) -> v
 
 func cancel_trial() -> void:
 	super.cancel_trial()
+	if _reading:
+		_overlay_pressed.emit()   # unwind the wait without revealing a question
 	if _listen and _listen_box.visible:
 		if _overlay.visible:
 			_overlay_pressed.emit()
@@ -266,6 +269,10 @@ func present(stimulus: Dictionary, _difficulty: Dictionary) -> int:
 	hide_chip()
 	view.modulate.a = 1.0
 	status.text = str(stimulus.get("status", ""))
+	if stimulus.has("passage"):
+		await _read_message(stimulus["passage"])
+		if tg != _trial_gen:
+			return 0
 	if stimulus.has("listen"):
 		if not await _listen_to(stimulus, tg):
 			return 0
@@ -431,6 +438,27 @@ func show_feedback(result: Dictionary, _mode: String) -> void:
 	hide_chip()
 
 
+func _read_message(lines: Array) -> void:
+	# Reuse the rules page's scrolling body and fixed bottom button. The trial's
+	# answer clock only starts once the message has been taken off screen.
+	_ensure_ui()
+	_clear_body()
+	_add(UI.label("1 sentence" if lines.size() == 1 else "%d sentences" % lines.size(), "Eyebrow"))
+	_add(UI.label("Read at your own pace", "Title", true))
+	_add(UI.label("Tap Done to hide the message and see the questions.", "Muted", true))
+	var card := UI.card(_overlay_body, "Card", 14)
+	for line in lines:
+		var sentence := UI.label(str(line), "Body", true)
+		sentence.add_theme_font_size_override("font_size", UIStyle.px(19))
+		sentence.add_theme_constant_override("line_spacing", UIStyle.px(4))
+		card.add_child(sentence)
+	(_overlay_body.get_parent() as ScrollContainer).scroll_vertical = 0
+	_reading = true
+	await _await_button("Done")
+	_reading = false
+	_clear_body()
+
+
 # ---- v2 item 4 (18 Dec): Listening ----
 
 func _listen_to(stimulus: Dictionary, tg: int) -> bool:
@@ -521,9 +549,9 @@ func _exit_tree() -> void:
 
 
 func _meta_line() -> String:
-	## Listening's rules page: "1:22 to play · the first message is practice", or in a
+	## Reading and Listening rules page: "1:22 to play · the first message is practice", or in a
 	## game of its own "A practice message, then 6 messages".
-	if not _listen:
+	if not _listen and not params_.get("read", false):
 		return super._meta_line()
 	var practice := int(context.get("practice", 0)) > 0
 	var play_s := float(context.get("play_s", 0.0))

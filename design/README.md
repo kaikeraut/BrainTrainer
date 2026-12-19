@@ -241,3 +241,15 @@ Version 1.2.0 (code 10), not tagged: v2 item 3 (Pair Review, once a day) on top 
 ## Version 1.3.0 - Listening (19 Dec)
 
 Listening opens at level 14 and uses the phone voice. Practice has one sentence and two questions. Each scored message has three untimed questions with four choices each. Difficulty changes after a complete message. The first play sets the baseline. Interrupted speech can be retried. Android version code 11.
+
+## V2 item 5 - Reading (19 Dec)
+
+Reading opens at level 15. It uses Listening's generator with `written` enabled. The same seed produces the same facts, questions and choices. Times appear as digits. Only the first question carries the passage. The Done button stays below the scroll area and removes the passage before answer timing starts. Free play is self-paced. A timed session still uses the shared game clock.
+
+Each play starts with one practice sentence and two unscored questions. Scored messages start at two sentences and have three questions with four options each. A perfect set adds one sentence, one miss holds steady and two or more misses remove one sentence. The range is 1 to 30. The first play sets the baseline. Reading and Listening share Verbal Memory but store separate scores and difficulty. Profile and Reports pass the game ID to the skill page.
+
+Run `tests/reading_test.tscn` for message parity, scrolling, cancellation and skill navigation. Set `MG_SHOTS=read` for the screenshot tool.
+
+## Version 1.4.0 - Reading (19 Dec)
+
+Android version code 12 adds Reading to the Games list at level 15.

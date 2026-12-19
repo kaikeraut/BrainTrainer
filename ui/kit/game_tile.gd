@@ -272,6 +272,14 @@ static func _build(id: String) -> Array:
 			out.append(["arc", Vector2(17.0, 15.0), 3.0, 0.0, 90.0, text, 2.0])
 			out.append(_l([Vector2(17.0, 18.0), Vector2(6.2, 18.0)], text, 2.0))
 			out.append(["poly", _head(Vector2(3.4, 18.0), 180.0, 3.0, 2.4), text])
+		"reading":
+			# Open book with a shared spine and three lines on each page.
+			for side in [-1, 1]:
+				var edge: float = 12.0 + 9.0 * side
+				out.append(_l([Vector2(12, 6), Vector2(edge, 4), Vector2(edge, 18), Vector2(12, 20)], text, 1.6))
+				for y in [9, 12, 15]:
+					out.append(_l([Vector2(12 + 2 * side, y), Vector2(12 + 7 * side, y - 1)], accent, 1.3))
+			out.append(_l([Vector2(12, 6), Vector2(12, 20)], text, 1.6))
 		"listening":
 			# v2 item 4: headphones, the band over the head and two ear cups
 			out.append(["arc", Vector2(12.0, 13.0), 7.6, 180.0, 360.0, text, 2.0])

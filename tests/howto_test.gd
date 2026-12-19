@@ -39,7 +39,7 @@ func _run() -> void:
 	Profile.reset_for_test()
 	var manifest = JSON.parse_string(FileAccess.get_file_as_string("res://tasks/manifest.json"))
 	ids = (manifest.get("tasks", []) + manifest.get("daily", [])) if manifest is Dictionary else []
-	check(ids.size() == 16, "the manifest lists 16 games with cards: 14, Listening (v2 item 4) and Pair Review (v2 item 3)")
+	check(ids.size() == 17 and ids.has("reading"), "the manifest lists 17 games with cards including Reading")
 	errlog.take()
 	_test_words()
 	await _test_pictures()
@@ -136,7 +136,7 @@ func _test_pictures() -> void:
 			if part is Control and (part as Control).get_combined_minimum_size().y > pic.size.y + 1.0:
 				bad_size.append("%s %d: its parts need %d px" % [c[0], c[1], int((part as Control).get_combined_minimum_size().y)])
 		box.queue_free()
-	check(made == cases.size(), "%d pictures made (16 games x 4, and Dual N-Back at 1, 3, 4, 5 steps)" % made)
+	check(made == cases.size(), "%d pictures made (17 games x 4, and Dual N-Back at 1, 3, 4, 5 steps)" % made)
 	check(bad_size.is_empty(), "every picture fills the width, is at least %d px tall and its parts fit%s" % [UIStyle.px(HowToPictures.HEIGHT), "" if bad_size.is_empty() else ": " + ", ".join(PackedStringArray(bad_size))])
 	var dt := HowToPictures.make("dual_task", 1)
 	check(int(dt.custom_minimum_size.y) == UIStyle.px(260), "Dual Task cards 2 to 4: 260 tall, as mockup 7 draws them")

@@ -16,6 +16,7 @@ extends Node
 ## "recall" (v2 item 2, 17 Dec): Word Recall's three screens in a Start session, then
 ## Profile, its page, Reports, Home and the end screen on a copy of the phone's data in
 ## user://shots_wr, before and after one play saved on the copy.
+## "read" captures the same flow for Reading, with the passage before the question.
 ## "listen" (v2 item 4, 18 Dec): Listening from Games with the voice silent (Voice.stand_in):
 ## the rules page, a message being read, a question, a wrong answer, the round page, and
 ## the end page as Game 2 of 3 with the mockup's numbers.
@@ -58,8 +59,8 @@ func _run() -> void:
 		if n == "recall":
 			await _recall_shots()
 			continue
-		if n == "listen":
-			await _listen_shots()
+		if n in ["listen", "read"]:
+			await _message_shots(n)
 			continue
 		if n == "summary" and Profile.last_session_summary.is_empty():
 			Profile.last_session_summary = _sample_summary()
@@ -245,20 +246,23 @@ func _replay_shots() -> void:
 	await get_tree().process_frame
 
 
-func _listen_shots() -> void:
+func _message_shots(prefix: String) -> void:
 	## v2 item 4: listen_start (the rules page with the headphones card), listen_hear (a
 	## message being read, after the practice one), listen_question (its first question),
 	## listen_wrong (a wrong answer: red, the right one green, Not quite), listen_round
 	## (Another round / Done; not pressed), then listen_end (Game 2 of 3's end page:
 	## 7 of 8 right, 0:16 longest, +240 points, Sentences in a message 3, was 2).
-	Voice.stand_in = true
+	var reading := prefix == "read"
+	var game := "reading" if reading else "listening"
+	var spec := Tasks.get_spec(game)
+	Voice.stand_in = not reading
 	var base_before := Store.base_dir
 	Store.set_base_dir("user://shots_tmp")
 	Store.erase_all()
 	Profile.reset_for_test()
-	Profile.progression["level"] = 14
+	Profile.progression["level"] = SessionPlanner.unlock_level(spec)
 	Profile.save_state()
-	Profile.pending_session = {"mode": "free_play", "task_id": "listening"}
+	Profile.pending_session = {"mode": "free_play", "task_id": game}
 	var scene: Node = load("res://ui/session.tscn").instantiate()
 	get_tree().root.add_child(scene)   # under the window, so the root theme applies
 	var got := {}
@@ -266,7 +270,7 @@ func _listen_shots() -> void:
 	var box := {"expected": null, "options": [], "has": false}
 	var answered := 0
 	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < 240000 and not got.has("listen_round"):
+	while Time.get_ticks_msec() - t0 < 240000 and not got.has(prefix + "_round"):
 		await get_tree().process_frame
 		var r := get_tree().get_first_node_in_group("task_runner")
 		if r != runner and r != null:
@@ -279,9 +283,13 @@ func _listen_shots() -> void:
 			continue
 		if pres.overlay and pres.overlay.visible:
 			if pres.overlay_alt_button.visible:
-				await _once(got, "listen_round", 0.3)
+				await _once(got, prefix + "_round", 0.3)
 				break
-			await _once(got, "listen_start", 0.3)
+			if pres._reading:
+				if answered >= 2:
+					await _once(got, "read_passage", 0.3)
+			else:
+				await _once(got, prefix + "_start", 0.3)
 			pres.overlay_button.pressed.emit()
 			await get_tree().create_timer(0.1).timeout
 		elif pres._listening and answered >= 2 and not got.has("listen_hear"):
@@ -290,7 +298,7 @@ func _listen_shots() -> void:
 			box["has"] = false
 			answered += 1
 			if answered == 3:
-				await _once(got, "listen_question", 0.3)
+				await _once(got, prefix + "_question", 0.3)
 			var pick = box["expected"]
 			if answered == 4:   # pick a wrong answer once
 				for o in box["options"]:
@@ -301,16 +309,15 @@ func _listen_shots() -> void:
 			if pres.is_accepting():
 				pres.sim_respond([pick])
 			if answered == 4:
-				await _once(got, "listen_wrong", 0.15)
+				await _once(got, prefix + "_wrong", 0.15)
 	scene.free()
 	for g in ["presentation", "task_runner"]:
 		for n in get_tree().get_nodes_in_group(g):
 			if is_instance_valid(n):
 				n.free()
 	await get_tree().process_frame
-	var spec := Tasks.get_spec("listening")
 	var outs := ["correct", "correct", "wrong", "correct", "correct", "correct", "correct", "correct"]
-	await _session_page("listen_end", "listening", func(sc, pres):
+	await _session_page(prefix + "_end", game, func(sc, pres):
 		sc.round_index = 0
 		sc.round_count = 0
 		sc.round_trials = outs.size()
@@ -318,15 +325,17 @@ func _listen_shots() -> void:
 		sc._on_difficulty_now("", spec.composite({"sentences": 3}), 0)
 		sc.session_mode = "training"
 		sc.current_mode = "training"
-		sc.slot_index = 1
+		sc.slot_index = 2
 		sc.slot_count = 3
 		sc.timed = true
 		sc.game_seconds = 90.0
 		sc.time_left_s = 0.0
 		sc.time_up = true
+		pres.howto_button.visible = false
 		pres.context["points_run"] = 240
 		pres.context["next_label"] = "Next game"
-		pres.show_completion({"mode": "training", "accuracy": 7.0 / 8.0, "trials": 8, "right": 7, "longest_listen_s": 15.4,
+		pres.show_completion({"mode": "training", "accuracy": 7.0 / 8.0, "trials": 8, "right": 7,
+			("longest_read_sentences" if reading else "longest_listen_s"): 3 if reading else 15.4,
 			"start_difficulty": {"sentences": 2}, "end_difficulty": {"sentences": 3}, "last_round": {"outcomes": outs}})
 		sc._hud())
 	Voice.stand_in = false

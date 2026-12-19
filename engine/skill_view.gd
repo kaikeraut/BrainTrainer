@@ -28,6 +28,7 @@ const MISTAKES := {
 	"mental_rotation": {"wrong_choice": ["say", "you mixed up same and mirror"], "omission": OMISSION},
 	"number_sprint": {"wrong_choice": ["say", "you tapped a wrong answer"], "omission": OMISSION},
 	"pair_association": {"wrong_choice": ["say", "you picked the wrong word"], "omission": OMISSION},
+	"reading": {"wrong_choice": ["say", "you picked the wrong answer"], "omission": OMISSION},
 	"listening": {"wrong_choice": ["say", "you picked the wrong answer"], "omission": OMISSION},
 	"rule_switch": {"wrong_choice": ["say", "you tapped the wrong answer"], "omission": OMISSION},
 	"symbol_coding": {"wrong_choice": ["say", "you tapped the wrong digit"], "omission": OMISSION},
@@ -110,9 +111,12 @@ static func unlock_order(specs: Array) -> Array:
 	return idx.map(func(e): return e[2])
 
 
-static func game_of(skill_id: String) -> TaskSpec:
-	## The game that measures a skill directly (each of the 22 has one; Word Recall's
-	## Episodic Memory since v2 item 2).
+static func game_of(skill_id: String, game_id := "") -> TaskSpec:
+	## Listening and Reading share Verbal Memory. Keep the selected game's history.
+	if game_id != "":
+		var selected := Tasks.get_spec(game_id)
+		if selected and skill_id in selected.data["targets"]["primary"]:
+			return selected
 	for s in Tasks.scored():
 		if (s.data["targets"]["primary"] as Array).has(skill_id):
 			return s
@@ -534,6 +538,7 @@ const HARDER := {
 	"number_sprint": {"operand_max": ["Bigger numbers", "biggest"],
 		"operations": ["More kinds of sum", "most"],
 		"response_window_ms": ["Less time to answer", "least"]},
+	"reading": {"sentences": ["More sentences per message", "most"]},
 	"listening": {"sentences": ["More sentences per message", "most"]},
 	"pair_association": {"pair_count": ["More pairs per list", "most"],
 		"study_ms": ["Less study time per pair", "least"],

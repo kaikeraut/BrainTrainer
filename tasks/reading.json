@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "id": "reading",
+  "version": 1,
+  "name": "Reading",
+  "description": "Read a message at your own pace. Tap Done to hide it, then answer three questions from memory. The next message gets longer if you get all three right and shorter if you miss two or more.",
+  "instructions": [
+    "Read the message at your own pace.",
+    "Tap Done to hide it. You can't look back.",
+    "Answer 3 questions from memory. Pick one of 4 answers."
+  ],
+  "reminder": "Choose the answer you remember from the message.",
+  "targets": { "primary": ["1.1.4.3"], "secondary": [] },
+  "pattern": "5.2",
+  "no_assessment": true,
+  "generator": {
+    "type": "listening",
+    "params": { "choices": 4, "written": true }
+  },
+  "difficulty": {
+    "dimensions": {
+      "sentences": { "type": "int", "min": 1, "max": 30, "start": 2, "step": 1, "label": "Sentences in a message" }
+    },
+    "order": ["sentences"],
+    "weights": { "sentences": 1.0 }
+  },
+  "stimulus": {
+    "modalities": ["visual", "verbal"],
+    "exposure_ms": 0,
+    "inter_trial_ms": 500,
+    "notes": "One message of d.sentences sentences, visible until Done, serves 3 question trials (the practice message: 1 sentence, 2 questions). sentences is read only when a new message is made."
+  },
+  "input": {
+    "type": "choice",
+    "timeout_ms": 0,
+    "open_after_ms": 0,
+    "devices": ["touch", "mouse", "keyboard"]
+  },
+  "response": { "type": "choice", "scoring": "match", "partial_credit": false },
+  "measures": {
+    "primary": "accuracy",
+    "secondary": [],
+    "error_types": ["wrong_choice", "anticipation"],
+    "anticipation_ms": 150,
+    "success": { "rule": "correct" }
+  },
+  "training": {
+    "trials_per_round": 9,
+    "rounds": 2,
+    "practice_trials": 2,
+    "practice_every_play": true,
+    "adaptation": { "scope": "set", "harder_max_misses": 0, "easier_min_misses": 2 },
+    "feedback": { "immediate": true, "show_correct_answer": true, "sound": true, "end_of_round_summary": true },
+    "confidence_overlay": false
+  },
+  "presentations": [
+    { "id": "read_card", "scene": "res://presentations/choice_card.tscn", "name": "Reading card", "default": true,
+      "params": { "columns": 2, "read": true } }
+  ],
+  "metadata": {
+    "typical_trial_s": 10,
+    "min_run_s": 150,
+    "tags": ["memory", "verbal", "visual", "v2"],
+    "paradigm": "Recall of a written message after self-paced reading",
+    "unlock": { "level": 15 },
+    "changelog": ["1: initial (v2 item 5, 19 Dec)"]
+  }
+}

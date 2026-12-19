@@ -23,7 +23,7 @@ var _reach_chart       # UICharts.TrendChart
 
 func _ready() -> void:
 	var sk := BackNav.skill_id
-	var spec := SkillView.game_of(sk)
+	var spec := SkillView.game_of(sk, BackNav.skill_game_id)
 	var t := Tasks.skill_text(sk)
 	var b := SkillView.bias()
 	var col := UI.screen(self, "", 24)

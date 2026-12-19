@@ -1039,6 +1039,8 @@ func _trial(index: int, round_index: int, practice: bool, ask_conf: bool = false
 	m.merge(cc)
 	if stim.has("listen_s"):   # v2 item 4: how long the message took to hear
 		m["listen_s"] = stim["listen_s"]
+	if stim.has("passage"):
+		m["read_sentences"] = stim["passage"].size()
 	response_received.emit(run_id, index, m["response"], rt_ms)
 	trial_scored.emit(run_id, index, m)
 	Store.append("trials", m)
@@ -1107,9 +1109,15 @@ func _summary() -> Dictionary:
 		"play_score": PlayScore.of_rows(spec, rows),   # round 9 (16 Dec): 0 to 1000, -1 with no answers
 	}
 	var longest := -1.0
+	var longest_read := 0
 	for m in rows:
+		if m.has("read_sentences"):
+			longest_read = maxi(longest_read, int(m["read_sentences"]))
 		if m.has("listen_s"):
 			longest = maxf(longest, float(m["listen_s"]))
+	if longest_read > 0:
+		s["longest_read_sentences"] = longest_read
+		s["right"] = correct
 	if longest >= 0.0:   # v2 item 4 (18 Dec): "7 of 8 right", "0:16 longest" on the end page
 		s["longest_listen_s"] = longest
 		s["right"] = correct

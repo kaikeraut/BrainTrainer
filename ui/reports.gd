@@ -110,7 +110,7 @@ func _skill_row(r: Dictionary) -> Button:
 		line.add_child(none)
 	v.add_child(line)
 	var sk := SkillView.first_skill(spec)
-	return UI.tap_area(v, func(): _open_game(sk), 52)
+	return UI.tap_area(v, func(): _open_game(sk, spec.id), 52)
 
 
 static func _tag(text: String, color: Color, bg: Color) -> PanelContainer:
@@ -124,7 +124,8 @@ static func _tag(text: String, color: Color, bg: Color) -> PanelContainer:
 	return p
 
 
-func _open_game(sk: String) -> void:
+func _open_game(sk: String, game_id: String) -> void:
+	BackNav.skill_game_id = game_id
 	BackNav.skill_id = sk
 	BackNav.skill_from = "res://ui/reports.tscn"
 	UI.go_to("res://ui/skill.tscn")

@@ -91,7 +91,7 @@ func _glance(col: VBoxContainer, specs: Array, rows: Array, runs: Array, by_run:
 	var items := SkillView.most_improved(specs, rows)
 	if not items.is_empty():
 		for e in items:
-			card.add_child(_name_value(Tasks.skill_name(e["skill"]), str(e["text"])))
+			card.add_child(_name_value(_skill_title(e["skill"], e["task_id"]), str(e["text"])))
 	else:
 		var when := SkillView.next_due_all(specs, b)
 		var text := "None has gone up yet." if SkillView.any_with_three(specs, rows) else "Shows once a skill has 3 assessments."
@@ -106,7 +106,7 @@ func _glance_list(card: VBoxContainer, title: String, color: Color, list: Array)
 	card.add_child(UI.spacer(6))
 	card.add_child(_small_head(title, color))
 	for e in list:
-		card.add_child(_name_value(Tasks.skill_name(e["skill"]), str(int(e["score"]))))
+		card.add_child(_name_value(_skill_title(e["skill"], e["task_id"]), str(int(e["score"]))))
 
 
 static func _small_head(text: String, color: Color) -> Label:
@@ -126,13 +126,20 @@ static func _name_value(name: String, value: String) -> HBoxContainer:
 	return row
 
 
+static func _skill_title(sk: String, game_id: String) -> String:
+	var title := Tasks.skill_name(sk)
+	if game_id in ["listening", "reading"]:
+		title += " · " + Tasks.get_spec(game_id).display_name
+	return title
+
+
 func _game_row(spec: TaskSpec, rows: Array, now: float, start: int, b: int) -> Control:
 	## [picture][main skill, its one line, "Also trains ...", the scores, difficulty reached][>]
 	var sk := SkillView.first_skill(spec)
 	var t := Tasks.skill_text(sk)
 	var v := UI.vbox(4)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_child(UI.label(Tasks.skill_name(sk), "Subheading", true))
+	v.add_child(UI.label(_skill_title(sk, spec.id), "Subheading", true))
 	if not t.is_empty():
 		v.add_child(UI.label(str(t["one_line"]), "Small", true))
 	var also := also_trains(spec)
@@ -169,7 +176,7 @@ func _game_row(spec: TaskSpec, rows: Array, now: float, start: int, b: int) -> C
 	var chev := UI.icon("chevron", UIStyle.MUTED, 18)
 	chev.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(chev)
-	return UI.tap_area(row, func(): _open_skill(sk), 64)
+	return UI.tap_area(row, func(): _open_skill(sk, spec.id), 64)
 
 
 static func also_trains(spec: TaskSpec) -> String:
@@ -217,10 +224,11 @@ func _locked_line(col: VBoxContainer, locked: Array) -> void:
 		var gl := UI.label("%s · Level %d" % [spec.display_name, SessionPlanner.unlock_level(spec)], "Small")
 		gl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r.add_child(gl)
-		card.add_child(UI.tap_area(r, func(): _open_skill(sk), 44))
+		card.add_child(UI.tap_area(r, func(): _open_skill(sk, spec.id), 44))
 
 
-func _open_skill(sk: String) -> void:
+func _open_skill(sk: String, game_id: String) -> void:
+	BackNav.skill_game_id = game_id
 	BackNav.skill_id = sk
 	BackNav.skill_from = "res://ui/profile.tscn"
 	UI.go_to("res://ui/skill.tscn")

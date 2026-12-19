@@ -342,8 +342,11 @@ func show_completion(summary: Dictionary) -> void:
 	var c: Dictionary = summary.get("catch", {})
 	if not c.is_empty():   # round 8 (mockup 10): the whole game's catches and wrong taps
 		_add(_catch_tiles(c, int(context.get("points_run", 0))))
-	elif summary.has("longest_listen_s"):   # v2 item 4 (18 Dec, mockup screen 5): Listening
-		_add(_listen_tiles(int(summary.get("right", 0)), int(summary.get("trials", 0)), float(summary["longest_listen_s"]), int(context.get("points_run", 0))))
+	elif summary.has("longest_listen_s") or summary.has("longest_read_sentences"):
+		var count := int(summary.get("longest_read_sentences", 0))
+		var longest := str(count) if count > 0 else UI.clock_text(float(summary["longest_listen_s"]))
+		var label := "most sentences" if count > 0 else "longest"
+		_add(_message_tiles(int(summary["right"]), int(summary["trials"]), longest, label, int(context.get("points_run", 0))))
 	else:
 		_add(_tiles(float(summary.get("accuracy", 0.0)), int(summary.get("rt_median_ms", 0)), int(context.get("points_run", 0))))
 	if spec_ref:   # the whole game: its start to its end
@@ -473,12 +476,12 @@ static func _tiles(acc: float, rt_ms: int, points: int) -> HBoxContainer:
 	return row
 
 
-static func _listen_tiles(right: int, n: int, longest_s: float, points: int) -> HBoxContainer:
+static func _message_tiles(right: int, n: int, longest: String, label: String, points: int) -> HBoxContainer:
 	## v2 item 4 (18 Dec, mockup screen 5): "7 of 8" right, "0:16" longest (the longest
 	## message heard), "+240" points.
 	var row := UI.hbox(10)
 	row.add_child(UI.stat_tile("%d of %d" % [right, n], "right"))
-	row.add_child(UI.stat_tile(UI.clock_text(longest_s), "longest"))
+	row.add_child(UI.stat_tile(longest, label))
 	row.add_child(UI.stat_tile("+%d" % points, "points", UIStyle.PROGRESS))
 	return row
 

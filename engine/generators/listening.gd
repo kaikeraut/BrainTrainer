@@ -1,5 +1,5 @@
 extends RefCounted
-## generator.type == "listening" (v2 item 4, 18 Dec): the Listening game's messages.
+## generator.type == "listening" (v2 item 4, 18 Dec): shared by Listening and Reading.
 ## A message is d.sentences sentences, each from a pattern ("Meet {name} at {place} at
 ## {time}.") filled from lists of names, places, times, things, days and numbers. No
 ## pattern, and no name, place, time, colour, thing, day or number, comes twice in one
@@ -8,8 +8,8 @@ extends RefCounted
 ## message (1 sentence), from different sentences where it can. A sentence asked about
 ## twice is asked without its other parts ("Who do you meet?"), so one question never
 ## gives away another's answer. Questions come in the order the sentences were heard.
-## The first question carries what the voice reads (stim.listen, a sentence per entry);
-## every question carries set_end, true on the message's last one, where the difficulty
+## The first question carries the spoken lines (listen) or written lines (passage).
+## Every question carries set_end, true on the message's last one, where the difficulty
 ## can change (DifficultyEngine.on_set). Times are read as words ("seven fifteen") and
 ## shown as digits ("7:15").
 ## ctx: queue (questions still to ask), queue_practice (they belong to the practice
@@ -128,14 +128,14 @@ static func generate(d: Dictionary, params: Dictionary, rng: RandomNumberGenerat
 	ctx["void"] = false
 	if queue.is_empty():
 		var n := 1 if practice else clampi(int(d.get("sentences", 1)), 1, PATTERNS.size())
-		queue = make_message(n, PRACTICE_QUESTIONS if practice else QUESTIONS, int(params.get("choices", 4)), rng)
+		queue = make_message(n, PRACTICE_QUESTIONS if practice else QUESTIONS, int(params.get("choices", 4)), rng, bool(params.get("written", false)))
 		ctx["queue_practice"] = practice
 	var stim: Dictionary = queue.pop_front()
 	ctx["queue"] = queue
 	return stim
 
 
-static func make_message(n: int, q: int, choices: int, rng: RandomNumberGenerator) -> Array:
+static func make_message(n: int, q: int, choices: int, rng: RandomNumberGenerator, written := false) -> Array:
 	## The questions of one new message of n sentences, in the order they are asked.
 	var used := {"name": [], "initial": [], "place": [], "time": [], "colour": [], "object": [], "day": [], "number": []}
 	var order: Array = range(PATTERNS.size())
@@ -185,9 +185,9 @@ static func make_message(n: int, q: int, choices: int, rng: RandomNumberGenerato
 			return a[0] < b[0]
 		var parts := parts_of(str(PATTERNS[sentences[a[0]]["p"]]["say"]))
 		return parts.find(a[1]) < parts.find(b[1]))
-	var say: Array = []
+	var lines: Array = []
 	for s in sentences:
-		say.append(fill(str(PATTERNS[s["p"]]["say"]), s["v"], true))
+		lines.append(fill(str(PATTERNS[s["p"]]["say"]), s["v"], not written))
 	var out: Array = []
 	for i in picks.size():
 		var si: int = picks[i][0]
@@ -204,7 +204,7 @@ static func make_message(n: int, q: int, choices: int, rng: RandomNumberGenerato
 			"set_end": i == picks.size() - 1, "sentences": sentences.size(),
 		}
 		if i == 0:
-			stim["listen"] = say
+			stim["passage" if written else "listen"] = lines
 		out.append(stim)
 	return out
 

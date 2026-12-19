@@ -190,7 +190,7 @@ func _round8() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var errs := errlog.take()
-	check(ids.size() == 15 and made == ids.size() * 6 and drew.size() == made and sized and errs.is_empty(), "pictures: all %d games in the manifest draw a tile at 40, 48 and 64, faded or not, with no error (%d of %d drew) %s" % [ids.size(), drew.size(), made, errs])
+	check(ids.size() == 16 and made == ids.size() * 6 and drew.size() == made and sized and errs.is_empty(), "pictures: all %d games in the manifest draw a tile at 40, 48 and 64, faded or not, with no error (%d of %d drew) %s" % [ids.size(), drew.size(), made, errs])
 	flow.queue_free()
 
 	# Games (mockup 2), at Level 9: Profile's 7 groups in Profile's order; each game
@@ -266,7 +266,7 @@ func _round8() -> void:
 	for b in asm.find_children("*", "Button", true, false):
 		if (b as Button).text in ["Start", "Redo", "Continue"]:
 			wide = wide and is_equal_approx((b as Button).custom_minimum_size.x, UIStyle.px(104))
-	check(asm.find_children("*", "GameTile", true, false).size() == Tasks.all().filter(func(s): return s.has_assessment()).size() and _tiles_ok(asm) and wide, "assessments: every game with a test has its picture (not Listening), locked ones faded as one piece; the buttons stay 104 px")
+	check(asm.find_children("*", "GameTile", true, false).size() == Tasks.all().filter(func(s): return s.has_assessment()).size() and _tiles_ok(asm) and wide, "assessments: every game with a test has its picture (excluding Listening and Reading), locked ones faded as one piece; the buttons stay 104 px")
 	var amc := _find_label(asm, "Matrix Completion")
 	if amc:
 		print("info Assessments at Level 9: \"Matrix Completion\" takes %d line(s) (%d px of room)" % [amc.get_line_count(), int(amc.size.x)])

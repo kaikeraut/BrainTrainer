@@ -149,17 +149,17 @@
     },
     "1.1.4.3": {
       "name": "Verbal Memory",
-      "one_line": "Remembering what you hear",
-      "what": "Verbal memory keeps the words you hear: names, places, times and what someone asked you to do. It holds them after the words have gone.",
-      "why": "Spoken words are heard once and then they are gone. Verbal memory is what keeps a message until you need it.",
+      "one_line": "Remembering what you read or hear",
+      "what": "Verbal memory helps you recall names, places, times and instructions after you read or hear them.",
+      "why": "You may need to act on a message long after you put it down or the conversation ends.",
       "where": [
         "Passing on a message someone gave you",
         "Following directions someone tells you",
         "Remembering when and where to meet a friend",
-        "Following what a teacher explains in class",
+        "Remembering the details of a note you read",
         "Remembering what was said on a phone call"
       ],
-      "in_avadhan": "Listening checks and challenges this skill. The phone's voice reads a short message once, and you answer questions about it. The messages get longer as you get them right."
+      "in_avadhan": "In Listening, you hear a message once. In Reading, you read it at your own pace. Both games ask you to recall details from memory."
     },
     "1.2.1": {
       "name": "Sustained Attention",

@@ -67,6 +67,8 @@ func _drive(spec: TaskSpec, pdef: Dictionary) -> void:
 	var timer := get_tree().create_timer(90.0)
 	var done := {"v": false}
 	runner.task_run_ended.connect(func(_r, summary, _a):
+		if spec.id == "reading":
+			check(summary.get("right", -1) == TRIALS and summary.get("longest_read_sentences", 0) == 2, "Reading summary counts the questions and longest passage")
 		if spec.id == "listening":
 			check(summary.get("right", -1) == TRIALS and summary.get("longest_listen_s", 0.0) > 0.0, "Listening summary includes correct answers and speech duration")
 		done["v"] = true)
