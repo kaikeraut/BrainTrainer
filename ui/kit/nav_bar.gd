@@ -1,12 +1,13 @@
 class_name NavBar
 extends PanelContainer
-## Bottom tab bar (decided 12 Dec): Home, Profile, Reports, Settings. Each tab is
+## Bottom tab bar (decided 12 Dec): Home, Profile, Reports, Breathe, Settings. Each tab is
 ## its own scene; the session is a modal flow and never shows this bar.
 
 const TABS := [
 	["home", "Home", "res://ui/main.tscn"],
 	["profile", "Profile", "res://ui/profile.tscn"],
 	["reports", "Reports", "res://ui/reports.tscn"],
+	["breathe", "Breathe", "res://ui/breathe.tscn"],
 	["settings", "Settings", "res://ui/settings.tscn"],
 ]
 

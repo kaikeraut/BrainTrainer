@@ -253,3 +253,15 @@ Run `tests/reading_test.tscn` for message parity, scrolling, cancellation and sk
 ## Version 1.4.0 - Reading (19 Dec)
 
 Android version code 12 adds Reading to the Games list at level 15.
+
+## V2 item 11 - Breathe (19 Dec)
+
+Breathe sits between Reports and Settings. The setup screen remembers the selected pattern, one duration (1 to 15 minutes) and separate timings for each pattern. Box starts at 4 seconds per side with a shared hold that can be zero. Sigh starts at 3 seconds in, a fixed 1 second in again, then 6 seconds out. The silent guide follows the current step as night turns to sunrise. When the clock reaches zero, the current breath finishes. X, Back or leaving the app ends a break early. Again uses the saved settings. Done returns to setup.
+
+Each person has `breathe.json` for preferences and `breathing_breaks.jsonl` for breaks of at least one second. Each row stores a UTC timestamp, local completion day, pattern, step lengths, target and elapsed seconds, and completion flag. Profile shows the Monday-to-Sunday total. Tap it for the individual breaks. These records are separate from training and assessment data.
+
+Run `tests/breathe_test.tscn` for timing, persistence, controls and Profile checks. Use `MG_SHOTS=breathe` with the screenshot tool to render both patterns and the completion screen.
+
+## Version 1.5.0 - Breathe (19 Dec)
+
+Avadhan 1.5.0 (Android version code 13) adds the Breathe tab and per-person breathing history to 1.4.0.

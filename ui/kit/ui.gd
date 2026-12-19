@@ -308,7 +308,7 @@ static func divider() -> Control:
 
 static func screen(root: Control, tab: String = "", top_pad: float = 24.0) -> VBoxContainer:
 	## Full-screen scaffold: dark ground, a scrolling column with 20 px side padding
-	## and, for the four main screens, the bottom tab bar. Returns the column.
+	## and, for the main screens, the bottom tab bar. Returns the column.
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg := PanelContainer.new()
 	bg.theme_type_variation = "Screen"

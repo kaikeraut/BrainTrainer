@@ -306,3 +306,5 @@ The full table is produced in phase 1.
 | 2026-12-19 | Version 1.3.0, Android version code 11 | Listening (v2 item 4) opens at level 14. The phone reads a message once. Three correct answers add a sentence and two or more misses remove one. Each play begins with a practice message. |
 | 2026-12-19 | V2 item 5 built, Reading at level 15 | Reuses Listening messages as text. Done hides the passage. Two practice questions and three scored questions per message. Reading has separate progress under Verbal Memory. |
 | 2026-12-19 | Version 1.4.0, Android version code 12 | Reading opens at level 15 and tracks progress separately from Listening. |
+| 2026-12-19 | V2 item 11 built, Breathe | Approved mockup. Box and Sigh in a dedicated tab before Settings. Each person has their own settings and weekly history. No score, XP or levels. |
+| 2026-12-19 | Version 1.5.0, Android version code 13 | Breathe adds Box and Sigh guides and weekly totals in Profile. |

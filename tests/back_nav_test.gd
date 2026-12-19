@@ -83,6 +83,9 @@ class BackDriver extends Node:
 		check(BackNav.quit_requests == q + 3 and _scene() == "Main", "home: back closes the app")
 
 		# tabs go Home; the system notification and Esc both work
+		await _go("res://ui/breathe.tscn")
+		await _system_back()
+		check(_scene() == "Main", "Breathe: back goes Home")
 		await _go("res://ui/profile.tscn")
 		await _back()
 		check(_scene() == "Main", "profile: back goes Home")

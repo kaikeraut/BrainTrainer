@@ -35,6 +35,9 @@ func _run() -> void:
 		if str(n).begins_with("task:"):
 			await _task_shots(str(n).substr(5))
 			continue
+		if n == "breathe":
+			await _breathe_shots()
+			continue
 		if n == "flow":
 			await _flow_shots()
 			continue
@@ -73,6 +76,38 @@ func _run() -> void:
 		scene.queue_free()
 		await get_tree().process_frame
 	get_tree().quit(0)
+
+
+func _breathe_shots() -> void:
+	var before := Store.base_dir
+	Store.set_base_dir("user://test_breathe_shots_" + Store.uuid())
+	var page = load("res://ui/breathe.tscn").instantiate()
+	get_tree().root.add_child(page)
+	await _settle()
+	_save("breathe_setup")
+	page._start()
+	page.set_process(false)
+	for mark in [3.0, 6.0, 61.0]:
+		page._process(mark - page.model.elapsed)
+		await _settle()
+		_save("breathe_box_%d" % int(mark))
+	page._process(3.0)
+	await _settle()
+	_save("breathe_end")
+	page.model.change("pattern", "Sigh")
+	page._setup()
+	await _settle()
+	_save("breathe_sigh_setup")
+	page._start()
+	page.set_process(false)
+	page._process(33.5)
+	await _settle()
+	_save("breathe_sigh")
+	page._stop()
+	page.queue_free()
+	await get_tree().process_frame
+	Store.erase_all()
+	Store.set_base_dir(before)
 
 
 func _task_shots(task_id: String) -> void:

@@ -45,6 +45,7 @@ func _build() -> void:
 	ab.custom_minimum_size.x = UIStyle.px(124)
 	chips.add_child(ab)
 	col.add_child(chips)
+	_breathing(col)
 	col.add_child(UI.label("Each row is one game, named after the main skill it trains. Scores are out of 1000. Score now: the average of your last 3 plays. Starting point: the score of your first assessment. You're only compared with yourself, never with other people.", "Muted", true))
 
 	var specs := Tasks.all()
@@ -72,6 +73,33 @@ func _build() -> void:
 	var locked: Array = ordered.filter(func(spec): return not Profile.is_unlocked(spec.id))
 	if not locked.is_empty():
 		_locked_line(col, locked)
+
+
+func _breathing(col: VBoxContainer) -> void:
+	var breaks := Breathing.this_week()
+	var card := UI.card(col, "CardTight", 6)
+	var history := UI.vbox(10)
+	history.visible = false
+	var heading := "Breathe this week"
+	var value := Breathing.duration(Breathing.total(breaks))
+	var row := UI.hbox(8)
+	row.add_child(UI.icon("breathe", UIStyle.ACCENT, 20))
+	row.add_child(UI.label(heading, "Body", true))
+	row.add_child(UI.label(value, "Subheading"))
+	if breaks.is_empty():
+		card.add_child(row)
+		return
+	var arrow := UI.icon("chevron", UIStyle.MUTED, 18)
+	row.add_child(arrow)
+	card.add_child(UI.tap_area(row, func():
+		history.visible = not history.visible
+		arrow.kind = "chevron_down" if history.visible else "chevron"
+		arrow.queue_redraw()
+		if history.get_child_count() == 0:
+			for entry in breaks:
+				var date := SkillView.day_of(Time.get_unix_time_from_datetime_string(entry.day))
+				history.add_child(_name_value("%s · %s" % [date, entry.pattern], Breathing.duration(entry.seconds))), 44))
+	card.add_child(history)
 
 
 func _glance(col: VBoxContainer, specs: Array, rows: Array, runs: Array, by_run: Dictionary, b: int) -> void:
