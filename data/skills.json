@@ -193,7 +193,7 @@
       "leaf": true,
       "status": "v2",
       "canonical": "1.1.1.3.2",
-      "tasks": [],
+      "tasks": ["group_it"],
       "note": ""
     },
     {
@@ -1327,7 +1327,7 @@
       "leaf": true,
       "status": "v2",
       "canonical": "1.9.4",
-      "tasks": [],
+      "tasks": ["number_estimation"],
       "note": ""
     },
     {
@@ -1351,7 +1351,7 @@
       "leaf": true,
       "status": "v2",
       "canonical": "1.9.6",
-      "tasks": [],
+      "tasks": ["number_patterns"],
       "note": ""
     },
     {

@@ -142,6 +142,13 @@ func picture_clock(training: bool, game: String) -> void:
 	check(not pres.panel.visible, "%s pause hides the memorized images" % entry)
 	session.current.release()
 	check(pres.panel.visible and pres.board.get_child_count() == top + 1, "%s resumes the same study set" % entry)
+	pres.ready_button.pressed.emit()
+	session._process(0.5)
+	pres.sim_respond(pres.targets)
+	check(session.points_run == 20 and session.points == 20, "%s awards one correct question at maximum difficulty" % game)
+	session._process(1.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
 	session._process(15.0)
 	session._process(0.5)
 	check(pres.practice and pres.board.columns == 4 and pres.board.get_child_count() == 24,
@@ -154,16 +161,35 @@ func picture_clock(training: bool, game: String) -> void:
 		var image := get_viewport().get_texture().get_image()
 		var name := "session" if training else "games"
 		image.save_png("res://build/%s-stage-%d-%s.png" % [game, top, name])
-	check(not pres.ready_button.visible and session.current.rows.size() == 1,
+	check(not pres.ready_button.visible and session.current.rows.size() == 2,
 		"%s records the study timeout exactly once before practice" % entry)
 	if training:
 		pres.sim_respond(pres.tiles.filter(func(id): return not pres.shown.has(id)) if game == "missing_picture" else pres.shown)
-		check(pres.picture_feedback.contains("Practice complete") and session.current.rows.size() == 1,
+		check(pres.picture_feedback.contains("Practice complete") and session.current.rows.size() == 2,
 			"selecting every target in practice keeps the original wrong result")
-	session._process(44.5)
-	check(session.time_up and session.current.rows.size() == 1 and session.current.rows[0].error_type == "omission",
+	session._process(43.0)
+	check(session.time_up and session.current.rows.size() == 2 and session.current.rows[1].error_type == "omission",
 		"%s overall expiry keeps the study timeout without scoring practice" % entry)
 	check(pres.overlay.visible, "%s shows picture game results" % entry)
+	check(pres.overlay_button.text == "See summary" and session.points == 20,
+		"%s keeps earned points and offers the overall summary" % entry)
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("res://build/%s-results.png" % game)
+	# Finish the session, including the separate Word Recall step. Suppress only
+	# the final scene change so the test can run the next session.
+	if not training:
+		UI._go_frame = Engine.get_process_frames() + 1
 	pres.overlay_button.pressed.emit()
+	await get_tree().process_frame
+	if training:
+		var recall = session.recall_panel
+		for word in recall.targets:
+			recall.chips[word].pressed.emit()
+		recall.main_button.pressed.emit()
+		UI._go_frame = Engine.get_process_frames() + 1
+		recall.main_button.pressed.emit()
+		await get_tree().process_frame
+	check(Profile.last_session_summary.get("session_id", "") == session.session_id, "overall summary saved")
 	session.queue_free()
 	await get_tree().process_frame

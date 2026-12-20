@@ -6,6 +6,7 @@
       "name": "Memory",
       "skills": [
         "1.1.1.2",
+        "1.1.1.3.2",
         "1.1.1.3.1",
         "1.1.2.2",
         "1.1.3.1",
@@ -58,6 +59,8 @@
       "name": "Numerical Ability",
       "skills": [
         "1.9.2",
+        "1.9.6",
+        "1.9.4",
         "1.9.3"
       ]
     }
@@ -76,6 +79,20 @@
         "Keeping score in a game"
       ],
       "in_avadhan": "Dual N-Back checks and challenges this skill. A square appears in one of nine places, in one of several colours. You tap Position when its place matches the square a set number of steps back, and Colour when its colour does."
+    },
+    "1.1.1.3.2": {
+      "name": "Semantic Memory",
+      "one_line": "Sorting words by meaning",
+      "what": "You use what you know about words to tell which things belong together.",
+      "why": "A group gives you a way to organize several ideas at once.",
+      "where": [
+        "Sorting groceries",
+        "Finding tools in a drawer",
+        "Choosing clothes for winter",
+        "Organizing books",
+        "Making a packing list"
+      ],
+      "in_avadhan": "Group It checks this skill. Sort each word, then pick every word you saw."
     },
     "1.1.1.3.1": {
       "name": "Episodic Memory",
@@ -384,6 +401,34 @@
         "Checking your change"
       ],
       "in_avadhan": "Number Sprint checks and challenges this skill. Now and then two numbers appear instead of a sum, and you tap the larger one. Mental Arithmetic also comes from Number Sprint, so the two show the same numbers."
+    },
+    "1.9.6": {
+      "name": "Numerical Patterns",
+      "one_line": "Finding a rule in a sequence of numbers",
+      "what": "A pattern links one number to the next. The gap may stay the same or change in a regular way.",
+      "why": "Finding a rule lets you predict what comes next or fill in a gap.",
+      "where": [
+        "Reading house numbers",
+        "Following a bus timetable",
+        "Counting in pairs",
+        "Planning regular payments",
+        "Checking a number sequence"
+      ],
+      "in_avadhan": "Number Patterns checks this skill. Choose the number that fits the gap."
+    },
+    "1.9.4": {
+      "name": "Estimation",
+      "one_line": "Judging roughly how many things you see",
+      "what": "Estimation means finding a close answer before you have time to count every item.",
+      "why": "A quick estimate gives you a starting point for checking a count.",
+      "where": [
+        "Judging the length of a queue",
+        "Estimating a crowd",
+        "Comparing piles of fruit",
+        "Looking for enough chairs",
+        "Counting items on a shelf"
+      ],
+      "in_avadhan": "Number Estimation checks this skill. Estimate the number of dots before they disappear."
     },
     "1.9.3": {
       "name": "Mental Arithmetic",

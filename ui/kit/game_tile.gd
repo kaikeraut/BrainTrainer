@@ -277,6 +277,17 @@ static func _build(id: String) -> Array:
 				var ink := text if x == 7 else accent
 				out.append(_l([Vector2(x-4,5), Vector2(x+4,5), Vector2(x+4,19), Vector2(x-4,19), Vector2(x-4,5)], ink, 1.6))
 				out.append(["dot", Vector2(x,12), 2.1, ink])
+		"group_it":
+			for x in [7, 17]:
+				var ink := text if x == 7 else accent
+				out.append(["rect", Rect2(x-4, 12, 8, 8), 2.0, ink])
+				out.append(["dot", Vector2(x, 6), 3.0, ink])
+		"number_patterns":
+			for i in 3:
+				out.append(["rect", Rect2(3 + 7*i, 15 - 5*i, 4, 5 + 5*i), 1.0, text if i == 2 else accent])
+		"number_estimation":
+			for pos in [Vector2(5,7), Vector2(12,4), Vector2(18,10), Vector2(10,13), Vector2(5,19), Vector2(16,19)]:
+				out.append(["dot", pos, 2.2, accent if pos.x > 9 else text])
 		"shown_picture":
 			out.append(["poly", _head(Vector2(12, 10), 0.0, 5.0, 3.0), accent])
 			out.append(["poly", _head(Vector2(12, 18), 180.0, 5.0, 3.0), text])

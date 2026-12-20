@@ -98,6 +98,24 @@
       "Find every pair in as few turns as possible. A perfect board earns 1,000.",
       "Bigger boards have up to 10 pairs. Look closely for small differences."
     ],
+    "group_it": [
+      "Tap the group that fits each word. Mango belongs to Fruit.",
+      "You have 5 seconds per word. Remember each word, even if you miss its group.",
+      "Pick all the words you saw in 15 seconds. One extra word ends recall.",
+      "Each sort counts once. Recall counts once. Difficulty changes between sets."
+    ],
+    "number_patterns": [
+      "Look for a rule connecting the numbers.",
+      "In 2, 4, 6, 8, the next number is 10. Add 2 each time.",
+      "Choose one of four answers in 15 seconds. The gap can move inside the sequence.",
+      "After a miss, read the rule before the next question."
+    ],
+    "number_estimation": [
+      "Look at the dots as soon as they appear.",
+      "The dots disappear before the answers appear.",
+      "Choose the exact count from four options within 10 seconds.",
+      "Compare your choice with the actual count. Higher stages show more dots for less time."
+    ],
     "shown_picture": [
       "Remember the pictures shown first.",
       "Tap Ready, then select every picture you remember. A wrong tap ends the question.",

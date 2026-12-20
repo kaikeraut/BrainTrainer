@@ -48,7 +48,9 @@ static func unlock_level(spec: TaskSpec) -> int:
 
 
 static func is_unlocked(spec: TaskSpec, level: int) -> bool:
-	return level >= unlock_level(spec)
+	# Godot editor runs expose every game for design and device testing. The
+	# environment switch also makes the same override available to headless runs.
+	return (OS.has_feature("editor") and DisplayServer.get_name() != "headless") or OS.get_environment("AVADHAN_UNLOCK_ALL") == "1" or level >= unlock_level(spec)
 
 
 static func unlocked(specs: Array, level: int) -> Array:

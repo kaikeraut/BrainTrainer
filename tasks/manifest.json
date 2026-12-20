@@ -2,7 +2,8 @@
   "tasks": [
     "spatial_span", "dual_nback", "grid_recall", "pair_association", "vigilance_stream",
     "flanker_search", "symbol_coding", "choice_reaction", "stroop_gonogo", "rule_switch",
-    "mental_rotation", "number_sprint", "matrix_completion", "dual_task", "listening", "reading", "names_faces", "flip_match", "shown_picture", "missing_picture"
+    "mental_rotation", "number_sprint", "matrix_completion", "dual_task", "listening", "reading", "names_faces", "flip_match", "shown_picture", "missing_picture",
+    "group_it", "number_patterns", "number_estimation"
   ],
   "daily": ["pair_review"],
   "session_only": ["word_recall"]

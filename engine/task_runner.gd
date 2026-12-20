@@ -37,7 +37,8 @@ var presentation_id := ""
 var pause_between_rounds := false   # set by the session: the next round waits for a tap
 var open_ended := false   # set by the session for a replay from Games (13 Dec): a round at a time until Done
 const OPEN_ENDED_MAX_ROUNDS := 99
-var highest_picture_stage := 1
+var highest_stage := 1
+var _sort_outcomes: Array[bool] = []
 var time_limit_s := 0.0   # 18 Dec: a Start session game's own time; the session counts it and calls time_up(). Rounds go on until then.
 var out_of_time := false   # time_up() came: the game stops at once and goes to its end page
 var _on_round_page := false
@@ -97,7 +98,7 @@ func hold() -> void:
 	if aborted or held:
 		return
 	held = true
-	if spec != null and spec.id in TaskSpec.PICTURE_GAMES:
+	if spec != null and spec.id in TaskSpec.MINUTE_GAMES:
 		presentation.set_trial_paused(true)
 		return
 	if _in_trial:
@@ -109,7 +110,7 @@ func release() -> void:
 	if not held:
 		return
 	held = false
-	if spec != null and spec.id in TaskSpec.PICTURE_GAMES:
+	if spec != null and spec.id in TaskSpec.MINUTE_GAMES:
 		presentation.set_trial_paused(false)
 	_released.emit()
 
@@ -415,6 +416,8 @@ func _fill_context(first_run: bool) -> void:
 	if time_limit_s > 0.0 and mode == "training":   # 18 Dec: "1:30 to play", not a count of answers
 		ctx["play_s"] = time_limit_s
 	var rd := _rules_difficulty()
+	if rd.has("stage"):
+		ctx["stage"] = int(rd.stage)
 	if rd.has("n"):
 		ctx["steps"] = int(rd["n"])   # round 8: the how-to-play cards use your number of steps, like the rules
 
@@ -999,8 +1002,8 @@ func _trial(index: int, round_index: int, practice: bool, ask_conf: bool = false
 		return {}
 	if interrupted:
 		return {"void": true}
-	if spec != null and spec.id in TaskSpec.PICTURE_GAMES:
-		highest_picture_stage = maxi(highest_picture_stage, int(d.stage))
+	if spec != null and spec.id in TaskSpec.MINUTE_GAMES:
+		highest_stage = maxi(highest_stage, int(d.stage))
 	var onset_us: int = int(onset_v)
 	stimulus_shown.emit(run_id, index, onset_us)
 
@@ -1012,6 +1015,8 @@ func _trial(index: int, round_index: int, practice: bool, ask_conf: bool = false
 		"item_count": int(stim.get("item_count", 1)),
 		"options": stim.get("options", inp.get("options", [])),
 	}
+	if stim.has("timeout_ms") and spec.id in TaskSpec.MINUTE_GAMES:
+		window.timeout_ms = stim.timeout_ms
 	var raw_v = await _step(presentation.open_input.bind(window))
 	if aborted:
 		return {}
@@ -1079,7 +1084,17 @@ func _trial(index: int, round_index: int, practice: bool, ask_conf: bool = false
 	# ADAPT
 	if not practice and mode == "training":
 		var before_trial := spec.composite(engine.d)
-		var ch := engine.on_trial(success)
+		var ch := {}
+		if spec.id == "group_it":
+			_sort_outcomes.append(success)
+			if stim.kind == "recall":
+				for outcome in _sort_outcomes:
+					var change := engine.on_trial(outcome)
+					if not change.is_empty():
+						ch = change
+				_sort_outcomes.clear()
+		else:
+			ch = engine.on_trial(success)
 		if stim.has("set_end"):   # v2 item 4 (18 Dec): Listening changes after each message's questions
 			if not success:
 				_set_misses += 1
@@ -1130,11 +1145,11 @@ func _summary() -> Dictionary:
 		"active_s": snappedf(active_ms / 1000.0, 0.1), "answered": answered,
 		"play_score": PlayScore.of_rows(spec, rows),   # round 9 (16 Dec): 0 to 1000, -1 with no answers
 	}
-	if spec != null and spec.id in TaskSpec.PICTURE_GAMES:
+	if spec != null and spec.id in TaskSpec.MINUTE_GAMES:
 		s["correct_questions"] = correct
 		s["wrong_questions"] = n - correct
 		s["timeouts"] = int(errors.get("omission", 0))
-		s["highest_stage"] = highest_picture_stage
+		s["highest_stage"] = highest_stage
 	var longest := -1.0
 	if spec.id == "flip_match":
 		s.accuracy = FlipMatch.efficiency(rows)

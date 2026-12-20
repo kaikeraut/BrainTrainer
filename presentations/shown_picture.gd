@@ -302,12 +302,4 @@ func _update_time() -> void:
 func show_completion(summary: Dictionary) -> void:
 	if is_instance_valid(panel):
 		panel.hide()
-	_ensure_ui()
-	_clear_body()
-	_add(_game_line())
-	_add(UI.label("Time’s up" if summary.get("out_of_time", false) else "Game complete", "Title"))
-	_add(UI.label("Correct: %d" % int(summary.get("correct_questions", 0))))
-	_add(UI.label("Wrong: %d" % int(summary.get("wrong_questions", 0))))
-	_add(UI.label("Of which timed out: %d" % int(summary.get("timeouts", 0))))
-	_add(UI.label("Highest stage reached: %d" % int(summary.get("highest_stage", 1))))
-	await _await_button(str(context.get("next_label", "See summary")))
+	await show_stage_results(summary)

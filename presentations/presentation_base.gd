@@ -317,6 +317,29 @@ func _add_review() -> void:
 	pass
 
 
+func show_stage_results(summary: Dictionary) -> void:
+	_ensure_ui()
+	_clear_body()
+	_add(_game_line())
+	if int(summary.get("trials", 0)) == 0:
+		_add(UI.label("Time is up", "Title"))
+		_add(UI.label("No questions finished. Your score stays the same.", "Body", true))
+	else:
+		_add(UI.label("Game complete", "Eyebrow"))
+		_add(UI.label("Score %d / 1,000" % int(summary.play_score), "Title", true))
+		var stats := UI.hbox(10)
+		stats.add_child(UI.stat_tile("%d%%" % roundi(summary.accuracy * 100), "accuracy"))
+		stats.add_child(UI.stat_tile(str(summary.highest_stage), "highest stage"))
+		stats.add_child(UI.stat_tile("+%d" % int(context.get("points_run", 0)), "points", UIStyle.PROGRESS))
+		_add(stats)
+		var answers := UI.card(_overlay_body, "Card", 8)
+		answers.add_child(UI.label("Questions", "Subheading"))
+		answers.add_child(UI.label("%d correct · %d wrong" % [summary.correct_questions, summary.wrong_questions], "Body", true))
+		answers.add_child(UI.label("Timed out (included in wrong): %d" % summary.timeouts, "Muted", true))
+		_add_difficulty_card(TaskRunner.describe_changes(spec_ref, summary.start_difficulty, summary.end_difficulty))
+	await _await_button(str(context.get("next_label", "See summary")))
+
+
 func show_completion(summary: Dictionary) -> void:
 	_ensure_ui()
 	_clear_body()

@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "id": "number_patterns",
+  "version": 1,
+  "name": "Number Patterns",
+  "description": "Choose the number that fits the gap.",
+  "instructions": [
+    "Look for a rule connecting the numbers.",
+    "In 2, 4, 6, 8, the next number is 10. Add 2 each time.",
+    "Choose one of four answers in 15 seconds. The gap can move inside the sequence.",
+    "After a miss, read the rule before the next question."
+  ],
+  "reminder": "Choose the number that fits the gap.",
+  "targets": {
+    "primary": [
+      "1.9.6"
+    ],
+    "secondary": []
+  },
+  "pattern": "5.2",
+  "no_assessment": true,
+  "generator": {
+    "type": "number_patterns",
+    "params": {}
+  },
+  "difficulty": {
+    "dimensions": {
+      "stage": {
+        "type": "int",
+        "min": 1,
+        "max": 9,
+        "start": 1,
+        "step": 1,
+        "label": "Stage"
+      }
+    },
+    "order": [
+      "stage"
+    ],
+    "weights": {
+      "stage": 1
+    }
+  },
+  "stimulus": {
+    "modalities": [
+      "visual"
+    ],
+    "exposure_ms": 0,
+    "inter_trial_ms": 500,
+    "notes": "Choose the number that fits the gap."
+  },
+  "input": {
+    "type": "choice",
+    "timeout_ms": 15000,
+    "open_after_ms": 0,
+    "devices": [
+      "touch",
+      "mouse",
+      "keyboard"
+    ]
+  },
+  "response": {
+    "type": "choice",
+    "scoring": "match",
+    "partial_credit": false
+  },
+  "measures": {
+    "primary": "accuracy",
+    "secondary": [],
+    "error_types": [
+      "wrong_choice",
+      "omission"
+    ],
+    "anticipation_ms": 0,
+    "success": {
+      "rule": "correct"
+    }
+  },
+  "training": {
+    "trials_per_round": 2,
+    "rounds": 4,
+    "practice_trials": 0,
+    "practice_every_play": false,
+    "adaptation": {
+      "scope": "trial",
+      "harder_after": 3,
+      "easier_after": 3,
+      "min_trials_before_change": 0
+    },
+    "feedback": {
+      "immediate": true,
+      "show_correct_answer": true,
+      "sound": true,
+      "end_of_round_summary": true
+    },
+    "confidence_overlay": false
+  },
+  "presentations": [
+    {
+      "id": "timed_choices",
+      "scene": "res://presentations/timed_choices.tscn",
+      "name": "Number Patterns",
+      "default": true,
+      "params": {}
+    }
+  ],
+  "metadata": {
+    "typical_trial_s": 8,
+    "min_run_s": 60,
+    "tags": [
+      "numerical",
+      "v2"
+    ],
+    "paradigm": "Choose the number that fits the gap.",
+    "unlock": {
+      "level": 12
+    },
+    "changelog": [
+      "1: initial"
+    ]
+  }
+}

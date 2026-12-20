@@ -9,7 +9,7 @@ static func score(stimulus: Dictionary, raw: Dictionary, _spec: TaskSpec) -> Dic
 	var items: Array = raw.get("items", [])
 	var responded := not items.is_empty()
 	var accepted: Array = stimulus.get("accepted", [])
-	if _spec != null and _spec.id in TaskSpec.PICTURE_GAMES:
+	if stimulus.expected is Array and not accepted.is_empty():
 		var correct := responded and items.size() == accepted.size()
 		for option in accepted:
 			correct = correct and items.has(option)

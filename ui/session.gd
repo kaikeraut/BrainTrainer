@@ -349,7 +349,7 @@ func _process(dt: float) -> void:
 	if time_left_s <= 0.0:
 		time_up = true
 		current.time_up()   # the item on screen is dropped unless its answer is stored; the end page comes
-	elif current.spec != null and current.spec.id in TaskSpec.PICTURE_GAMES:
+	elif current.spec != null and current.spec.id in TaskSpec.MINUTE_GAMES:
 		current_pres.advance_clock(dt * clock_rate)
 	_hud()
 
@@ -464,7 +464,7 @@ func _run_session() -> void:
 		row["mood"] = int(cfg["mood"])
 	Store.append("sessions", row)
 	Profile.last_session_summary = summary
-	UI.go_to(back_to if session_mode == "free_play" and str(cfg.get("task_id", "")) in TaskSpec.PICTURE_GAMES else "res://ui/summary.tscn")
+	UI.go_to("res://ui/summary.tscn")
 
 
 func _keep_run(summary: Dictionary) -> void:
@@ -630,7 +630,7 @@ func _run_one(spec: TaskSpec, mode: String, slot_name: String, rounds: int, star
 	runner.open_ended = open_ended
 	runner.assessment_series = series
 	runner.time_limit_s = seconds if mode == "training" else 0.0   # 18 Dec: the game's own clock
-	if spec.id in TaskSpec.PICTURE_GAMES:
+	if spec.id in TaskSpec.MINUTE_GAMES:
 		runner.time_limit_s = 60.0
 		runner.open_ended = false
 		runner.pause_between_rounds = false
@@ -644,7 +644,7 @@ func _run_one(spec: TaskSpec, mode: String, slot_name: String, rounds: int, star
 	if mode == "training":
 		runner.start_difficulty = start_d
 		runner.start_memory = start_memory   # round 9 (16 Dec): the steps earlier plays made harder
-		if spec.id in TaskSpec.PICTURE_GAMES:
+		if spec.id in TaskSpec.MINUTE_GAMES:
 			pres.context["session_clock"] = true
 			runner.stimulus_shown.connect(func(_r, _i, _onset): clock_started = true)
 		else:
@@ -666,8 +666,6 @@ func _run_one(spec: TaskSpec, mode: String, slot_name: String, rounds: int, star
 	diff_now = -1.0   # the bar shows this game's difficulty once the runner gives it
 	if pres.get("context") is Dictionary:
 		pres.context["next_label"] = "Next game" if has_next else "See summary"
-		if spec.id in TaskSpec.PICTURE_GAMES and session_mode == "free_play":
-			pres.context["next_label"] = "Done"
 		pres.context["points_round"] = 0
 		pres.context["points_run"] = 0
 	runner.trial_scored.connect(_on_trial_scored)
@@ -726,10 +724,6 @@ func _on_trial_scored(_run_id: String, _index: int, m: Dictionary) -> void:
 		streak += 1
 	else:
 		streak = 0
-	if current != null and current.spec != null and current.spec.id in TaskSpec.PICTURE_GAMES:
-		round_outcomes.append(outcome)
-		_hud()
-		return
 	var mult := minf(1.0 + 0.1 * (streak - 1), 2.0) if streak > 0 else 1.0
 	var credit := float(m["credit"])
 	if m.has("targets"):   # round 8: points only from what you caught
@@ -824,14 +818,14 @@ func _hud() -> void:
 			task_strip.add_child(seg)
 	for i in task_strip.get_child_count():
 		(task_strip.get_child(i) as ColorRect).color = UIStyle.ACCENT if i < slot_index else UIStyle.BORDER
-	var picture_game := current != null and current.spec != null and current.spec.id in TaskSpec.PICTURE_GAMES
-	if picture_game:
+	var minute_game := current != null and current.spec != null and current.spec.id in TaskSpec.MINUTE_GAMES
+	if minute_game:
 		dots.hide()
 		diff_row.hide()
 		if session_mode == "free_play":
 			title_label.text = free_name
-	time_pill.visible = (timed or picture_game) and game_seconds > 0.0 and current_mode == "training" and recall_phase == ""   # 18 Dec: the game's own time
+	time_pill.visible = (timed or minute_game) and game_seconds > 0.0 and current_mode == "training" and recall_phase == ""   # 18 Dec: the game's own time
 	if time_pill.visible:
-		time_label.text = ("Game " if picture_game else "") + UI.clock_text(time_left_s)
+		time_label.text = ("Game " if minute_game else "") + UI.clock_text(time_left_s)
 		var c := UIStyle.PROGRESS if time_up else UIStyle.TEXT
 		time_label.add_theme_color_override("font_color", c)
