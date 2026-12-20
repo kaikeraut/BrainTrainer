@@ -389,6 +389,8 @@ func _fill_context(first_run: bool) -> void:
 	if open_ended:
 		rounds = 1   # the page describes one round; the player then picks Another round or Done
 	var tpr := trials_override if trials_override > 0 else int(trn.get("trials_per_round", 0))
+	if spec.id == "names_faces" and trials_override == 0:
+		tpr = NamesFaces.trials(int(engine.d.stage))
 	var trials := rounds * tpr
 	var practice := int(trn.get("practice_trials", 0)) if (first_run or bool(trn.get("practice_every_play", false))) and practice_allowed else 0
 	if mode == "assessment":
@@ -553,6 +555,8 @@ func _run_training(first_run: bool) -> void:
 		if aborted or out_of_time:
 			break
 		var d_before := engine.d.duplicate()
+		if spec.id == "names_faces" and trials_override == 0:
+			tpr = NamesFaces.trials(int(engine.d.stage))
 		round_started.emit(run_id, r, engine.d.duplicate())
 		var ok := 0
 		var outcomes: Array = []
@@ -599,7 +603,7 @@ func _run_training(first_run: bool) -> void:
 			break
 		var acc := tally_score(tally) if cg else float(ok) / float(tpr)
 		var before_round := spec.composite(engine.d)
-		var ch := engine.on_round(acc)
+		var ch := {} if spec.id == "names_faces" and played != tpr else engine.on_round(acc)
 		if not ch.is_empty():
 			difficulty_changed.emit(run_id, idx - 1, ch["dimension"], ch["old"], ch["new"], ch["reason"])
 			_emit_now(before_round)

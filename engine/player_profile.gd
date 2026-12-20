@@ -279,10 +279,12 @@ func start_point(spec: TaskSpec, ease_steps: int) -> Dictionary:
 		var lo := minf(float(dim["min"]), float(dim["max"]))
 		var hi := maxf(float(dim["min"]), float(dim["max"]))
 		typed[k] = spec.on_grid(k, spec.typed(k, clampf(float(st.get(k, dim["start"])), lo, hi)))   # round 8: between two steps moves down
-	var mem: Dictionary = {"undo": saved["undo"], "pointer": saved.get("pointer", 0)} if saved.has("undo") \
+	var mem: Dictionary = {"undo": saved["undo"], "pointer": saved.get("pointer", 0), "strong_rounds": saved.get("strong_rounds", 0)} if saved.has("undo") \
 		else DifficultyEngine.rebuilt_memory(spec, typed)   # a save from before round 9
 	var e := DifficultyEngine.new(spec, typed, mem)
-	e.start_ease(ease_steps)
+	# Preserve a group's stage across sessions until the player earns a change.
+	if spec.id != "names_faces":
+		e.start_ease(ease_steps)
 	return {"state": e.d.duplicate(), "memory": e.memory()}
 
 
@@ -368,6 +370,8 @@ func store_difficulty(spec: TaskSpec, d: Dictionary, memory: Dictionary = {}) ->
 	if memory.has("undo"):   # round 9 (16 Dec): the steps made harder, so later plays can take them back
 		row["undo"] = (memory["undo"] as Array).duplicate()
 		row["pointer"] = int(memory.get("pointer", 0))
+		if memory.has("strong_rounds"):
+			row["strong_rounds"] = int(memory.strong_rounds)
 	difficulty_state[spec.id] = row
 	save_state()
 

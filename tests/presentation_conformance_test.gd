@@ -110,6 +110,8 @@ func _overlay_pump(pres: Node, state: Dictionary) -> void:
 		if pres.conf_panel and pres.conf_panel.visible:
 			pres.conf_buttons[1].pressed.emit()
 			await get_tree().create_timer(0.1).timeout
+		elif pres.get("face_next") and pres.face_next.visible:
+			pres.face_next.pressed.emit()
 		elif pres.overlay and pres.overlay.visible:
 			await get_tree().create_timer(0.1).timeout
 			if is_instance_valid(pres) and pres.overlay.visible:

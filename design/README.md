@@ -271,3 +271,7 @@ Avadhan 1.5.0 (Android version code 13) adds the Breathe tab and per-person brea
 Avadhan 1.6.0 (Android version code 14) adds twelve ranks, distinctive frames and optional profile photos. Home shows the current rank and level. Profile previews the next frame, and the session summary celebrates a newly earned frame. Existing players keep their level, unlocked games, lifetime XP and percentage progress toward the next level.
 
 Run `tests/levels_test.tscn` for progression, migration, photo and screen checks. Use `MG_SHOTS=levels` with the screenshot tool to preview the frames on sample profiles.
+
+## Version 1.7.0 - Names and Faces (20 Dec)
+
+Avadhan 1.7.0 (Android version code 15) introduces Names and Faces at level 16. Players match illustrated faces to names, then facts. Run `tests/names_faces_test.tscn` to exercise all four stages.

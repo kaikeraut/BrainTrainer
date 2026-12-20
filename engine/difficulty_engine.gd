@@ -11,6 +11,7 @@ var d: Dictionary
 var consecutive_ok := 0
 var consecutive_fail := 0
 var undo: Array[String] = []   # the settings made harder, last one on top
+var strong_rounds := 0
 var pointer := 0               # the place in the order where the next harder step looks first
 var trials_seen := 0
 
@@ -29,6 +30,7 @@ var hold := 0               # answers left before the level can change again
 
 func _init(p_spec: TaskSpec, start: Dictionary, p_memory: Dictionary = {}) -> void:
 	spec = p_spec
+	strong_rounds = int(p_memory.get("strong_rounds", 0))
 	d = start.duplicate()
 	for k in p_memory.get("undo", []):
 		if spec.dims().has(str(k)):
@@ -86,6 +88,11 @@ func on_set(misses: int) -> Dictionary:
 func on_round(accuracy: float) -> Dictionary:
 	if scope != "round":
 		return {}
+	if spec.id == "names_faces":
+		strong_rounds = strong_rounds + 1 if accuracy >= round_harder else 0
+		if strong_rounds == 1:
+			return {}
+		strong_rounds = 0
 	if accuracy >= round_harder:
 		return harder("round_accuracy")
 	if accuracy < round_easier:   # round 8 (15 Dec): down under the threshold, not at it
@@ -153,7 +160,10 @@ func _has_look(k: String) -> bool:
 
 func memory() -> Dictionary:
 	## Round 9 (16 Dec): what the next play needs to take steps back; saved with the difficulty.
-	return {"undo": undo.duplicate(), "pointer": pointer}
+	var saved := {"undo": undo.duplicate(), "pointer": pointer}
+	if spec.id == "names_faces":
+		saved["strong_rounds"] = strong_rounds
+	return saved
 
 
 func start_ease(steps: int) -> void:

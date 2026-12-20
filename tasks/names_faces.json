@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "id": "names_faces",
+  "version": 1,
+  "name": "Names and Faces",
+  "description": "Meet people, then match each face to a name and later a fact.",
+  "instructions": [
+    "Remember each face and name. Tap Next person when ready.",
+    "Pick the name from four choices when each face returns.",
+    "Later rounds ask about facts too."
+  ],
+  "reminder": "Match each face to the name or fact you remember.",
+  "targets": {
+    "primary": [
+      "1.1.3.1"
+    ],
+    "secondary": []
+  },
+  "pattern": "5.2",
+  "no_assessment": true,
+  "generator": {
+    "type": "names_faces",
+    "params": {}
+  },
+  "difficulty": {
+    "dimensions": {
+      "stage": {
+        "type": "int",
+        "min": 1,
+        "max": 4,
+        "start": 1,
+        "step": 1,
+        "label": "Group difficulty"
+      }
+    },
+    "order": [
+      "stage"
+    ],
+    "weights": {
+      "stage": 1
+    }
+  },
+  "stimulus": {
+    "modalities": [
+      "visual",
+      "verbal"
+    ],
+    "exposure_ms": 0,
+    "inter_trial_ms": 500,
+    "notes": "Four names, then names and facts for four, six or eight people."
+  },
+  "input": {
+    "type": "choice",
+    "timeout_ms": 0,
+    "open_after_ms": 0,
+    "devices": [
+      "touch",
+      "mouse",
+      "keyboard"
+    ]
+  },
+  "response": {
+    "type": "choice",
+    "scoring": "match",
+    "partial_credit": false
+  },
+  "measures": {
+    "primary": "accuracy",
+    "secondary": [],
+    "error_types": [
+      "wrong_choice",
+      "anticipation"
+    ],
+    "anticipation_ms": 150,
+    "success": {
+      "rule": "correct"
+    }
+  },
+  "training": {
+    "trials_per_round": 4,
+    "rounds": 2,
+    "practice_trials": 0,
+    "practice_every_play": false,
+    "adaptation": {
+      "scope": "round",
+      "round_harder_accuracy": 0.8,
+      "round_easier_accuracy": 0.5
+    },
+    "feedback": {
+      "immediate": true,
+      "show_correct_answer": true,
+      "sound": true,
+      "end_of_round_summary": true
+    },
+    "confidence_overlay": false
+  },
+  "presentations": [
+    {
+      "id": "face_card",
+      "scene": "res://presentations/choice_card.tscn",
+      "name": "Portrait card",
+      "default": true,
+      "params": {
+        "columns": 2,
+        "faces": true
+      }
+    }
+  ],
+  "metadata": {
+    "typical_trial_s": 7,
+    "min_run_s": 40,
+    "tags": [
+      "memory",
+      "verbal",
+      "visual",
+      "v2"
+    ],
+    "paradigm": "Face to name and fact association",
+    "unlock": {
+      "level": 16
+    },
+    "changelog": [
+      "1: initial"
+    ]
+  }
+}

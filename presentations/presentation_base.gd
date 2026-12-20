@@ -313,6 +313,10 @@ func _round_page(info: Dictionary, eyebrow: String) -> void:
 	_add_strip_card("This round", info.get("outcomes", []), not c.is_empty())
 
 
+func _add_review() -> void:
+	pass
+
+
 func show_completion(summary: Dictionary) -> void:
 	_ensure_ui()
 	_clear_body()
@@ -349,6 +353,7 @@ func show_completion(summary: Dictionary) -> void:
 		_add(_message_tiles(int(summary["right"]), int(summary["trials"]), longest, label, int(context.get("points_run", 0))))
 	else:
 		_add(_tiles(float(summary.get("accuracy", 0.0)), int(summary.get("rt_median_ms", 0)), int(context.get("points_run", 0))))
+	_add_review()
 	if spec_ref:   # the whole game: its start to its end
 		_add_difficulty_card(TaskRunner.describe_changes(spec_ref, summary.get("start_difficulty", {}), summary.get("end_difficulty", {})))
 	var info: Dictionary = summary.get("last_round", {})

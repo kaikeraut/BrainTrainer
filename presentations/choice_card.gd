@@ -30,6 +30,10 @@ var first_us := 0
 var timed_out := false
 var generation := 0
 var current_options: Array = []
+const Face = preload("res://presentations/stimuli/face.gd")
+var face_trial := {}
+var face_review := []
+var face_next: Button
 var _hide_gen := 0
 
 const GAP_S := 0.45   # v2 item 4: the pause between two sentences of a message
@@ -118,6 +122,16 @@ func setup(spec: TaskSpec, params: Dictionary) -> void:
 	margin.add_child(options_box)
 	vbox.add_child(margin)
 	_options_margin = margin
+	if params.get("faces", false):
+		hint.visible = false
+		view.custom_minimum_size.y = UIStyle.px(206)
+		face_next = UI.primary("Next face", func(): _overlay_pressed.emit())
+		face_next.visible = false
+		var footer := MarginContainer.new()
+		for side in ["left", "right", "bottom"]:
+			footer.add_theme_constant_override("margin_" + side, UIStyle.px(16))
+		footer.add_child(face_next)
+		vbox.add_child(footer)
 
 
 func _build_listen(parent: VBoxContainer) -> void:
@@ -222,6 +236,10 @@ func _build_options(options: Array, labels: Dictionary, colors: Dictionary) -> v
 		b.clip_text = true
 		b.add_theme_font_override("font", UIStyle.bold_font())
 		b.add_theme_font_size_override("font_size", UIStyle.px(20 if n <= 6 else 18))
+		if params_.get("faces", false):
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			b.custom_minimum_size.y = UIStyle.px(65)
+			b.add_theme_font_size_override("font_size", UIStyle.px(16))
 		var col = colors.get(id, params_.get("option_colors", {}).get(id, null))
 		var bg: Color = Settings.color_for(str(col), NEUTRAL) if col != null else NEUTRAL
 		var sb := tile_style(bg)
@@ -243,6 +261,8 @@ func _build_options(options: Array, labels: Dictionary, colors: Dictionary) -> v
 
 func cancel_trial() -> void:
 	super.cancel_trial()
+	if face_next and face_next.visible:
+		_overlay_pressed.emit()
 	if _reading:
 		_overlay_pressed.emit()   # unwind the wait without revealing a question
 	if _listen and _listen_box.visible:
@@ -269,6 +289,13 @@ func present(stimulus: Dictionary, _difficulty: Dictionary) -> int:
 	hide_chip()
 	view.modulate.a = 1.0
 	status.text = str(stimulus.get("status", ""))
+	if stimulus.get("kind") == "face":
+		face_trial = stimulus
+		if stimulus.has("meet"):
+			face_review.clear()
+			await _meet(stimulus.meet, tg)
+			if tg != _trial_gen:
+				return 0
 	if stimulus.has("passage"):
 		await _read_message(stimulus["passage"])
 		if tg != _trial_gen:
@@ -426,16 +453,85 @@ func show_feedback(result: Dictionary, _mode: String) -> void:
 	for id in buttons:
 		buttons[id].modulate.a = 0.35
 	for id in result.get("response", []):
-		_mark(str(id), UIStyle.TEXT if ok else UIStyle.ERROR)
-	if kind == "correct_answer" and not ok:
+		_mark(str(id), (UIStyle.ACCENT if face_next else UIStyle.TEXT) if ok else UIStyle.ERROR)
+	if (kind == "correct_answer" or face_next != null) and not ok:
 		_mark(str(result.get("expected", "")), UIStyle.SUCCESS)
-	await wait(0.45 if params_.get("fast_feedback", true) else 0.9)
+	if not face_trial.is_empty():
+		var who: Dictionary = face_trial.person
+		face_review.append({"person": who, "key": face_trial.key, "ok": ok})
+		view.modulate.a = 1.0
+		show_chip("correct" if ok else "wrong", ("Right! " if ok else "Correct answer: ") + str(who[face_trial.key]))
+		face_next.text = face_trial.next
+		face_next.visible = true
+		await _overlay_pressed
+		face_next.visible = false
+	else:
+		await wait(0.45 if params_.get("fast_feedback", true) else 0.9)
 	if tg != _trial_gen:
 		return   # cancel_trial() already reset the card
 	_reset_marks()
 	view.clear()
 	view.modulate.a = 1.0
 	hide_chip()
+
+
+func _meet(group: Array, token: int) -> void:
+	_ensure_ui()
+	for i in group.size():
+		var person: Dictionary = group[i]
+		_clear_body()
+		_add(_game_line())
+		_add(UI.label("Meet the group · %d of %d" % [i + 1, group.size()], "Eyebrow"))
+		_add(UI.bar(float(i + 1) / group.size()))
+		_add(Face.picture(person.face, 220))
+		_add(UI.label(person.name, "Title", true, HORIZONTAL_ALIGNMENT_CENTER))
+		_add(UI.label(person.fact, "Heading", true, HORIZONTAL_ALIGNMENT_CENTER))
+		_add(UI.label("Remember each name and fact." if face_trial.get("facts", false) else "Remember each name. The faces will return in a different order.", "Muted", true, HORIZONTAL_ALIGNMENT_CENTER))
+		_reading = true
+		await _await_button("Next person" if i + 1 < group.size() else "Start recall")
+		_reading = false
+		_clear_body()
+		if token != _trial_gen:
+			return
+
+
+func _round_page(info: Dictionary, eyebrow: String) -> void:
+	super._round_page(info, eyebrow)
+	_add_review()
+
+
+func _add_review() -> void:
+	if face_review.is_empty():
+		return
+	var card := UI.card(_overlay_body)
+	var results := {}
+	var totals := {"name": 0, "fact": 0}
+	var right := {"name": 0, "fact": 0}
+	for entry in face_review:
+		var person: Dictionary = entry.person
+		if not results.has(person.face):
+			results[person.face] = {"person": person, "missed": []}
+		totals[entry.key] += 1
+		if entry.ok:
+			right[entry.key] += 1
+		else:
+			results[person.face].missed.append(entry.key)
+	var line := "Names %d/%d" % [right.name, totals.name]
+	if totals.fact:
+		line += " · Facts %d/%d" % [right.fact, totals.fact]
+	card.add_child(UI.label(line, "Subheading", true))
+	for entry in results.values():
+		var row := UI.hbox()
+		row.add_child(Face.picture(entry.person.face, 48))
+		var text := UI.vbox(2)
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		text.add_child(UI.label(entry.person.name, "Body", true))
+		text.add_child(UI.label(entry.person.fact, "Small", true))
+		row.add_child(text)
+		var mark := UI.label("Right" if entry.missed.is_empty() else "Review " + " & ".join(entry.missed), "Small", true)
+		mark.add_theme_color_override("font_color", UIStyle.ACCENT if entry.missed.is_empty() else UIStyle.PROGRESS)
+		row.add_child(mark)
+		card.add_child(row)
 
 
 func _read_message(lines: Array) -> void:

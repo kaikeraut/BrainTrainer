@@ -16,6 +16,7 @@
     "number_sprint": "Look at the last digit first. 7 + 5 must end in 2, so look for the answer that ends in 2.",
     "matrix_completion": "Check one thing at a time along each row: the shape, then how many, then the colour.",
     "dual_task": "Check the letter first, then the number, in the same order every time.",
+    "names_faces": "Say the name silently while looking at one detail of the face.",
     "reading": "Before you tap Done, look away and tell yourself the main details in your own words.",
     "listening": "As you listen, picture each part: who, where, when. Then say the message to yourself once."
   }

@@ -272,6 +272,11 @@ static func _build(id: String) -> Array:
 			out.append(["arc", Vector2(17.0, 15.0), 3.0, 0.0, 90.0, text, 2.0])
 			out.append(_l([Vector2(17.0, 18.0), Vector2(6.2, 18.0)], text, 2.0))
 			out.append(["poly", _head(Vector2(3.4, 18.0), 180.0, 3.0, 2.4), text])
+		"names_faces":
+			for x in [7, 17]:
+				var ink := text if x == 7 else accent
+				out.append(["dot", Vector2(x, 8), 3.3, ink])
+				out.append(["arc", Vector2(x, 18), 4.4, 180.0, 360.0, ink, 2.0])
 		"reading":
 			# Open book with a shared spine and three lines on each page.
 			for side in [-1, 1]:

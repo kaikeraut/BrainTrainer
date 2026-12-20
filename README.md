@@ -44,6 +44,7 @@ powershell -File tools/run_tests.ps1
 
 | Test scene | Covers | Time |
 |---|---|---|
+| `tests/names_faces_test.tscn` | Names and Faces at level 16, randomized groups, stage changes across sessions, introductions, recall, expiry and review. Set `MG_SHOTS=faces` with a graphical Godot run to capture the screens in `build/`. | about 15 s |
 | `tests/levels_test.tscn` | XP thresholds and carry, old saves, reward frames, photo editing and isolation, level displays and celebrations | seconds |
 | `tests/sim_test.tscn` | Scorer, DifficultyEngine worked example from design/04, TaskRunner with a simulated player (also a replay: rounds until Done, and an X in round 2), storage rows, profile persistence, SessionPlanner | seconds |
 | `tests/back_nav_test.tscn` | Android back and Esc through the real scenes: Home, Welcome and launch close the app, every other page goes one step back, back in a game opens "End session?" (clock stops, the item on screen is dropped and replaced after Keep playing), an assessment part says it won't count; leaving the app during a game (pause and focus-loss notifications) opens the same sheet, with no engine error | about 1 min |
