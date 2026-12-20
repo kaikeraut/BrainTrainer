@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="-12 -12 144 144">
+<defs>
+<linearGradient id="avm5" x1=".15" y1="0" x2=".55" y2="1">
+<stop stop-color="#758da5"/>
+<stop offset=".23" stop-color="#f5fbff"/>
+<stop offset=".48" stop-color="#b9d1ea"/>
+<stop offset=".77" stop-color="#758da5"/>
+<stop offset="1" stop-color="#f5fbff"/>
+</linearGradient>
+</defs>
+<g transform="rotate(0 60 60)">
+<path d="M41 19 60 -11 79 19Z" fill="url(#avm5)" stroke="#101729" stroke-width="2"/>
+<path d="M60 -4 60 16 49 15Z" fill="#2486eb"/>
+<path d="M60 -4 71 15 60 16Z" fill="#1047aa"/>
+</g>
+<g transform="rotate(90 60 60)">
+<path d="M41 19 60 -11 79 19Z" fill="url(#avm5)" stroke="#101729" stroke-width="2"/>
+<path d="M60 -4 60 16 49 15Z" fill="#2486eb"/>
+<path d="M60 -4 71 15 60 16Z" fill="#1047aa"/>
+</g>
+<g transform="rotate(180 60 60)">
+<path d="M41 19 60 -11 79 19Z" fill="url(#avm5)" stroke="#101729" stroke-width="2"/>
+<path d="M60 -4 60 16 49 15Z" fill="#2486eb"/>
+<path d="M60 -4 71 15 60 16Z" fill="#1047aa"/>
+</g>
+<g transform="rotate(270 60 60)">
+<path d="M41 19 60 -11 79 19Z" fill="url(#avm5)" stroke="#101729" stroke-width="2"/>
+<path d="M60 -4 60 16 49 15Z" fill="#2486eb"/>
+<path d="M60 -4 71 15 60 16Z" fill="#1047aa"/>
+</g>
+<circle cx="60" cy="60" r="46.5" fill="none" stroke="url(#avm5)" stroke-width="6"/>
+<g transform="rotate(45 60 60)">
+<circle cx="60" cy="13" r="6" fill="#3891fc" stroke="#f5fbff" stroke-width="2"/>
+</g>
+<g transform="rotate(135 60 60)">
+<circle cx="60" cy="13" r="6" fill="#3891fc" stroke="#f5fbff" stroke-width="2"/>
+</g>
+<g transform="rotate(225 60 60)">
+<circle cx="60" cy="13" r="6" fill="#3891fc" stroke="#f5fbff" stroke-width="2"/>
+</g>
+<g transform="rotate(315 60 60)">
+<circle cx="60" cy="13" r="6" fill="#3891fc" stroke="#f5fbff" stroke-width="2"/>
+</g>
+</svg>

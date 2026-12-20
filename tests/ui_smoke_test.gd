@@ -113,7 +113,7 @@ func _run() -> void:
 	check(nr.size.y > UIStyle.px(52) + 1.0 and nr.size.y + 0.5 >= inner.get_combined_minimum_size().y, "rows: a line that wraps makes the row taller, so it stays inside its card (%d px for %d px of text)" % [int(nr.size.y), int(inner.get_combined_minimum_size().y)])
 	narrow.queue_free()
 	# round 10, 16 Dec: the level bar, This week, and Which games? on its own step
-	check(_has_text(home, "Level 1") and _has_text(home, "500 XP to level 2") and home.find_children("*", "UIBar", true, false).size() >= 1, "home: the level bar under the greeting")
+	check(_has_text(home, "Starter · Level 1") and _has_text(home, "500 XP to level 2") and home.find_children("*", "UIBar", true, false).size() >= 1, "home: the level bar under the greeting")
 	check(_has_text(home, "This week") and home.week_chart != null and home.week_chart.days.size() == 7 and _has_text(home, "Each bar: the average score of the games you played that day."), "home: This week, one bar a day")
 	check(not _has_text(home, "Which games?") and _find_button(home, "Auto") == null and not _has_text(home, "First: Spatial Span assessment, part 1 of 3 (about 1 min). It sets your starting point."), "home: Which games? and the assessment line moved to the next step")
 	home.queue_free()

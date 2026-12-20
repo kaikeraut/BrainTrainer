@@ -28,17 +28,29 @@ func _ready() -> void:
 	tiles.add_child(UI.stat_tile("+%d" % int(s.get("points", 0)), "points", UIStyle.PROGRESS))
 	col.add_child(tiles)
 
-	var xp := int(Profile.progression.get("xp", 0))
-	var level := int(Profile.progression.get("level", 1))
+	var level := Profile.level()
+	var before := int(s.get("prior_level", level))
+	var new_look := Levels.rank_at(level) > Levels.rank_at(before)
+	if new_look:
+		LevelDisplay.celebrate(col)
 	var lc := UI.card(col, "Card", 10)
-	var lr := UI.hbox(10)
-	lr.add_child(UI.icon("star", UIStyle.PROGRESS, 20))
-	var ll := UI.label("Level %d" % level, "Subheading")
-	ll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lr.add_child(ll)
-	lr.add_child(UI.label("%s / %s XP" % [_n(xp), _n(level * 500)], "Small"))
-	lc.add_child(lr)
-	lc.add_child(UI.bar(float(xp - (level - 1) * 500) / 500.0, UIStyle.PROGRESS, 8))
+	if not new_look and level > before:
+		lc.add_child(UI.label("Level %d reached" % level, "Subheading", true))
+	lc.add_child(LevelDisplay.caption())
+	lc.add_child(LevelDisplay.progress())
+	if not new_look:
+		var next := Levels.next_level(level)
+		if next > 0:
+			lc.add_child(UI.label("Next: %s at level %d" % [Levels.title(next), next], "Small", true))
+
+	for id in s.get("new_unlocks", []):
+		var spec := Tasks.get_spec(str(id))
+		if spec == null:
+			continue
+		var prim: Array = spec.data.get("targets", {}).get("primary", [])
+		var skill := Tasks.skill_name(str(prim[0])) if not prim.is_empty() else ""
+		var unlocked := "Unlocked: %s, for %s. It joins your next session." % [spec.display_name, skill] if skill != "" else "Unlocked: %s. It joins your next session." % spec.display_name
+		UI.banner(col, "sparkle", unlocked, "", Callable(), false)
 
 	var runs: Array = (s.get("run_summaries", []) as Array).duplicate()
 	if s.has("review"):
@@ -67,14 +79,6 @@ func _ready() -> void:
 			row.add_child(br)
 			rc.add_child(row)
 
-	for id in s.get("new_unlocks", []):
-		var spec := Tasks.get_spec(str(id))
-		if spec == null:
-			continue
-		var prim: Array = spec.data.get("targets", {}).get("primary", [])
-		var skill := Tasks.skill_name(str(prim[0])) if not prim.is_empty() else ""
-		var unlocked := "Unlocked: %s, for %s. It joins your next session." % [spec.display_name, skill] if skill != "" else "Unlocked: %s. It joins your next session." % spec.display_name
-		UI.banner(col, "sparkle", unlocked, "", Callable(), false)
 	for n in s.get("assessment_parts", []):
 		var pspec := Tasks.get_spec(str(n.get("task_id", "")))
 		if pspec == null:
@@ -132,15 +136,6 @@ static func _slot_chip(slot: String) -> Control:
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	p.add_child(UI.label(PresentationBase.SLOT_NAMES.get(slot, slot.capitalize()), "Tiny"))
 	return p
-
-
-static func _n(v: int) -> String:
-	var s := str(v)
-	var out := ""
-	while s.length() > 3:
-		out = "," + s.substr(s.length() - 3) + out
-		s = s.substr(0, s.length() - 3)
-	return s + out
 
 
 func go_back() -> void:

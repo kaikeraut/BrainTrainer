@@ -11,7 +11,7 @@ extends Control
 ## 16 Dec (user decision, option A of two drawn): the Games card is teal, so it
 ## doesn't fade into the page and the other cards; they stay as they are.
 ## v2 item 1, 17 Dec (user decision, "Build it" on the drawing): today's tip, in a
-## card with a teal edge between the greeting and the level bar (DailyTip).
+## card with a teal edge below the level bar (DailyTip).
 
 const LENGTHS := [5, 10, 20]
 const TASKS_FOR_LONG := 5
@@ -38,15 +38,17 @@ func _ready() -> void:
 	var col := UI.screen(self, "home", 30)
 
 	var top := UI.hbox(12)
-	var g := UI.vbox(2)
+	top.add_child(RewardAvatar.current(106).tappable(func(): UI.go_to("res://ui/profile.tscn")))
+	var g := UI.vbox(4)
 	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	g.add_child(UI.label(_greeting(), "Title", true))
-	g.add_child(UI.label("Ready to train?", "Muted"))
+	g.add_child(LevelDisplay.caption())
+	g.add_child(_streak_pill())
 	top.add_child(g)
-	top.add_child(_streak_pill())
 	col.add_child(top)
+	col.add_child(LevelDisplay.progress())
 	_tip(col)
-	col.add_child(_level_bar())
 	_week(col)
 
 	var c1 := UI.card(col)
@@ -79,15 +81,14 @@ func _ready() -> void:
 
 
 func _greeting() -> String:
-	var h := int(Time.get_datetime_dict_from_system()["hour"])
-	var part := "Good morning" if h < 12 else ("Good afternoon" if h < 17 else "Good evening")
 	var n := str(Profile.player.get("display_name", "")).strip_edges()
-	return part + (", " + n if n != "" else "")
+	return "Hi, " + n if n != "" else "Ready to train?"
 
 
 func _streak_pill() -> Control:
 	var pill := PanelContainer.new()
 	pill.theme_type_variation = "Pill"
+	pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	pill.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var row := UI.hbox(6)
 	pill.add_child(row)
@@ -112,26 +113,6 @@ func _tip(col: VBoxContainer) -> void:
 	head.add_child(n)
 	card.add_child(head)
 	card.add_child(UI.label(str(tip["text"]), "Body", true))
-
-
-func _level_bar() -> Control:
-	## "Level 51" and "320 XP to level 52" over a bar that fills up to the next level.
-	var xp := int(Profile.progression.get("xp", 0))
-	var lv := Profile.level()
-	var into := posmod(xp, Profile.XP_PER_LEVEL)
-	var v := UI.vbox(6)
-	var row := UI.hbox(8)
-	var l := UI.label("Level %d" % lv, "Small")
-	l.add_theme_color_override("font_color", UIStyle.TEXT)
-	l.add_theme_font_override("font", UIStyle.bold_font())
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(l)
-	row.add_child(UI.label("%d XP to level %d" % [Profile.XP_PER_LEVEL - into, lv + 1], "Small", false, HORIZONTAL_ALIGNMENT_RIGHT))
-	v.add_child(row)
-	var bar := UI.bar(float(into) / Profile.XP_PER_LEVEL, UIStyle.ACCENT, 7)
-	bar.track = UIStyle.SURFACE_HI
-	v.add_child(bar)
-	return v
 
 
 func _week(col: VBoxContainer) -> void:

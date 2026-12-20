@@ -26,6 +26,7 @@ func _run() -> void:
 	Profile.player["last_length_min"] = 5
 	Profile.progression["level"] = 5
 	Profile.progression["xp"] = 2126
+	Profile.progression["level_xp"] = 189
 	Profile.progression["streak_days"] = 1
 	Profile.progression["last_session_day"] = Store.now().substr(0, 10)
 	for spec in Tasks.all():   # every open game but Mental Rotation has a starting point

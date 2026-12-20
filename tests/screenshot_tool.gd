@@ -38,6 +38,9 @@ func _run() -> void:
 		if n == "breathe":
 			await _breathe_shots()
 			continue
+		if n == "levels":
+			await _level_shots()
+			continue
 		if n == "flow":
 			await _flow_shots()
 			continue
@@ -76,6 +79,47 @@ func _run() -> void:
 		scene.queue_free()
 		await get_tree().process_frame
 	get_tree().quit(0)
+
+
+func _level_shots() -> void:
+	# Synthetic profiles only. Keep the currently active folder and people intact.
+	var old_root := People.root
+	var old_id := People.current_id
+	var old_dir := Store.base_dir
+	People.set_root("user://test_reward_shots_" + Store.uuid())
+	for group in 3:
+		var ids: Array[String] = []
+		for i in 4:
+			var id := People.add(["Mira", "Arun", "Isha", "Dev"][i], 30)
+			ids.append(id)
+			People.activate(id)
+			Profile.progression["level"] = Levels.MILESTONES[group * 4 + i]
+			Profile.save_state()
+		var who := preload("res://ui/who.tscn").instantiate()
+		get_tree().root.add_child(who)
+		await _settle()
+		_save("levels_%d" % group)
+		who.queue_free()
+		if group == 1:
+			People.activate(ids[0])
+			Profile.progression = {"level": 25, "level_xp": 900, "xp": 12300, "streak_days": 7}
+			Profile.last_session_summary = {"prior_level": 24, "points": 300, "trials": 25, "accuracy": 0.84, "active_s": 600}
+			ProfilePhoto.save(ids[0], ProfilePhoto.new(preload("res://ui/brand/logo_icon.svg").get_image()))
+			for scene in ["main", "profile", "photo", "summary"]:
+				var page: Node = load("res://ui/%s.tscn" % scene).instantiate()
+				get_tree().root.add_child(page)
+				await _settle()
+				await get_tree().create_timer(0.55).timeout
+				_save("levels_" + scene)
+				page.queue_free()
+		People.erase_all()
+	People.set_root(old_root)
+	if old_id != "":
+		People.activate(old_id)
+	else:
+		Store.set_base_dir(old_dir)
+		Profile.reload()
+		Settings.load_state()
 
 
 func _breathe_shots() -> void:

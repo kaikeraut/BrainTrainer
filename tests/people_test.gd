@@ -166,6 +166,29 @@ class PeopleDriver extends Node:
 	func _ns() -> TaskSpec:
 		return Tasks.get_spec("number_sprint")
 
+	func _photo_checks(id: String) -> void:
+		await _tap("ProfilePicture")
+		check(_scene() == "ProfileScreen" and _has_text(_cs(), "Add photo"), "home avatar opens Profile with Add photo")
+		await _press_row("Add photo")
+		check(_scene() == "Photo" and _has_text(_cs(), "Choose from gallery"), "photo editor opens on Add photo")
+		if _scene() != "Photo":
+			return
+		var path := People.root + "/portrait.png"
+		var source := Image.create_empty(32, 32, false, Image.FORMAT_RGB8)
+		source.fill(Color.ORANGE)
+		source.save_png(path)
+		_cs().call("_selected", path)
+		await _press("Save")
+		check(_scene() == "ProfileScreen" and _has_text(_cs(), "Change photo") and ProfilePhoto.for_person(id) != null, "photo Save returns to Profile and keeps the picture")
+		await _tap("ProfilePicture")
+		await _press("Remove photo")
+		await _back()
+		check(_scene() == "ProfileScreen" and ProfilePhoto.for_person(id) != null, "Android Back discards a pending removal")
+		await _press_row("Change photo")
+		await _press("Remove photo")
+		await _press("Save")
+		check(_scene() == "ProfileScreen" and _has_text(_cs(), "Add photo") and ProfilePhoto.for_person(id) == null, "saving removal returns to the initial")
+
 	# ---------------- run ----------------
 
 	func _run() -> void:
@@ -460,6 +483,7 @@ class PeopleDriver extends Node:
 		await _press("Add Asha")
 		var asha := _id_of("Asha")
 		check(_scene() == "Main" and People.current_id == asha and Tasks.band_of("number_sprint") == "8-9", "added from Who's playing: Asha plays, at the 8-9 band")
+		await _photo_checks(asha)
 		var st := await _go("res://ui/settings.tscn")
 		check(_find_button(st, "Erase all data") == null and _has_part(st, "Only Vineet, the owner, can erase everyone's data."), "Settings: only the owner can erase everyone's data")
 		var prof := await _go("res://ui/profile.tscn")

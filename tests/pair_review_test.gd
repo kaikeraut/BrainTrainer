@@ -59,9 +59,7 @@ class Driver extends Node:
 		## A new player at Level 13, where Pair Review opens.
 		Store.set_base_dir("user://test_pair_review_%s_%d" % [tag, int(Time.get_unix_time_from_system())])
 		Profile.reset_for_test()
-		Profile.progression["xp"] = 12 * Profile.XP_PER_LEVEL   # Level 13 (points set the level)
-		Profile.progression["level"] = 13
-		Profile.save_state()
+		Profile.add_points(8750)   # Level 13 at the new pace
 
 	# ---- its pairs, its game file, where it shows ----
 

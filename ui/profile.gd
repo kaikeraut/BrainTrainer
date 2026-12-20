@@ -26,15 +26,31 @@ func _build() -> void:
 	var b := SkillView.bias()
 	var me := People.current_id
 	var nm := People.name_of(me) if me != "" else str(Profile.player.get("display_name", "")).strip_edges()
-	var head := UI.hbox(14)
-	head.add_child(UI.avatar(nm, People.color_of(me), 56))
+	var head := UI.hbox(8)
+	var avatar := RewardAvatar.current(108)
+	head.add_child(avatar.tappable(_edit_photo) if me != "" else avatar)
 	var tv := UI.vbox(2)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tv.add_child(UI.label(nm if nm != "" else "Your profile", "Title", true))
-	tv.add_child(UI.label(("Owner · " if People.is_owner(me) else "") + "Level %d" % Profile.level(), "Small"))
+	tv.add_child(LevelDisplay.caption())
+	if me != "":
+		var edit := UI.button("Change photo" if avatar.photo else "Add photo", "GhostButton", 44, _edit_photo)
+		edit.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		UI._with_icon(edit, "camera", UIStyle.MUTED)
+		edit.custom_minimum_size.x = UIStyle.px(168)
+		tv.add_child(edit)
 	head.add_child(tv)
 	col.add_child(head)
+	var progress := UI.card(col)
+	var level_row := UI.hbox()
+	level_row.add_child(UI.label("Level %d" % Profile.level(), "Subheading", true))
+	if People.is_owner(me):
+		level_row.add_child(UI.label("Owner", "Small"))
+	progress.add_child(level_row)
+	progress.add_child(LevelDisplay.progress())
+	progress.add_child(UI.divider())
+	LevelDisplay.next_reward(progress, avatar.photo)
 	var chips := UI.hbox(10)
 	var sw := UI.button("Switch person", "Chip", 40, func(): UI.go_to(PeopleFlow.WHO))
 	sw.custom_minimum_size.x = UIStyle.px(140)
@@ -75,11 +91,13 @@ func _build() -> void:
 		_locked_line(col, locked)
 
 
+func _edit_photo() -> void:
+	UI.go_to("res://ui/photo.tscn")
+
+
 func _breathing(col: VBoxContainer) -> void:
 	var breaks := Breathing.this_week()
 	var card := UI.card(col, "CardTight", 6)
-	var history := UI.vbox(10)
-	history.visible = false
 	var heading := "Breathe this week"
 	var value := Breathing.duration(Breathing.total(breaks))
 	var row := UI.hbox(8)
@@ -89,6 +107,8 @@ func _breathing(col: VBoxContainer) -> void:
 	if breaks.is_empty():
 		card.add_child(row)
 		return
+	var history := UI.vbox(10)
+	history.visible = false
 	var arrow := UI.icon("chevron", UIStyle.MUTED, 18)
 	row.add_child(arrow)
 	card.add_child(UI.tap_area(row, func():

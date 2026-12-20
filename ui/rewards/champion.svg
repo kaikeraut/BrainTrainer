@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="-12 -12 144 144">
+<defs>
+<linearGradient id="avm8" x1=".15" y1="0" x2=".55" y2="1">
+<stop stop-color="#b77715"/>
+<stop offset=".23" stop-color="#fff1a9"/>
+<stop offset=".48" stop-color="#ffbf42"/>
+<stop offset=".77" stop-color="#b77715"/>
+<stop offset="1" stop-color="#fff1a9"/>
+</linearGradient>
+</defs>
+<path d="M60 -4 116 13 113 76Q109 106 60 130 11 106 7 76L4 13Z M60 17A43 43 0 1 0 60 103A43 43 0 1 0 60 17Z" fill-rule="evenodd" fill="#a8133a" stroke="url(#avm8)" stroke-width="6"/>
+<circle cx="60" cy="60" r="46.5" fill="none" stroke="url(#avm8)" stroke-width="6"/>
+<g transform="rotate(0 60 60)">
+<path d="M60 -1 72 13 60 26 48 13Z" fill="url(#avm8)" stroke="#101729" stroke-width="1.5"/>
+<path d="M60 3 68 13 60 22 52 13Z" fill="#ff315e"/>
+<path d="M60 3V13H52Z" fill="#fff9da"/>
+<path d="M60 13H68L60 22Z" fill="#9c0c3e"/>
+</g>
+<g transform="rotate(90 60 60)">
+<path d="M60 -1 72 13 60 26 48 13Z" fill="url(#avm8)" stroke="#101729" stroke-width="1.5"/>
+<path d="M60 3 68 13 60 22 52 13Z" fill="#ff315e"/>
+<path d="M60 3V13H52Z" fill="#fff9da"/>
+<path d="M60 13H68L60 22Z" fill="#9c0c3e"/>
+</g>
+<g transform="rotate(180 60 60)">
+<path d="M60 -1 72 13 60 26 48 13Z" fill="url(#avm8)" stroke="#101729" stroke-width="1.5"/>
+<path d="M60 3 68 13 60 22 52 13Z" fill="#ff315e"/>
+<path d="M60 3V13H52Z" fill="#fff9da"/>
+<path d="M60 13H68L60 22Z" fill="#9c0c3e"/>
+</g>
+<g transform="rotate(270 60 60)">
+<path d="M60 -1 72 13 60 26 48 13Z" fill="url(#avm8)" stroke="#101729" stroke-width="1.5"/>
+<path d="M60 3 68 13 60 22 52 13Z" fill="#ff315e"/>
+<path d="M60 3V13H52Z" fill="#fff9da"/>
+<path d="M60 13H68L60 22Z" fill="#9c0c3e"/>
+</g>
+<path d="M45 103 60 95 75 103 60 121Z" fill="#fa204c" stroke="#fff1a9" stroke-width="3"/>
+<path d="M50 104 60 100V115Z" fill="#ff92a4"/>
+</svg>

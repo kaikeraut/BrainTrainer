@@ -32,7 +32,7 @@ func load_state() -> void:
 		player = {"id": Store.uuid(), "created_at": Store.now(), "display_name": "", "settings": {}}
 		difficulty_state = {}
 		run_counts = {}
-		progression = {"xp": 0, "level": 1, "streak_days": 0, "last_session_day": "", "unlocks": [], "achievements": []}
+		progression = {"xp": 0, "level": 1, "level_xp": 0, "streak_days": 0, "last_session_day": "", "unlocks": [], "achievements": []}
 		if Store.base_dir != "":
 			save_state()
 	else:
@@ -46,6 +46,8 @@ func load_state() -> void:
 		sessions_count = int(s.get("sessions_count", 0))
 		assessment_series = s.get("assessment_series", {})
 		task_bands = s.get("task_bands", {})
+		if Levels.migrate(progression):
+			save_state()
 
 
 func save_state() -> void:
@@ -370,12 +372,8 @@ func store_difficulty(spec: TaskSpec, d: Dictionary, memory: Dictionary = {}) ->
 	save_state()
 
 
-const XP_PER_LEVEL := 500   # each level takes 500 XP (Home's level bar, round 10)
-
-
 func add_points(p: int) -> void:
-	progression["xp"] = int(progression.get("xp", 0)) + p
-	progression["level"] = 1 + int(progression["xp"]) / XP_PER_LEVEL
+	Levels.award(progression, p)
 	save_state()
 
 

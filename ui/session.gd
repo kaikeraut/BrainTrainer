@@ -433,6 +433,7 @@ func _run_session() -> void:
 		Profile.last_session_summary = {"mode": "assessment", "runs": part_summaries, "assessment_parts": part_notes}
 		UI.go_to("res://ui/assess.tscn")
 		return
+	var prior_level := Profile.level()
 	Profile.add_points(points)
 	var new_unlocks: Array = Profile.unlocked_game_ids().filter(func(id): return not unlocked_before.has(id))
 	var new_achievements := Achievements.evaluate(Profile, Tasks)
@@ -442,7 +443,7 @@ func _run_session() -> void:
 		"started_at": started_at, "ended_at": Store.now(),
 		"runs": run_summaries.size(), "trials": trials_total,
 		"accuracy": float(correct_total) / trials_total if trials_total > 0 else 0.0,
-		"points": points, "stopped_early": stop_requested,
+		"points": points, "stopped_early": stop_requested, "prior_level": prior_level,
 		"runs_planned": plan.size(), "active_s": snappedf(active_s, 0.1),
 		"new_unlocks": new_unlocks, "new_achievements": new_achievements,
 		"run_summaries": run_summaries, "assessment_parts": part_notes,

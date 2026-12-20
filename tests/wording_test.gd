@@ -472,7 +472,7 @@ func _test_choose_games() -> void:
 	var home := await _page("res://ui/main.tscn")
 	t = _texts(home)
 	check(not t.has("Which games?") and not t.has("Change"), "home: Which games? is the next step now")
-	_expect("home, round 10", t, ["Level 5", "This week", "Each bar: the average score of the games you played that day.", "Start session"])
+	_expect("home, round 10", t, ["Scout · Level 5", "This week", "Each bar: the average score of the games you played that day.", "Start session"])
 	_no_old_words("home, round 10", t)
 	home.queue_free()
 

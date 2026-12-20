@@ -34,6 +34,8 @@ adb install -r build/Avadhan-debug.apk
 
 The app opens on the launch screen, then Welcome on the first run, then Home. Pick a session length and a check-in, press Start session. Data is written under `%APPDATA%\Godot\app_userdata\Avadhan\data\`: `people.json` lists the people on the device, and each person's folder `people\<id>\` holds JSON Lines (`trials.jsonl`, `task_runs.jsonl`, `sessions.jsonl`, `assessments.jsonl`, `ability.jsonl`) plus `state.json` and `settings.json`.
 
+Levels and rewards use `engine/levels.gd`. The current level and XP toward the next level are saved separately from lifetime XP. The first load of an older profile keeps its level and rescales the progress bar. Profile can replace the initial with a photo. Each person's optional `photo.json` stores a square of up to 512 pixels per side and a zoom setting. Removing a photo or deleting the person removes that copy.
+
 ## Run the tests
 
 ```
@@ -42,6 +44,7 @@ powershell -File tools/run_tests.ps1
 
 | Test scene | Covers | Time |
 |---|---|---|
+| `tests/levels_test.tscn` | XP thresholds and carry, old saves, reward frames, photo editing and isolation, level displays and celebrations | seconds |
 | `tests/sim_test.tscn` | Scorer, DifficultyEngine worked example from design/04, TaskRunner with a simulated player (also a replay: rounds until Done, and an X in round 2), storage rows, profile persistence, SessionPlanner | seconds |
 | `tests/back_nav_test.tscn` | Android back and Esc through the real scenes: Home, Welcome and launch close the app, every other page goes one step back, back in a game opens "End session?" (clock stops, the item on screen is dropped and replaced after Keep playing), an assessment part says it won't count; leaving the app during a game (pause and focus-loss notifications) opens the same sheet, with no engine error | about 1 min |
 | `tests/touch_test.tscn` | Touch sent the way Android sends it: nothing on a scrolling page keeps a drag from it; a drag from any of 33 spots moves Games and Assessments; a drag that starts on Play moves the page and does not start the game; taps still press, also with a 6 px wobble; page-changing taps log no engine error; the instructions page before a game lets a drag through | about 1 min |

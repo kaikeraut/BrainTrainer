@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="-12 -12 144 144">
+<defs>
+<linearGradient id="avm7" x1=".15" y1="0" x2=".55" y2="1">
+<stop stop-color="#b77715"/>
+<stop offset=".23" stop-color="#fff1a9"/>
+<stop offset=".48" stop-color="#ffbf42"/>
+<stop offset=".77" stop-color="#b77715"/>
+<stop offset="1" stop-color="#fff1a9"/>
+</linearGradient>
+</defs>
+<circle cx="60" cy="60" r="46.5" fill="none" stroke="url(#avm7)" stroke-width="6"/>
+<g transform="rotate(0 60 60)">
+<circle cx="60" cy="12" r="3.6" fill="#fff1a9"/>
+</g>
+<g transform="rotate(25.71 60 60)">
+<circle cx="60" cy="12" r="3.6" fill="#fff1a9"/>
+</g>
+<g transform="rotate(51.42 60 60)">
+<circle cx="60" cy="12" r="3.6" fill="#fff1a9"/>
+</g>
+<g transform="rotate(77.14 60 60)">
+<circle cx="60" cy="12" r="3.6" fill="#fff1a9"/>
+</g>
+<g transform="rotate(102.85 60 60)">
+<circle cx="60" cy="12" r="3.6" fill="#fff1a9"/>
+</g>
+<g transform="rotate(128.57 60 60)">
+<circle cx="60" cy="12" r="3.6" fill="#fff1a9"/>
+</g>
+<g transform="rotate(154.28 60 60)">
+<circle cx="60" cy="12" r="3.6" fill="#fff1a9"/>
+</g>
+<g transform="rotate(180 60 60)">
+<circle cx="60" cy="12" r="3.6" fill="#fff1a9"/>
+</g>
+<g transform="rotate(205.71 60 60)">
+<circle cx="60" cy="12" r="3.6" fill="#fff1a9"/>
+</g>
+<g transform="rotate(231.42 60 60)">
+<circle cx="60" cy="12" r="3.6" fill="#fff1a9"/>
+</g>
+<g transform="rotate(257.14 60 60)">
+<circle cx="60" cy="12" r="3.6" fill="#fff1a9"/>
+</g>
+<g transform="rotate(282.85 60 60)">
+<circle cx="60" cy="12" r="3.6" fill="#fff1a9"/>
+</g>
+<g transform="rotate(308.57 60 60)">
+<circle cx="60" cy="12" r="3.6" fill="#fff1a9"/>
+</g>
+<g transform="rotate(334.28 60 60)">
+<circle cx="60" cy="12" r="3.6" fill="#fff1a9"/>
+</g>
+<circle cx="60" cy="101" r="22" fill="#143458" stroke="url(#avm7)" stroke-width="4"/>
+<circle cx="60" cy="90" r="4" fill="none" stroke="#fff1a9" stroke-width="3.5"/>
+<path d="M60 95V116M52 99H68M46 105Q60 126 74 105M45 110V104H50M70 104H75V110" fill="none" stroke="#fff1a9" stroke-width="4"/>
+</svg>

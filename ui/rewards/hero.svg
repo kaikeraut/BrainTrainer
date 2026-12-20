@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="-12 -12 144 144">
+<defs>
+<linearGradient id="avm9" x1=".15" y1="0" x2=".55" y2="1">
+<stop stop-color="#b77715"/>
+<stop offset=".23" stop-color="#fff1a9"/>
+<stop offset=".48" stop-color="#ffbf42"/>
+<stop offset=".77" stop-color="#b77715"/>
+<stop offset="1" stop-color="#fff1a9"/>
+</linearGradient>
+</defs>
+<circle cx="60" cy="60" r="46.5" fill="none" stroke="url(#avm9)" stroke-width="6"/>
+<circle cx="60" cy="60" r="52" fill="none" stroke="url(#avm9)" stroke-width="3.5"/>
+<path d="M22 49Q7 45 -10 29Q-11 51 1 61L-6 60Q-5 73 8 81L3 82Q13 97 34 100Z" fill="url(#avm9)" stroke="#101729" stroke-width="2"/>
+<path d="M-1 48 18 61M3 67 22 77M12 84 28 92" fill="none" stroke="#935018" stroke-width="3"/>
+<g transform="translate(120 0) scale(-1 1)">
+<path d="M22 49Q7 45 -10 29Q-11 51 1 61L-6 60Q-5 73 8 81L3 82Q13 97 34 100Z" fill="url(#avm9)" stroke="#101729" stroke-width="2"/>
+<path d="M-1 48 18 61M3 67 22 77M12 84 28 92" fill="none" stroke="#935018" stroke-width="3"/>
+</g>
+<path d="M67 84 44 106 57 106 51 124 78 98 63 98Z" fill="#fff1a9" stroke="#101729" stroke-width="2.5"/>
+</svg>

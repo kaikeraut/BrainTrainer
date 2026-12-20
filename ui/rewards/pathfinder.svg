@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="-12 -12 144 144">
+<defs>
+<linearGradient id="avm3" x1=".15" y1="0" x2=".55" y2="1">
+<stop stop-color="#a65a34"/>
+<stop offset=".23" stop-color="#ffce9d"/>
+<stop offset=".48" stop-color="#e59a63"/>
+<stop offset=".77" stop-color="#a65a34"/>
+<stop offset="1" stop-color="#ffce9d"/>
+</linearGradient>
+</defs>
+<path d="M4 43 29 5 40 15 59 -8 79 15 91 5 116 43 104 43 A47 47 0 0 0 16 43Z" fill="url(#avm3)" stroke="#101729" stroke-width="2"/>
+<path d="M45 14 59 -2 74 13 66 10 59 13 53 9Z" fill="#ffce9d"/>
+<circle cx="60" cy="60" r="46.5" fill="none" stroke="url(#avm3)" stroke-width="6"/>
+<circle cx="60" cy="60" r="52" fill="none" stroke="url(#avm3)" stroke-width="3.5"/>
+<path d="M32 94 60 106 88 94 85 111 60 125 35 111Z" fill="url(#avm3)" stroke="#101729" stroke-width="2"/>
+<path d="M40 104 60 114 80 104" fill="none" stroke="#743621" stroke-width="4"/>
+</svg>

@@ -36,11 +36,12 @@ func _tile(id: String) -> Button:
 	var t := _card()
 	var v: VBoxContainer = t.get_child(0)
 	var nm := People.name_of(id)
-	v.add_child(UI.avatar(nm, People.color_of(id), 64))
-	v.add_child(UI.label(nm, "Subheading", false, HORIZONTAL_ALIGNMENT_CENTER))
+	var level := People.level_of(id)
+	v.add_child(RewardAvatar.new(id, level, 90, ProfilePhoto.for_person(id)))
+	v.add_child(UI.label(nm, "Subheading", true, HORIZONTAL_ALIGNMENT_CENTER))
 	var r := UI.hbox(6)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
-	r.add_child(UI.label("Level %d" % People.level_of(id), "Small"))
+	r.add_child(UI.label(Levels.caption(level), "Small", true, HORIZONTAL_ALIGNMENT_CENTER))
 	if People.has_passcode(id):
 		r.add_child(UI.icon("lock", UIStyle.MUTED, 14))
 	v.add_child(r)
