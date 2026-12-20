@@ -63,11 +63,13 @@ func open_input(window: Dictionary) -> Dictionary:
 				else:
 					items.pop_back()
 		"choice", "go_nogo":
-			var e := str(expected)
-			if ok:
-				items = [] if e == "none" else [e]
+			if expected is Array:
+				items = expected.duplicate() if ok else options.filter(func(o): return not expected.has(o)).slice(0, 1)
 			else:
-				if e == "none":
+				var e := str(expected)
+				if ok:
+					items = [] if e == "none" else [e]
+				elif e == "none":
 					items = [str(options[0])] if not options.is_empty() else ["go"]
 				else:
 					var others := options.filter(func(o): return str(o) != e)

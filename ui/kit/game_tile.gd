@@ -277,6 +277,12 @@ static func _build(id: String) -> Array:
 				var ink := text if x == 7 else accent
 				out.append(_l([Vector2(x-4,5), Vector2(x+4,5), Vector2(x+4,19), Vector2(x-4,19), Vector2(x-4,5)], ink, 1.6))
 				out.append(["dot", Vector2(x,12), 2.1, ink])
+		"shown_picture":
+			out.append(["poly", _head(Vector2(12, 10), 0.0, 5.0, 3.0), accent])
+			out.append(["poly", _head(Vector2(12, 18), 180.0, 5.0, 3.0), text])
+		"missing_picture":
+			out.append(["circle", Vector2(12, 12), 7.0, text, 1.6])
+			out.append(["dot", Vector2(12, 12), 2.0, accent])
 		"names_faces":
 			for x in [7, 17]:
 				var ink := text if x == 7 else accent

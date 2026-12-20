@@ -37,6 +37,7 @@ var presentation_id := ""
 var pause_between_rounds := false   # set by the session: the next round waits for a tap
 var open_ended := false   # set by the session for a replay from Games (13 Dec): a round at a time until Done
 const OPEN_ENDED_MAX_ROUNDS := 99
+var highest_picture_stage := 1
 var time_limit_s := 0.0   # 18 Dec: a Start session game's own time; the session counts it and calls time_up(). Rounds go on until then.
 var out_of_time := false   # time_up() came: the game stops at once and goes to its end page
 var _on_round_page := false
@@ -96,6 +97,9 @@ func hold() -> void:
 	if aborted or held:
 		return
 	held = true
+	if spec != null and spec.id == "shown_picture":
+		presentation.set_trial_paused(true)
+		return
 	if _in_trial:
 		interrupted = true
 		presentation.cancel_trial()
@@ -105,6 +109,8 @@ func release() -> void:
 	if not held:
 		return
 	held = false
+	if spec != null and spec.id == "shown_picture":
+		presentation.set_trial_paused(false)
 	_released.emit()
 
 
@@ -993,6 +999,8 @@ func _trial(index: int, round_index: int, practice: bool, ask_conf: bool = false
 		return {}
 	if interrupted:
 		return {"void": true}
+	if spec != null and spec.id == "shown_picture":
+		highest_picture_stage = maxi(highest_picture_stage, int(d.stage))
 	var onset_us: int = int(onset_v)
 	stimulus_shown.emit(run_id, index, onset_us)
 
@@ -1122,6 +1130,11 @@ func _summary() -> Dictionary:
 		"active_s": snappedf(active_ms / 1000.0, 0.1), "answered": answered,
 		"play_score": PlayScore.of_rows(spec, rows),   # round 9 (16 Dec): 0 to 1000, -1 with no answers
 	}
+	if spec != null and spec.id == "shown_picture":
+		s["correct_questions"] = correct
+		s["wrong_questions"] = n - correct
+		s["timeouts"] = int(errors.get("omission", 0))
+		s["highest_stage"] = highest_picture_stage
 	var longest := -1.0
 	if spec.id == "flip_match":
 		s.accuracy = FlipMatch.efficiency(rows)

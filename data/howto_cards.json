@@ -98,6 +98,18 @@
       "Find every pair in as few turns as possible. A perfect board earns 1,000.",
       "Bigger boards have up to 10 pairs. Look closely for small differences."
     ],
+    "shown_picture": [
+      "Remember the pictures shown first.",
+      "Tap Ready, then select every picture you remember. A wrong tap ends the question.",
+      "Three correct answers advance. Three wrong answers reduce the difficulty.",
+      "You have up to 15 seconds to memorize, 15 seconds to answer, and 1 minute for the game. A memorization timeout counts as wrong and opens a practice grid."
+    ],
+    "missing_picture": [
+      "Remember the pictures shown first.",
+      "Tap the one new picture that was not shown.",
+      "Three correct answers advance. Three wrong answers reduce the difficulty.",
+      "You have 15 seconds per question and 1 minute for the game."
+    ],
     "names_faces": [
       "Meet each person at your own pace. Remember the name and face.",
       "The faces come back in a new order. Pick each name from four choices.",

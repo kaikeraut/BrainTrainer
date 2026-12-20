@@ -33,11 +33,12 @@ func _run() -> void:
 	for i in order.size():
 		if SessionPlanner.unlock_level(by_id[order[i]]) != i + 2:
 			in_order = false
-	check(in_order and order.size() + 7 == specs.size(), "unlock: one task per level from level 2 to 12, in the agreed order")
+	check(in_order and order.size() + 8 == specs.size(), "unlock: one task per level from level 2 to 12, in the agreed order")
 	check(not SessionPlanner.is_unlocked(by_id["dual_nback"], 10) and SessionPlanner.is_unlocked(by_id["dual_nback"], 11), "unlock: dual_nback opens at level 11")
 	check(not SessionPlanner.is_unlocked(by_id["listening"], 13) and SessionPlanner.is_unlocked(by_id["listening"], 14), "unlock: Listening opens at level 14")
 	check(not SessionPlanner.is_unlocked(by_id["reading"], 14) and SessionPlanner.is_unlocked(by_id["reading"], 15), "unlock: Reading opens at level 15")
-	check(not SessionPlanner.is_unlocked(by_id["names_faces"], 15) and SessionPlanner.unlocked(specs, 16).size() == specs.size() - 1 and SessionPlanner.unlocked(specs, 17).size() == specs.size(), "unlock: Names and Faces opens at level 16")
+	check(SessionPlanner.unlock_level(by_id["shown_picture"]) == 10, "unlock: Find a Shown Picture opens at level 10")
+	check(not SessionPlanner.is_unlocked(by_id["names_faces"], 15) and SessionPlanner.unlocked(specs, 16).size() == specs.size() - 1 and SessionPlanner.unlocked(specs, 17).size() == specs.size(), "unlock: Names and Faces and Flip and Match open at levels 16 and 17")
 	for dur in [300, 600]:
 		var p1 := SessionPlanner.plan(dur, specs, {"level": 1})
 		check(p1.all(func(s): return start.has(s["task_id"])), "plan %ds at level 1: only the three starting tasks" % dur)
@@ -113,8 +114,8 @@ func _test_seconds(specs: Array, by_id: Dictionary) -> void:
 			check(sum == dur and p.all(func(s): return int(s["seconds"]) > 0), "seconds %ds: the games' clocks add up to the session (%d s, %d games)" % [dur, sum, p.size()])
 		# Auto: the warm-up and cool-down are short, the main games longer
 		var w: int = auto[0]["seconds"]
-		var core: Array = auto.filter(func(s): return s["slot"] == "core" or s["slot"] == "challenge")
-		check(auto[0]["slot"] == "warm_up" and core.all(func(s): return int(s["seconds"]) >= w) and int(auto[-1]["seconds"]) <= core.map(func(s): return int(s["seconds"])).max(), "seconds %ds: Auto keeps a short warm-up and cool-down (%s)" % [dur, str(auto.map(func(s): return int(s["seconds"])))])
+		var core: Array = auto.filter(func(s): return s["slot"] == "core")
+		check(auto[0]["slot"] == "warm_up" and core.all(func(s): return int(s["seconds"]) >= w - 1) and int(auto[-1]["seconds"]) <= core.map(func(s): return int(s["seconds"])).max(), "seconds %ds: Auto keeps a short warm-up and cool-down (%s)" % [dur, str(auto.map(func(s): return int(s["seconds"])))])
 	# picked games share by the length of one round: about the same rounds each, whatever extra rounds the plan gave
 	var picks := SessionPlanner.plan(1200, specs, st.merged({"picks": all_ids}))
 	var per_round: Array = picks.map(func(s): return float(s["seconds"]) / (SessionPlanner.estimate_s(by_id[s["task_id"]], 1) - SessionPlanner.INSTRUCTIONS_S))

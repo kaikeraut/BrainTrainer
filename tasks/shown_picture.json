@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "id": "shown_picture",
+  "version": 2,
+  "name": "Find a Shown Picture",
+  "description": "Remember the pictures, then select all of them after they shuffle.",
+  "instructions": [
+    "Remember the pictures shown first.",
+    "Tap Ready, then select every picture you saw. One wrong tap ends the question.",
+    "You have up to 15 seconds to memorize and 15 more to answer. A memorization timeout counts as wrong and opens a practice answer grid.",
+    "Three correct answers advance. Three wrong answers reduce the difficulty."
+  ],
+  "reminder": "Select every picture you remember seeing.",
+  "targets": {
+    "primary": [
+      "1.1.1.2"
+    ],
+    "secondary": [
+      "1.1.4.1"
+    ]
+  },
+  "pattern": "5.2",
+  "no_assessment": true,
+  "generator": {
+    "type": "visual_memory_shown",
+    "params": {}
+  },
+  "difficulty": {
+    "dimensions": {
+      "stage": {
+        "type": "int",
+        "min": 1,
+        "max": 9,
+        "start": 1,
+        "step": 1,
+        "label": "Memory difficulty"
+      }
+    },
+    "order": [
+      "stage"
+    ],
+    "weights": {
+      "stage": 1
+    }
+  },
+  "stimulus": {
+    "modalities": [
+      "visual"
+    ],
+    "exposure_ms": 0,
+    "inter_trial_ms": 500,
+    "notes": "Two to ten pictures in four to twenty-four tiles."
+  },
+  "input": {
+    "type": "choice",
+    "timeout_ms": 15000,
+    "open_after_ms": 0,
+    "devices": [
+      "touch",
+      "mouse",
+      "keyboard"
+    ]
+  },
+  "response": {
+    "type": "choice",
+    "scoring": "match",
+    "partial_credit": false
+  },
+  "measures": {
+    "primary": "accuracy",
+    "secondary": [],
+    "error_types": [
+      "wrong_choice",
+      "omission"
+    ],
+    "anticipation_ms": 0,
+    "success": {
+      "rule": "correct"
+    }
+  },
+  "training": {
+    "trials_per_round": 2,
+    "rounds": 4,
+    "practice_trials": 0,
+    "practice_every_play": false,
+    "adaptation": {
+      "scope": "trial",
+      "harder_after": 3,
+      "easier_after": 3,
+      "min_trials_before_change": 0
+    },
+    "feedback": {
+      "immediate": true,
+      "show_correct_answer": true,
+      "sound": true,
+      "end_of_round_summary": true
+    },
+    "confidence_overlay": false
+  },
+  "presentations": [
+    {
+      "id": "memory_board",
+      "scene": "res://presentations/shown_picture.tscn",
+      "name": "Picture grid",
+      "default": true,
+      "params": {}
+    }
+  ],
+  "metadata": {
+    "typical_trial_s": 25,
+    "min_run_s": 60,
+    "tags": [
+      "memory",
+      "visual",
+      "v2"
+    ],
+    "paradigm": "Visual memory selection",
+    "unlock": {
+      "level": 10
+    },
+    "changelog": [
+      "1: initial",
+      "2: approved artwork, multi-picture answers and timed phases"
+    ]
+  }
+}
