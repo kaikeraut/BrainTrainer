@@ -190,7 +190,7 @@ func _round8() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var errs := errlog.take()
-	check(ids.size() == 17 and made == ids.size() * 6 and drew.size() == made and sized and errs.is_empty(), "pictures: all %d games in the manifest draw a tile at 40, 48 and 64, faded or not, with no error (%d of %d drew) %s" % [ids.size(), drew.size(), made, errs])
+	check(ids.size() == 18 and made == ids.size() * 6 and drew.size() == made and sized and errs.is_empty(), "pictures: all %d games in the manifest draw a tile at 40, 48 and 64, faded or not, with no error (%d of %d drew) %s" % [ids.size(), drew.size(), made, errs])
 	flow.queue_free()
 
 	# Games (mockup 2), at Level 9: Profile's 7 groups in Profile's order; each game

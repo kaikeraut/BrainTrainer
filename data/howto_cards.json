@@ -92,6 +92,12 @@
       "Right? It comes back after 3 days, then after 7 days. Wrong? You see the pair again, and it starts over tomorrow.",
       "Right all 3 times, and the pair is yours to keep. Do well, and you learn more new pairs each day."
     ],
+    "flip_match": [
+      "Turn over two cards to look for a pair.",
+      "Matching pictures stay face up. Remember the places of the others.",
+      "Find every pair in as few turns as possible. A perfect board earns 1,000.",
+      "Bigger boards have up to 10 pairs. Look closely for small differences."
+    ],
     "names_faces": [
       "Meet each person at your own pace. Remember the name and face.",
       "The faces come back in a new order. Pick each name from four choices.",

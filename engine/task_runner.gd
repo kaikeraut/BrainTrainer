@@ -602,6 +602,10 @@ func _run_training(first_run: bool) -> void:
 					_last_round_info["catch"] = tally
 			break
 		var acc := tally_score(tally) if cg else float(ok) / float(tpr)
+		if spec.id == "flip_match":
+			if played == 0:
+				break
+			acc = FlipMatch.efficiency(rows.slice(-played))
 		var before_round := spec.composite(engine.d)
 		var ch := {} if spec.id == "names_faces" and played != tpr else engine.on_round(acc)
 		if not ch.is_empty():
@@ -1041,6 +1045,12 @@ func _trial(index: int, round_index: int, practice: bool, ask_conf: bool = false
 		"options_n": (window["options"] as Array).size() if window["options"] is Array else 0,   # round 9: the luck of a random tap (PlayScore)
 	}
 	m.merge(cc)
+	if spec.id == "flip_match":
+		var total := int(stim.item_count)
+		m.pairs = total if sc.correct else 0
+		m.turns = maxi(total, int(raw.get("turns", total)))
+		m.credit = float(m.pairs) / m.turns
+		sc.credit = m.credit
 	if stim.has("listen_s"):   # v2 item 4: how long the message took to hear
 		m["listen_s"] = stim["listen_s"]
 	if stim.has("passage"):
@@ -1113,6 +1123,13 @@ func _summary() -> Dictionary:
 		"play_score": PlayScore.of_rows(spec, rows),   # round 9 (16 Dec): 0 to 1000, -1 with no answers
 	}
 	var longest := -1.0
+	if spec.id == "flip_match":
+		s.accuracy = FlipMatch.efficiency(rows)
+		s.pairs = 0
+		s.turns = 0
+		for row in rows:
+			s.pairs += int(row.pairs)
+			s.turns += int(row.turns)
 	var longest_read := 0
 	for m in rows:
 		if m.has("read_sentences"):

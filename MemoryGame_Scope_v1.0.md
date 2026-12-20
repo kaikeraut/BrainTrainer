@@ -312,3 +312,5 @@ The full table is produced in phase 1.
 | 2026-12-20 | Version 1.6.0, Android version code 14 | Players can add profile photos and earn rank frames. Levels advance more slowly while existing players keep their progress. |
 | 2026-12-20 | V2 item 7 built, Names and Faces at level 16 | Twelve illustrated portraits with fresh name and fact assignments. Four names, then names and facts for four, six or eight people. Two consecutive complete rounds at 80% or higher move up one stage, below 50% moves down one. Each question counts equally. The first play sets the starting score. |
 | 2026-12-20 | Version 1.7.0, Android version code 15 | Names and Faces opens at level 16. |
+| 2026-12-20 | V2 item 8 built, Flip and Match at level 17 | Find 3, 6, 8 or 10 fruit pairs. Score equals 1,000 times pairs divided by turns across completed boards. A board at 80% or above moves up one stage, below 50% moves down one. Unfinished boards do not count. |
+| 2026-12-20 | Version 1.8.0, Android version code 16 | Flip and Match opens at level 17. |

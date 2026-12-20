@@ -27,6 +27,8 @@ static func of_rows(spec: TaskSpec, rows: Array) -> int:
 	var items := answers(spec, rows)
 	if items.is_empty():
 		return -1
+	if spec.id == "flip_match":
+		return roundi(MAX_SCORE * FlipMatch.efficiency(rows))
 	return clampi(roundi(1000.0 * level(items)), 0, MAX_SCORE)
 
 

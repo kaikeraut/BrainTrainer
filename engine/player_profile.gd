@@ -283,7 +283,7 @@ func start_point(spec: TaskSpec, ease_steps: int) -> Dictionary:
 		else DifficultyEngine.rebuilt_memory(spec, typed)   # a save from before round 9
 	var e := DifficultyEngine.new(spec, typed, mem)
 	# Preserve a group's stage across sessions until the player earns a change.
-	if spec.id != "names_faces":
+	if spec.id not in ["names_faces", "flip_match"]:
 		e.start_ease(ease_steps)
 	return {"state": e.d.duplicate(), "memory": e.memory()}
 

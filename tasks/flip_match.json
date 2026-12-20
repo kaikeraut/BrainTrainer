@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "id": "flip_match",
+  "version": 1,
+  "name": "Flip and Match",
+  "description": "Remember where each picture is and find every pair.",
+  "instructions": [
+    "Turn over two cards at a time.",
+    "Match all the pairs in as few turns as possible."
+  ],
+  "reminder": "Find every pair in as few turns as possible.",
+  "targets": {
+    "primary": [
+      "1.1.4.1"
+    ],
+    "secondary": [
+      "1.1.4.2"
+    ]
+  },
+  "pattern": "5.2",
+  "no_assessment": true,
+  "generator": {
+    "type": "flip_match",
+    "params": {}
+  },
+  "difficulty": {
+    "dimensions": {
+      "stage": {
+        "type": "int",
+        "min": 1,
+        "max": 4,
+        "start": 1,
+        "step": 1,
+        "label": "Board size"
+      }
+    },
+    "order": [
+      "stage"
+    ],
+    "weights": {
+      "stage": 1
+    }
+  },
+  "stimulus": {
+    "modalities": [
+      "visual"
+    ],
+    "exposure_ms": 0,
+    "inter_trial_ms": 500,
+    "notes": "3, 6, 8 or 10 pairs."
+  },
+  "input": {
+    "type": "choice",
+    "timeout_ms": 0,
+    "open_after_ms": 0,
+    "devices": [
+      "touch",
+      "mouse",
+      "keyboard"
+    ]
+  },
+  "response": {
+    "type": "choice",
+    "scoring": "match",
+    "partial_credit": true
+  },
+  "measures": {
+    "primary": "accuracy",
+    "secondary": [],
+    "error_types": [
+      "wrong_choice",
+      "anticipation"
+    ],
+    "anticipation_ms": 0,
+    "success": {
+      "rule": "correct"
+    }
+  },
+  "training": {
+    "trials_per_round": 1,
+    "rounds": 2,
+    "practice_trials": 0,
+    "practice_every_play": false,
+    "adaptation": {
+      "scope": "round",
+      "round_harder_accuracy": 0.8,
+      "round_easier_accuracy": 0.5
+    },
+    "feedback": {
+      "immediate": true,
+      "show_correct_answer": true,
+      "sound": true,
+      "end_of_round_summary": true
+    },
+    "confidence_overlay": false
+  },
+  "presentations": [
+    {
+      "id": "board",
+      "scene": "res://presentations/flip_match.tscn",
+      "name": "Fruit cards",
+      "default": true,
+      "params": {}
+    }
+  ],
+  "metadata": {
+    "typical_trial_s": 25,
+    "min_run_s": 45,
+    "tags": [
+      "memory",
+      "visual",
+      "v2"
+    ],
+    "paradigm": "Picture pair matching",
+    "unlock": {
+      "level": 17
+    },
+    "changelog": [
+      "1: initial"
+    ]
+  }
+}

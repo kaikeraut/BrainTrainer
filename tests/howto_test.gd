@@ -39,7 +39,7 @@ func _run() -> void:
 	Profile.reset_for_test()
 	var manifest = JSON.parse_string(FileAccess.get_file_as_string("res://tasks/manifest.json"))
 	ids = (manifest.get("tasks", []) + manifest.get("daily", [])) if manifest is Dictionary else []
-	check(ids.size() == 18 and ids.has("names_faces"), "the manifest lists 18 games with cards including Names and Faces")
+	check(ids.size() == 19 and ids.has("names_faces"), "the manifest lists 19 games with cards including Names and Faces")
 	errlog.take()
 	_test_words()
 	await _test_pictures()

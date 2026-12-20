@@ -275,3 +275,7 @@ Run `tests/levels_test.tscn` for progression, migration, photo and screen checks
 ## Version 1.7.0 - Names and Faces (20 Dec)
 
 Avadhan 1.7.0 (Android version code 15) introduces Names and Faces at level 16. Players match illustrated faces to names, then facts. Run `tests/names_faces_test.tscn` to exercise all four stages.
+
+## Version 1.8.0 - Flip and Match (20 Dec)
+
+Avadhan 1.8.0 (Android version code 16) adds Flip and Match at level 17. Find 3, 6, 8 or 10 pairs in as few turns as possible. Only completed boards count toward the score.

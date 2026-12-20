@@ -176,7 +176,7 @@ static func _name_value(name: String, value: String) -> HBoxContainer:
 
 static func _skill_title(sk: String, game_id: String) -> String:
 	var title := Tasks.skill_name(sk)
-	if game_id in ["listening", "reading", "names_faces"]:
+	if game_id in ["listening", "reading", "names_faces", "flip_match"]:
 		title += " · " + Tasks.get_spec(game_id).display_name
 	return title
 
