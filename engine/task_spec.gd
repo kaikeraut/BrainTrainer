@@ -3,6 +3,8 @@ extends RefCounted
 ## Wraps one TaskSpec JSON (schema/taskspec.schema.json). Read-only accessors
 ## plus the value-reference resolution described in design/03_taskspec_schema.md.
 
+const PICTURE_GAMES := ["shown_picture", "missing_picture"]
+
 var data: Dictionary = {}
 var path: String = ""
 var band: String = ""   # the age band this copy was made for (with_band); "" for the spec as written

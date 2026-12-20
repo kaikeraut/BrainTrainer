@@ -87,7 +87,7 @@ func _drive(spec: TaskSpec, pdef: Dictionary) -> void:
 func _respond_when_ready(pres: Node, state: Dictionary) -> void:
 	var t := 0.0
 	while state["alive"] and not pres.is_accepting() and t < 30.0:
-		if pres.spec_ref.id == "shown_picture" and is_instance_valid(pres.ready_button) and pres.ready_button.visible:
+		if pres.spec_ref.id in TaskSpec.PICTURE_GAMES and is_instance_valid(pres.ready_button) and pres.ready_button.visible:
 			pres.ready_button.pressed.emit()
 		await get_tree().process_frame
 		t += get_process_delta_time()

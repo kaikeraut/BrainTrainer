@@ -15,8 +15,10 @@ var paused := false
 var practice := false
 var shown: Array
 var tiles: Array
+var targets: Array
 var picks: Array
-var wrong_id := -1
+var wrong_index := -1
+var find_new := false
 var opened_us := 0
 var stage := 1
 var panel: VBoxContainer
@@ -29,6 +31,28 @@ var area: CenterContainer
 var picture_feedback := ""
 
 
+func instruction_extra() -> Control:
+	if spec_ref.id != "missing_picture":
+		return null
+	var example := UI.vbox(6)
+	for step in [["Remember these", [0, 3]], ["The watermelon is new", [0, 3, 5, 0]]]:
+		example.add_child(UI.label(step[0], "Muted"))
+		var row := UI.hbox(6)
+		example.add_child(row)
+		for id in step[1]:
+			var card := PanelContainer.new()
+			var fill := Color("#b4f4e6") if id == 5 else CREAM
+			card.add_theme_stylebox_override("panel", UIStyle.box(fill, 10))
+			var image := TextureRect.new()
+			image.texture = load("res://ui/shown_picture/%d.svg" % id)
+			image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			image.custom_minimum_size = Vector2.ONE * UIStyle.px(54)
+			card.add_child(image)
+			row.add_child(card)
+	return example
+
+
 func present(stimulus: Dictionary, difficulty: Dictionary) -> int:
 	if is_instance_valid(panel):
 		remove_child(panel)
@@ -36,8 +60,10 @@ func present(stimulus: Dictionary, difficulty: Dictionary) -> int:
 	stage = int(difficulty.get("stage", 1))
 	shown = stimulus.shown
 	tiles = stimulus.tiles
+	targets = stimulus.accepted
 	picks = []
-	wrong_id = -1
+	wrong_index = -1
+	find_new = spec_ref.id == "missing_picture"
 	practice = false
 	panel = UI.vbox(8)
 	add_child(panel)
@@ -115,15 +141,18 @@ func _begin_shuffle() -> void:
 	_render()
 
 
-func _choose(id: int) -> void:
+func _choose(index: int) -> void:
+	if index < 0:
+		return
+	var id := int(tiles[index])
 	if phase != Phase.ANSWER or paused or picks.has(id):
 		return
-	if not shown.has(id):
-		wrong_id = id
+	if not targets.has(id):
+		wrong_index = index
 		_finish_answer([id])
 		return
 	picks.append(id)
-	if picks.size() == shown.size():
+	if picks.size() == targets.size():
 		_finish_answer(picks)
 	else:
 		_update_time()
@@ -148,7 +177,7 @@ func show_feedback(result: Dictionary, _mode: String) -> void:
 		picture_feedback = "Practice complete · timeout already counted"
 	elif result.correct:
 		picture_feedback = "Correct"
-	elif wrong_id >= 0:
+	elif wrong_index >= 0:
 		picture_feedback = "Wrong picture"
 	else:
 		picture_feedback = "Answer timed out"
@@ -182,7 +211,7 @@ func sim_respond(items: Array) -> void:
 	for id in items:
 		if not is_accepting():
 			break
-		_choose(int(id))
+		_choose(tiles.find(int(id)))
 
 
 func _render() -> void:
@@ -192,7 +221,9 @@ func _render() -> void:
 	ready_button.visible = phase == Phase.STUDY
 	clock.visible = phase in [Phase.STUDY, Phase.ANSWER]
 	var pictures := shown if phase == Phase.STUDY else tiles
-	board.columns = 2 if pictures.size() in [2, 4] and phase != Phase.STUDY else (3 if pictures.size() <= 9 else 4)
+	board.columns = 2 if pictures.size() == 4 else (3 if pictures.size() <= 9 else 4)
+	if find_new:
+		board.columns = [2, 3, 4, 3, 3, 4][stage - 1]
 	if phase == Phase.STUDY:
 		board.columns = mini(shown.size(), 3) if shown.size() <= 6 else 4
 	if phase in [Phase.STUDY, Phase.ANSWER, Phase.FEEDBACK]:
@@ -201,7 +232,7 @@ func _render() -> void:
 			tile.set_meta("picture", id)
 			tile.tooltip_text = NAMES[id]
 			tile.disabled = phase != Phase.ANSWER
-			tile.pressed.connect(_choose.bind(id))
+			tile.pressed.connect(_choose.bind(board.get_child_count()))
 			var image := TextureRect.new()
 			image.texture = load("res://ui/shown_picture/%d.svg" % id)
 			image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -218,8 +249,8 @@ func _render() -> void:
 func _mark_tiles() -> void:
 	for tile in board.get_children():
 		var id := int(tile.get_meta("picture"))
-		var mark := picks.has(id) or (phase == Phase.FEEDBACK and shown.has(id))
-		var wrong := phase == Phase.FEEDBACK and wrong_id == id
+		var mark := picks.has(id) or (phase == Phase.FEEDBACK and targets.has(id))
+		var wrong := phase == Phase.FEEDBACK and wrong_index == tile.get_index()
 		var fill := Color("#ffc3c9") if wrong else (Color("#b4f4e6") if mark else CREAM)
 		var border := Color("#ed5565") if wrong else (Color("#5eead4") if mark else Color("#ffda93"))
 		for state in ["normal", "hover", "pressed", "disabled"]:
@@ -260,9 +291,12 @@ func _update_time() -> void:
 		label += "  " + UI.clock_text(maxf(remaining, 0.0))
 		clock.set_value(clampf(remaining / LIMIT, 0.0, 1.0))
 	heading.text = label
-	detail.text = "Stage %d / 9" % stage
+	detail.text = "Stage %d / %d" % [stage, 6 if find_new else 9]
 	if phase == Phase.ANSWER:
-		detail.text += "   ·   %d/%d selected" % [picks.size(), shown.size()]
+		var progress := "%d/%d selected" % [picks.size(), targets.size()]
+		if find_new:
+			progress = "New pictures: " + progress
+		detail.text += "   \u00b7   " + progress
 
 
 func show_completion(summary: Dictionary) -> void:

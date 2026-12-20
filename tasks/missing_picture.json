@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "id": "missing_picture",
+  "version": 1,
+  "name": "Find the Missing Picture",
+  "description": "Remember the pictures, then select every new picture.",
+  "instructions": [
+    "Remember the pictures, then tap Ready. Familiar pictures may repeat.",
+    "Tap every new picture. A familiar picture ends the question as wrong.",
+    "You have one minute. Each phase lasts up to 15 seconds. Missing Ready counts as wrong and opens a practice grid."
+  ],
+  "reminder": "Select all the pictures you did not see.",
+  "targets": {
+    "primary": [
+      "1.1.1.2"
+    ],
+    "secondary": [
+      "1.1.4.1"
+    ]
+  },
+  "pattern": "5.2",
+  "no_assessment": true,
+  "generator": {
+    "type": "visual_memory_missing",
+    "params": {}
+  },
+  "difficulty": {
+    "dimensions": {
+      "stage": {
+        "type": "int",
+        "min": 1,
+        "max": 6,
+        "start": 1,
+        "step": 1,
+        "label": "Memory difficulty"
+      }
+    },
+    "order": [
+      "stage"
+    ],
+    "weights": {
+      "stage": 1
+    }
+  },
+  "stimulus": {
+    "modalities": [
+      "visual"
+    ],
+    "exposure_ms": 0,
+    "inter_trial_ms": 500,
+    "notes": "Remember two to seven pictures and find one to five new pictures in four to twenty-four tiles."
+  },
+  "input": {
+    "type": "choice",
+    "timeout_ms": 15000,
+    "open_after_ms": 0,
+    "devices": [
+      "touch",
+      "mouse",
+      "keyboard"
+    ]
+  },
+  "response": {
+    "type": "choice",
+    "scoring": "match",
+    "partial_credit": false
+  },
+  "measures": {
+    "primary": "accuracy",
+    "secondary": [],
+    "error_types": [
+      "wrong_choice",
+      "omission"
+    ],
+    "anticipation_ms": 0,
+    "success": {
+      "rule": "correct"
+    }
+  },
+  "training": {
+    "trials_per_round": 2,
+    "rounds": 4,
+    "practice_trials": 0,
+    "practice_every_play": false,
+    "adaptation": {
+      "scope": "trial",
+      "harder_after": 3,
+      "easier_after": 3,
+      "min_trials_before_change": 0
+    },
+    "feedback": {
+      "immediate": true,
+      "show_correct_answer": true,
+      "sound": true,
+      "end_of_round_summary": true
+    },
+    "confidence_overlay": false
+  },
+  "presentations": [
+    {
+      "id": "memory_board",
+      "scene": "res://presentations/shown_picture.tscn",
+      "name": "Picture grid",
+      "default": true,
+      "params": {}
+    }
+  ],
+  "metadata": {
+    "typical_trial_s": 25,
+    "min_run_s": 60,
+    "tags": [
+      "memory",
+      "visual",
+      "v2"
+    ],
+    "paradigm": "Visual memory exclusion",
+    "unlock": {
+      "level": 10
+    },
+    "changelog": [
+      "1: initial"
+    ]
+  }
+}

@@ -97,7 +97,7 @@ func hold() -> void:
 	if aborted or held:
 		return
 	held = true
-	if spec != null and spec.id == "shown_picture":
+	if spec != null and spec.id in TaskSpec.PICTURE_GAMES:
 		presentation.set_trial_paused(true)
 		return
 	if _in_trial:
@@ -109,7 +109,7 @@ func release() -> void:
 	if not held:
 		return
 	held = false
-	if spec != null and spec.id == "shown_picture":
+	if spec != null and spec.id in TaskSpec.PICTURE_GAMES:
 		presentation.set_trial_paused(false)
 	_released.emit()
 
@@ -999,7 +999,7 @@ func _trial(index: int, round_index: int, practice: bool, ask_conf: bool = false
 		return {}
 	if interrupted:
 		return {"void": true}
-	if spec != null and spec.id == "shown_picture":
+	if spec != null and spec.id in TaskSpec.PICTURE_GAMES:
 		highest_picture_stage = maxi(highest_picture_stage, int(d.stage))
 	var onset_us: int = int(onset_v)
 	stimulus_shown.emit(run_id, index, onset_us)
@@ -1130,7 +1130,7 @@ func _summary() -> Dictionary:
 		"active_s": snappedf(active_ms / 1000.0, 0.1), "answered": answered,
 		"play_score": PlayScore.of_rows(spec, rows),   # round 9 (16 Dec): 0 to 1000, -1 with no answers
 	}
-	if spec != null and spec.id == "shown_picture":
+	if spec != null and spec.id in TaskSpec.PICTURE_GAMES:
 		s["correct_questions"] = correct
 		s["wrong_questions"] = n - correct
 		s["timeouts"] = int(errors.get("omission", 0))
