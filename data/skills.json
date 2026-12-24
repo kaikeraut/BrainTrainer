@@ -688,7 +688,7 @@
       "leaf": true,
       "status": "v2",
       "canonical": "1.4.4",
-      "tasks": [],
+      "tasks": ["analogical_reasoning"],
       "note": ""
     },
     {
@@ -1088,7 +1088,7 @@
       "leaf": true,
       "status": "v2",
       "canonical": "1.7.1",
-      "tasks": [],
+      "tasks": ["vocabulary"],
       "note": ""
     },
     {

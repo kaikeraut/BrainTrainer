@@ -24,7 +24,9 @@ func _build() -> void:
 
 	var runs := Store.read_all("task_runs")
 	var trials := Store.read_all("trials")
-	_skills(col, runs, Reports.trials_by_run(trials))
+	var by_run := Reports.trials_by_run(trials)
+	_skills(col, runs, by_run)
+	_reassessments(col, runs, by_run, b)
 	_minutes(col, runs, trials, b)
 	_felt(col, b)
 
@@ -41,6 +43,26 @@ func _build() -> void:
 
 
 # ---- Your skills and Practise next (round 9, 16 Dec) ----
+
+func _reassessments(col: VBoxContainer, runs: Array, by_run: Dictionary, bias: int) -> void:
+	var tests := Store.read_all("assessments")
+	var current := Tasks.rows_in_band(tests)
+	var card: VBoxContainer
+	for spec in SkillView.unlock_order(Tasks.all()):
+		var latest := ScoreHistory.latest_reassessment(spec, current, tests, runs, by_run, bias)
+		if latest == "":
+			continue
+		if card == null:
+			card = UI.card(col, "Card", 8)
+			card.add_child(UI.label("Latest reassessments", "Subheading"))
+			card.add_child(UI.label("These results are separate from your recent play averages.", "Small", true))
+		else:
+			card.add_child(UI.divider())
+		var row := UI.vbox(3)
+		row.add_child(UI.label(spec.display_name, "Body", true))
+		row.add_child(UI.label(latest, "Small", true))
+		card.add_child(UI.tap_area(row, _open_game.bind(SkillView.first_skill(spec), spec.id), 48))
+
 
 func _skills(col: VBoxContainer, runs: Array, by_run: Dictionary) -> void:
 	var card := UI.card(col, "Card", 8)
@@ -133,6 +155,11 @@ func _open_game(sk: String, game_id: String) -> void:
 
 # ---- Minutes trained (mockup 3) ----
 
+var minutes_body: VBoxContainer
+var minutes_days: Dictionary
+var minutes_bias: int
+
+
 func _minutes(col: VBoxContainer, runs: Array, trials: Array, b: int) -> void:
 	var card := UI.card(col, "Card", 8)
 	var head := UI.hbox(8)
@@ -144,8 +171,18 @@ func _minutes(col: VBoxContainer, runs: Array, trials: Array, b: int) -> void:
 	seg.custom_minimum_size.x = UIStyle.px(150)
 	head.add_child(seg)
 	card.add_child(head)
+	minutes_body = UI.vbox(8)
+	card.add_child(minutes_body)
+	minutes_days = Reports.seconds_by_day(runs, trials, b)
+	minutes_bias = b
+	_fill_minutes(minutes_body, minutes_days, b)
+
+
+func _fill_minutes(card: VBoxContainer, by_day: Dictionary, b: int) -> void:
+	for child in card.get_children():
+		card.remove_child(child)
+		child.queue_free()
 	card.add_child(UI.label("Time spent in games and assessments each %s, not counting pauses." % ("week" if range_all else "day"), "Small", true))
-	var by_day := Reports.seconds_by_day(runs, trials, b)
 	var chart := UICharts.DayBars.new()
 	var tr := 0.0
 	var asm := 0.0
@@ -203,7 +240,7 @@ func _minutes(col: VBoxContainer, runs: Array, trials: Array, b: int) -> void:
 
 func _on_range(i: int) -> void:
 	range_all = i == 1
-	_build.call_deferred()
+	_fill_minutes(minutes_body, minutes_days, minutes_bias)
 
 
 # ---- How you felt (16 Dec, sketch A) ----

@@ -306,6 +306,23 @@ static func divider() -> Control:
 	return c
 
 
+# Remember list positions for this app run, separately for each player and game.
+static var _positions := {}
+
+
+static func _remember_position(scroll: ScrollContainer, key: String) -> void:
+	_positions[key] = scroll.scroll_vertical
+
+
+static func _restore_position(scroll: ScrollContainer, offset: int) -> void:
+	# Wait for wrapped labels and the scroll range to finish layout.
+	var tree := scroll.get_tree()
+	await tree.process_frame
+	await tree.process_frame
+	if is_instance_valid(scroll) and scroll.is_inside_tree() and scroll.scroll_vertical == 0:
+		scroll.scroll_vertical = offset
+
+
 static func screen(root: Control, tab: String = "", top_pad: float = 24.0) -> VBoxContainer:
 	## Full-screen scaffold: dark ground, a scrolling column with 20 px side padding
 	## and, for the main screens, the bottom tab bar. Returns the column.
@@ -320,6 +337,14 @@ static func screen(root: Control, tab: String = "", top_pad: float = 24.0) -> VB
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	outer.add_child(scroll)
+	var page := root.scene_file_path.get_file().get_basename()
+	if page in ["games", "reports", "profile", "skill", "assess", "settings", "choose_games", "which_games", "main"]:
+		var key := str(Profile.player.get("id", "")) + "/" + page
+		if page == "skill":
+			key += "/" + BackNav.skill_game_id + "/" + BackNav.skill_id
+		scroll.tree_exiting.connect(_remember_position.bind(scroll, key), CONNECT_ONE_SHOT)
+		if _positions.get(key, 0) > 0:
+			_restore_position(scroll, int(_positions[key]))
 	var m := MarginContainer.new()
 	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	m.add_theme_constant_override("margin_left", UIStyle.px(20))

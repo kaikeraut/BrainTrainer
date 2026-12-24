@@ -92,6 +92,9 @@ func _streak_pill() -> Control:
 	pill.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var row := UI.hbox(6)
 	pill.add_child(row)
+	var last := str(Profile.progression.get("last_session_day", ""))
+	if last != "" and last < Time.get_date_string_from_unix_time(Time.get_unix_time_from_datetime_string(Time.get_date_string_from_system()) - 86400):
+		Profile.refresh_streak()
 	var days := int(Profile.progression.get("streak_days", 0))
 	row.add_child(UI.icon("flame", UIStyle.PROGRESS if days > 0 else UIStyle.FAINT, 18))
 	row.add_child(UI.label("%d day streak" % days if days > 0 else "No streak yet", "Small"))

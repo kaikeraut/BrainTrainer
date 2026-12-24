@@ -9,7 +9,7 @@ extends Node
 ##   D  task played 3 times -> one-line reminder with a "Go" button (first plays show "Start");
 ##      ending there leaves the new check-up at 0 parts
 ##   F  free play from Games (13 Dec): Stroop, "Another round" once, then "Done" -> summary;
-##      XP and difficulty saved, no session count or streak, summary's Done opens Games
+##      XP and difficulty saved, no session count, same-day streak unchanged, summary's Done opens Games
 ##   G  round 8 (15 Dec): a training session ended before its first answer -> straight back
 ##      Home; nothing stored or counted (no session or game row, session count, streak)
 ##   H  round 8: Choose games with two picked games and a 1-minute session -> each picked
@@ -111,8 +111,8 @@ class SessionDriver extends Node:
 				clock_seen = false
 				Profile.pending_session = {"mode": "free_play", "task_id": "stroop_gonogo"}
 			"G":
-				# yesterday's session, so a counted session today would move the streak
-				Profile.progression["last_session_day"] = Time.get_datetime_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400).substr(0, 10)
+				# Simulate a last play yesterday to check that leaving before play does not count.
+				Profile.progression["last_session_day"] = Time.get_date_string_from_unix_time(Time.get_unix_time_from_datetime_string(Time.get_date_string_from_system()) - 86400)
 				Profile.save_state()
 				before = {"sessions": Profile.sessions_count, "streak": int(Profile.progression.get("streak_days", 0)),
 					"day": str(Profile.progression["last_session_day"]), "xp": int(Profile.progression.get("xp", 0))}

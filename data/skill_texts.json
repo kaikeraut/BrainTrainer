@@ -36,6 +36,7 @@
       "name": "Reasoning",
       "skills": [
         "1.4.2",
+        "1.4.4",
         "1.4.7"
       ]
     },
@@ -48,6 +49,10 @@
         "1.5.2",
         "1.5.4"
       ]
+    },
+    {
+      "name": "Language",
+      "skills": ["1.7.1"]
     },
     {
       "name": "Visuospatial Ability",
@@ -401,6 +406,34 @@
         "Checking your change"
       ],
       "in_avadhan": "Number Sprint checks and challenges this skill. Now and then two numbers appear instead of a sum, and you tap the larger one. Mental Arithmetic also comes from Number Sprint, so the two show the same numbers."
+    },
+    "1.7.1": {
+      "name": "Vocabulary",
+      "one_line": "Understanding word meanings",
+      "what": "You recognise how words are similar or opposite in meaning.",
+      "why": "Knowing several ways to express an idea helps you find the right word.",
+      "where": [
+        "Reading a story",
+        "Writing an email",
+        "Describing a feeling",
+        "Following instructions",
+        "Choosing a precise term"
+      ],
+      "in_avadhan": "Vocabulary checks this skill. Choose a word with a similar or opposite meaning."
+    },
+    "1.4.4": {
+      "name": "Analogical Reasoning",
+      "one_line": "Recognising matching relationships",
+      "what": "You notice the link between two things and apply it to another pair.",
+      "why": "Recognising a familiar relationship can help you understand a new situation.",
+      "where": [
+        "Learning how a tool works",
+        "Comparing two plans",
+        "Explaining a new idea",
+        "Reading a map key",
+        "Applying a familiar recipe to new ingredients"
+      ],
+      "in_avadhan": "Analogical Reasoning checks this skill. Use the link in the first pair to complete the second pair."
     },
     "1.9.6": {
       "name": "Numerical Patterns",

@@ -104,6 +104,18 @@
       "Pick all the words you saw in 15 seconds. One extra word ends recall.",
       "Each sort counts once. Recall counts once. Difficulty changes between sets."
     ],
+    "vocabulary": [
+      "Read the instruction above the word. It changes as you play.",
+      "Happy and glad are similar. Happy and sad are opposites.",
+      "Pick one of four words in 10 seconds.",
+      "After a miss, read the definition. Three right in a row moves you up a stage. Three misses move you down."
+    ],
+    "analogical_reasoning": [
+      "Look at how the first two words are linked.",
+      "A bird lives in a nest. A bee lives in a hive.",
+      "Choose the missing word in 15 seconds.",
+      "After a miss, read the explanation. Three right in a row moves you up a stage. Three misses move you down."
+    ],
     "number_patterns": [
       "Look for a rule connecting the numbers.",
       "In 2, 4, 6, 8, the next number is 10. Add 2 each time.",

@@ -448,6 +448,8 @@ func run() -> Dictionary:
 	# START + INSTRUCTIONS (full text for the first plays, then a one-line reminder)
 	presentation.setup(spec, pres.get("params", {}))
 	_labels = (pres.get("params", {}) as Dictionary).get("option_labels", {})
+	if spec.generator_type() == "word_choices":
+		_gen_ctx.decks = Profile.question_decks.get(spec.id, {}).duplicate(true)
 	var plays := Profile.run_count(spec.id)
 	var first_run := plays == 0
 	if mode == "training":
@@ -470,6 +472,11 @@ func run() -> Dictionary:
 	# COMPLETION
 	var summary := _summary()
 	summary["out_of_time"] = out_of_time
+	# Keep the unused questions even when the player ends a session early.
+	if _gen_ctx.has("decks") and not rows.is_empty():
+		Profile.question_decks[spec.id] = _gen_ctx.decks.duplicate(true)
+		if aborted:
+			Profile.save_state()
 	# 18 Dec: a game whose time ran out before its first scored answer (in practice) keeps
 	# the level and play count it had
 	if not aborted and not (out_of_time and rows.is_empty()):

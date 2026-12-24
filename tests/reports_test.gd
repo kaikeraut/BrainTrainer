@@ -28,6 +28,16 @@ func _run() -> void:
 	_test_stopped_games()
 	_test_units()
 	_test_minutes()
+	var days := Reports.seconds_by_day([
+		{"ended_at":"2026-12-20 20:00:00", "mode":"assessment", "active_s":30},
+		{"ended_at":"2026-12-22 02:00:00", "mode":"training", "active_s":40},
+		{"ended_at":"2026-12-23 02:00:00", "mode":"training", "active_s":20},
+		{"ended_at":"2026-12-24 02:00:00", "mode":"training", "active_s":0}
+	], [], 330)
+	check(Profile.streak_for_days(days, "2026-12-24").streak_days == 3, "yesterday keeps a three-day streak")
+	days["2026-12-24"] = true
+	check(Profile.streak_for_days(days, "2026-12-24").streak_days == 4, "today extends the streak")
+	check(Profile.streak_for_days(days, "2026-12-26").streak_days == 0, "missing a full day breaks the streak")
 	_test_setting_words()
 	_test_every_change()
 	_test_mental_rotation_edition()
@@ -38,6 +48,7 @@ func _run() -> void:
 	_test_score_history()
 	_test_plain_lines()
 	await _test_score_pages()
+	await _test_games_scroll()
 	print("")
 	if failures.is_empty():
 		print("ALL PASSED")
@@ -239,7 +250,7 @@ func _test_skill_texts() -> void:
 	var n := 0
 	for g in Tasks.skill_groups():
 		n += (g["skills"] as Array).size()
-	check(n == 27 and Tasks.skill_groups().size() == 7, "skill texts: 27 skills in 7 groups including Semantic Memory, Numerical Patterns and Estimation")
+	check(n == 29 and Tasks.skill_groups().size() == 8, "skill texts: 29 skills in 8 groups including Language")
 	for sid in Tasks.primary_skills():
 		var t := Tasks.skill_text(sid)
 		if t.is_empty() or (t["where"] as Array).size() != 5:
@@ -464,6 +475,26 @@ func _test_plain_lines() -> void:
 		check(ls.size() == spec.dims().size() and ls.all(func(l): return str(l["title"]) != "" and str(l["now"]).contains(" now · ")), "plain lines: every setting of %s has a line" % spec.display_name)
 
 
+func _test_games_scroll() -> void:
+	var games: Node = load("res://ui/games.tscn").instantiate()
+	add_child(games)
+	for frame in 4:
+		await get_tree().process_frame
+	var scroll := games.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
+	scroll.scroll_vertical = 320
+	var offset := scroll.scroll_vertical
+	games.queue_free()
+	await get_tree().process_frame
+	games = load("res://ui/games.tscn").instantiate()
+	add_child(games)
+	for frame in 4:
+		await get_tree().process_frame
+	scroll = games.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
+	check(offset > 0 and scroll.scroll_vertical == offset, "returning to Games keeps the scroll position")
+	games.queue_free()
+	await get_tree().process_frame
+
+
 func _test_score_pages() -> void:
 	## Reports' Your skills and Practise next, and the game page's two graphs, with saved plays.
 	Store.set_base_dir("user://test_reports_scores_%d" % int(Time.get_unix_time_from_system()))
@@ -474,13 +505,31 @@ func _test_score_pages() -> void:
 	var ss := Tasks.get_spec("spatial_span")
 	Store.append("assessments", {"id": "t1", "task_id": "spatial_span", "ts": "2026-11-30 02:00:00", "raw_score": 3.0, "direction": "higher_better", "play_score": 365})
 	Profile.difficulty_state["spatial_span"] = {"state": {"span": 4, "isi_ms": 800, "grid": 3}, "reach": ss.composite({"span": 4, "isi_ms": 800, "grid": 3})}
+	Store.append("assessments", {"id":"t2", "task_id":"spatial_span", "ts":"2026-12-21 08:00:00", "is_baseline":false, "raw_score":4.0, "direction":"higher_better", "play_score":610})
+	var latest := SkillView.day_text("2026-12-21 08:00:00", SkillView.bias()) + " · 610 / 1000"
+	var profile_page: Node = load("res://ui/profile.tscn").instantiate()
+	add_child(profile_page)
+	await get_tree().process_frame
+	check(_texts(profile_page).has("Latest reassessment · " + latest), "profile shows the latest reassessment")
+	profile_page.queue_free()
 	var page: Node = load("res://ui/reports.tscn").instantiate()
 	add_child(page)
 	await get_tree().process_frame
 	var t := _texts(page)
+	check(t.has("Latest reassessments") and t.has(latest), "reports show the reassessment separately")
 	check(t.has("Your skills") and t.has("Score out of 1000: the average of your last 3 plays. Difficulty reached beside it. Arrows: since 2 weeks ago. Tap a game to see more."), "reports: Your skills comes first, with its line from the mockup")
 	check(t.find("Your skills") < t.find("Minutes trained") if t.has("Minutes trained") else t.find("Your skills") >= 0, "reports: Your skills sits above the minutes")
 	check(t.has("520") and t.has("Going well") and t.has("Practise more"), "reports: Spatial Span's score is 520, and the tags show")
+	var scroll := page.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
+	for frame in 3:
+		await get_tree().process_frame
+	scroll.scroll_vertical = 160
+	var offset := scroll.scroll_vertical
+	for index in [1, 0]:
+		page._on_range(index)
+		for frame in 3:
+			await get_tree().process_frame
+		check(offset > 0 and is_instance_valid(scroll) and scroll.scroll_vertical == offset, "minutes range keeps scroll position")
 	var pn := t.find("Practise next")
 	check(pn >= 0 and pn + 2 < t.size() and t[pn + 1] == "Number Sprint" and t[pn + 2] == "Your lowest score right now.", "reports: Practise next names the lowest score (Number Sprint)")
 	check(not t.any(func(s): return str(s).begins_with("Starting point:") or str(s).begins_with("In training:")), "reports: the per-game cards moved out")

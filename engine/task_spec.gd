@@ -4,7 +4,7 @@ extends RefCounted
 ## plus the value-reference resolution described in design/03_taskspec_schema.md.
 
 const PICTURE_GAMES := ["shown_picture", "missing_picture"]
-const MINUTE_GAMES := ["shown_picture", "missing_picture", "group_it", "number_patterns", "number_estimation"]
+const MINUTE_GAMES := ["shown_picture", "missing_picture", "group_it", "number_patterns", "number_estimation", "vocabulary", "analogical_reasoning"]
 
 var data: Dictionary = {}
 var path: String = ""

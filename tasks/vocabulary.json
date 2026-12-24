@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "id": "vocabulary",
+  "version": 1,
+  "name": "Vocabulary",
+  "description": "Choose a word with a similar or opposite meaning.",
+  "instructions": [
+    "Read the instruction above the word. It changes as you play.",
+    "Happy and glad are similar. Happy and sad are opposites.",
+    "Pick one of four words in 10 seconds.",
+    "After a miss, read the definition. Three right in a row moves you up a stage. Three misses move you down."
+  ],
+  "reminder": "Choose a word with a similar or opposite meaning.",
+  "targets": {
+    "primary": [
+      "1.7.1"
+    ],
+    "secondary": []
+  },
+  "pattern": "5.2",
+  "no_assessment": true,
+  "generator": {
+    "type": "word_choices",
+    "params": {
+      "bank": "vocabulary"
+    }
+  },
+  "difficulty": {
+    "dimensions": {
+      "stage": {
+        "type": "int",
+        "min": 1,
+        "max": 10,
+        "start": 1,
+        "step": 1,
+        "label": "Stage"
+      }
+    },
+    "order": [
+      "stage"
+    ],
+    "weights": {
+      "stage": 1
+    }
+  },
+  "stimulus": {
+    "modalities": [
+      "visual"
+    ],
+    "exposure_ms": 0,
+    "inter_trial_ms": 500,
+    "notes": "Choose a word with a similar or opposite meaning."
+  },
+  "input": {
+    "type": "choice",
+    "timeout_ms": 10000,
+    "open_after_ms": 0,
+    "devices": [
+      "touch",
+      "mouse",
+      "keyboard"
+    ]
+  },
+  "response": {
+    "type": "choice",
+    "scoring": "match",
+    "partial_credit": false
+  },
+  "measures": {
+    "primary": "accuracy",
+    "secondary": [],
+    "error_types": [
+      "wrong_choice",
+      "omission"
+    ],
+    "anticipation_ms": 0,
+    "success": {
+      "rule": "correct"
+    }
+  },
+  "training": {
+    "trials_per_round": 2,
+    "rounds": 4,
+    "practice_trials": 0,
+    "practice_every_play": false,
+    "adaptation": {
+      "scope": "trial",
+      "harder_after": 3,
+      "easier_after": 3,
+      "min_trials_before_change": 0
+    },
+    "feedback": {
+      "immediate": true,
+      "show_correct_answer": true,
+      "sound": true,
+      "end_of_round_summary": true
+    },
+    "confidence_overlay": false
+  },
+  "presentations": [
+    {
+      "id": "timed_choices",
+      "scene": "res://presentations/timed_choices.tscn",
+      "name": "Vocabulary",
+      "default": true,
+      "params": {}
+    }
+  ],
+  "metadata": {
+    "typical_trial_s": 8,
+    "min_run_s": 60,
+    "tags": [
+      "language",
+      "v2"
+    ],
+    "paradigm": "Choose a word with a similar or opposite meaning.",
+    "unlock": {
+      "level": 14
+    },
+    "changelog": [
+      "1: initial"
+    ]
+  }
+}

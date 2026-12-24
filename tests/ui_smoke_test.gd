@@ -190,10 +190,10 @@ func _round8() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var errs := errlog.take()
-	check(ids.size() == 23 and made == ids.size() * 6 and drew.size() == made and sized and errs.is_empty(), "pictures: all %d games in the manifest draw a tile at 40, 48 and 64, faded or not, with no error (%d of %d drew) %s" % [ids.size(), drew.size(), made, errs])
+	check(ids.size() == 25 and made == ids.size() * 6 and drew.size() == made and sized and errs.is_empty(), "pictures: all %d games in the manifest draw a tile at 40, 48 and 64, faded or not, with no error (%d of %d drew) %s" % [ids.size(), drew.size(), made, errs])
 	flow.queue_free()
 
-	# Games (mockup 2), at Level 9: Profile's 7 groups in Profile's order; each game
+	# Games (mockup 2), at Level 9: Profile's 8 groups in Profile's order; each game
 	# once, in the group of its first main skill; in unlock order inside a group
 	Profile.progression["level"] = 9
 	# a 390 px phone (720 x 1600) with the app's theme, which doesn't reach the
@@ -221,7 +221,7 @@ func _round8() -> void:
 		for spec in SkillView.unlock_order(Tasks.games()):   # v2 item 3: Pair Review too
 			if (g["skills"] as Array).has(SkillView.first_skill(spec)):
 				want_names.append(spec.display_name)
-	check(want_heads.size() == 7 and heads == want_heads, "games: the 7 group headings, in Profile's order %s" % [heads])
+	check(want_heads.size() == 8 and heads == want_heads, "games: the 8 group headings, in Profile's order %s" % [heads])
 	var once := want_names.size() == Tasks.games().size()
 	for spec in Tasks.games():
 		once = once and seen_names.count(spec.display_name) == 1

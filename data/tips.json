@@ -18,6 +18,8 @@
     "dual_task": "Check the letter first, then the number, in the same order every time.",
     "flip_match": "Try a new card first. If you remember its partner, turn that one over next.",
     "group_it": "Picture each item as you sort it. Think back through the groups during recall.",
+    "vocabulary": "Check whether you need a similar word or an opposite before reading the choices.",
+    "analogical_reasoning": "Say the first pair as a short sentence. Try the same sentence with the next word.",
     "number_patterns": "Compare nearby numbers first. If the steps vary, check for two alternating rules.",
     "number_estimation": "Estimate one section of the dots, then think about how many sections would fill the screen.",
     "shown_picture": "Say the picture names silently while looking at the grid.",

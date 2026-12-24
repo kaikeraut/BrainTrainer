@@ -11,7 +11,7 @@ extends Control
 ## Modes (Profile.pending_session.mode): "training" (default, planned and timed),
 ## "assessment" (parts of one task's series) and "free_play" (13 Dec: one game from
 ## the Games list, a round at a time until Done; XP and difficulty count as in
-## training, but no check-in, clock, assessment part, session count or streak).
+## training, but no check-in, clock, assessment part, session count).
 ## v2 item 2 (17 Dec): a Start session opens with Word Recall's words (before an assessment
 ## part too) and, when its games are done, asks for them back before the scores
 ## (WordRecall, WordRecallPanel). Ending early skips the asking, and nothing of it is saved.
@@ -706,8 +706,8 @@ func _on_round_started(_run_id: String, ri: int, _d: Dictionary) -> void:
 
 func _on_trial_scored(_run_id: String, _index: int, m: Dictionary) -> void:
 	answered += 1
+	Profile.touch_streak()   # Every mode counts once per local day, including across midnight.
 	if answered == 1 and session_mode == "training":
-		Profile.touch_streak()   # round 8 (15 Dec): a session counts from its first answer
 		Profile.bump_session()
 	if m.get("practice", false):
 		return

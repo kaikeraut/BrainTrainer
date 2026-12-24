@@ -282,6 +282,14 @@ static func _build(id: String) -> Array:
 				var ink := text if x == 7 else accent
 				out.append(["rect", Rect2(x-4, 12, 8, 8), 2.0, ink])
 				out.append(["dot", Vector2(x, 6), 3.0, ink])
+		"vocabulary":
+			for side in [-1, 1]:
+				out.append(_l([Vector2(12,7),Vector2(12+side*4,5),Vector2(12+side*9,5),Vector2(12+side*9,17),Vector2(12+side*4,17),Vector2(12,19),Vector2(12,7)], text if side < 0 else accent, 1.8))
+		"analogical_reasoning":
+			for y in [7,17]:
+				out.append(["dot", Vector2(5,y), 2.5, text])
+				out.append(_l([Vector2(10,y),Vector2(20,y)], accent, 2))
+				out.append(_l([Vector2(16,y-4),Vector2(20,y),Vector2(16,y+4)], accent, 2))
 		"number_patterns":
 			for i in 3:
 				out.append(["rect", Rect2(3 + 7*i, 15 - 5*i, 4, 5 + 5*i), 1.0, text if i == 2 else accent])

@@ -85,7 +85,8 @@ func _build() -> void:
 				card.add_child(UI.divider())
 			var spec: TaskSpec = open[i]
 			var now := ScoreHistory.average_last(ScoreHistory.plays(spec, runs, by_run))
-			card.add_child(_game_row(spec, rows, now, ScoreHistory.start_score(spec, tests, runs, by_run), b))
+			var latest := ScoreHistory.latest_reassessment(spec, rows, tests, runs, by_run, b)
+			card.add_child(_game_row(spec, rows, now, ScoreHistory.start_score(spec, tests, runs, by_run), b, latest))
 	var locked: Array = ordered.filter(func(spec): return not Profile.is_unlocked(spec.id))
 	if not locked.is_empty():
 		_locked_line(col, locked)
@@ -181,7 +182,7 @@ static func _skill_title(sk: String, game_id: String) -> String:
 	return title
 
 
-func _game_row(spec: TaskSpec, rows: Array, now: float, start: int, b: int) -> Control:
+func _game_row(spec: TaskSpec, rows: Array, now: float, start: int, b: int, latest: String) -> Control:
 	## [picture][main skill, its one line, "Also trains ...", the scores, difficulty reached][>]
 	var sk := SkillView.first_skill(spec)
 	var t := Tasks.skill_text(sk)
@@ -198,6 +199,8 @@ func _game_row(spec: TaskSpec, rows: Array, now: float, start: int, b: int) -> C
 		var sl := UI.label(str(st["text"]), "Small", true)
 		sl.add_theme_color_override("font_color", _status_color(str(st["kind"])))
 		v.add_child(sl)
+	if latest != "":
+		v.add_child(UI.label("Latest reassessment · " + latest, "Small", true))
 	if Profile.difficulty_state.has(spec.id):
 		var reach := float(Profile.difficulty_state[spec.id]["reach"])
 		var br := UI.hbox(12)
@@ -258,13 +261,16 @@ func _locked_line(col: VBoxContainer, locked: Array) -> void:
 	var chev := UI.icon("chevron_down" if locked_open else "chevron", UIStyle.MUTED, 18)
 	chev.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(chev)
+	var details := UI.vbox(10)
+	details.visible = locked_open
 	card.add_child(UI.tap_area(row, func():
 		locked_open = not locked_open
-		_build.call_deferred(), 44))
-	if not locked_open:
-		return
+		details.visible = locked_open
+		chev.kind = "chevron_down" if locked_open else "chevron"
+		chev.queue_redraw(), 44))
+	card.add_child(details)
 	for spec in locked:
-		card.add_child(UI.divider())
+		details.add_child(UI.divider())
 		var r := UI.hbox(10)
 		var sk := SkillView.first_skill(spec)
 		var nl := UI.label(Tasks.skill_name(sk), "Body", true)
@@ -272,7 +278,7 @@ func _locked_line(col: VBoxContainer, locked: Array) -> void:
 		var gl := UI.label("%s · Level %d" % [spec.display_name, SessionPlanner.unlock_level(spec)], "Small")
 		gl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r.add_child(gl)
-		card.add_child(UI.tap_area(r, func(): _open_skill(sk, spec.id), 44))
+		details.add_child(UI.tap_area(r, func(): _open_skill(sk, spec.id), 44))
 
 
 func _open_skill(sk: String, game_id: String) -> void:

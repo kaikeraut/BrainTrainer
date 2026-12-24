@@ -34,6 +34,7 @@ const GROUP_COLOR := {
 	"Processing Speed": Color("#C9A227"),
 	"Executive Function": Color("#E76624"),
 	"Reasoning": Color("#5B6FF0"),
+	"Language": Color("#58D8C0"),
 	"Visuospatial Ability": Color("#1F9E6E"),
 	"Numerical Ability": Color("#F08CB4"),
 }

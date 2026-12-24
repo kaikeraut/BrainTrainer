@@ -5,6 +5,7 @@ extends Node
 ## nobody chosen it holds an empty player and writes nothing.
 
 var player: Dictionary = {}
+var question_decks: Dictionary = {}   # game -> stage -> remaining word question indices
 var difficulty_state: Dictionary = {}   # task_id -> {state, reach, updated_at, undo, pointer} (undo and pointer: round 9, DifficultyEngine.memory)
 var run_counts: Dictionary = {}         # task_id -> int
 var progression: Dictionary = {}
@@ -28,6 +29,7 @@ func _ready() -> void:
 
 func load_state() -> void:
 	var s := Store.load_json("state")
+	question_decks = s.get("question_decks", {})
 	if s.is_empty():
 		player = {"id": Store.uuid(), "created_at": Store.now(), "display_name": "", "settings": {}}
 		difficulty_state = {}
@@ -46,13 +48,14 @@ func load_state() -> void:
 		sessions_count = int(s.get("sessions_count", 0))
 		assessment_series = s.get("assessment_series", {})
 		task_bands = s.get("task_bands", {})
-		if Levels.migrate(progression):
+		var repaired := refresh_streak()
+		if Levels.migrate(progression) or repaired:
 			save_state()
 
 
 func save_state() -> void:
 	Store.save_json("state", {
-		"player": player, "difficulty_state": difficulty_state,
+		"player": player, "difficulty_state": difficulty_state, "question_decks": question_decks,
 		"run_counts": run_counts, "progression": progression,
 		"howto_seen": howto_seen_at,
 		"ability_cache": ability_cache, "assessment_meta": assessment_meta,
@@ -381,12 +384,38 @@ func add_points(p: int) -> void:
 	save_state()
 
 
+static func streak_for_days(days: Dictionary, today: String) -> Dictionary:
+	var cursor := Time.get_unix_time_from_datetime_string(today)
+	if not days.has(today):
+		cursor -= 86400
+	var last := Time.get_date_string_from_unix_time(cursor)
+	var count := 0
+	while days.has(Time.get_date_string_from_unix_time(cursor)):
+		count += 1
+		cursor -= 86400
+	return {"streak_days": count, "last_session_day": last if count else ""}
+
+
+func refresh_streak() -> bool:
+	# Repair older profiles using the same local activity dates as Minutes trained.
+	var runs := Store.read_all("task_runs")
+	var trials := Store.read_all("trials") if runs.any(func(r): return not r.has("active_s")) else []
+	var days := Reports.seconds_by_day(runs, trials, SkillView.bias())
+	if days.is_empty():
+		return false   # A legacy profile may only have its saved streak.
+	var result := streak_for_days(days, Time.get_date_string_from_system())
+	if progression.get("last_session_day", "") == result.last_session_day and int(progression.get("streak_days", 0)) == result.streak_days:
+		return false
+	progression.merge(result, true)
+	return true
+
+
 func touch_streak() -> void:
-	var today := Store.now().substr(0, 10)
+	var today := Time.get_date_string_from_system()
 	var last := str(progression.get("last_session_day", ""))
 	if last == today:
 		return
-	var yesterday := Time.get_datetime_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400).substr(0, 10)
+	var yesterday := Time.get_date_string_from_unix_time(Time.get_unix_time_from_datetime_string(today) - 86400)
 	progression["streak_days"] = int(progression.get("streak_days", 0)) + 1 if last == yesterday else 1
 	progression["last_session_day"] = today
 	save_state()

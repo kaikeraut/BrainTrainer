@@ -1,0 +1,62 @@
+[
+  [
+    [[["Bird","Nest"],["Bee","Hive"],["Rabbit","Burrow"],["Horse","Stable"],["Dog","Kennel"]],"Each animal is paired with its home."],
+    [[["Cow","Shed"],["Spider","Web"],["Ant","Anthill"],["Pig","Sty"],["Hen","Coop"]],"Each animal is paired with its shelter."],
+    [[["Lion","Den"],["Horse","Stable"],["Bee","Hive"],["Eagle","Eyrie"],["Pig","Sty"]],"Each animal is paired with a place it lives."],
+    [[["Nest","Bird"],["Kennel","Dog"],["Anthill","Ant"],["Stable","Horse"],["Sty","Pig"]],"Each shelter is paired with its animal."]
+  ],
+  [
+    [[["Pen","Write"],["Scissors","Cut"],["Broom","Sweep"],["Needle","Sew"],["Key","Unlock"]],"Each tool is paired with its main use."],
+    [[["Brush","Paint"],["Spade","Dig"],["Glue","Stick"],["Ruler","Measure"],["Eraser","Erase"]],"Each item is paired with what it helps you do."],
+    [[["Fan","Cool"],["Knife","Slice"],["Whistle","Signal"],["Camera","Photograph"],["Comb","Untangle"]],"Each object is paired with its purpose."],
+    [[["Burrow","Rabbit"],["Kennel","Dog"],["Stable","Horse"],["Hive","Bee"],["Coop","Hen"]],"Each home is paired with the animal that lives there."]
+  ],
+  [
+    [[["Hot","Cold"],["Up","Down"],["Inside","Outside"],["Before","After"],["Open","Closed"]],"Each pair has opposite meanings."],
+    [[["Early","Late"],["Loud","Quiet"],["Heavy","Light"],["Wide","Narrow"],["Young","Old"]],"Each word leads to its opposite."],
+    [[["Push","Pull"],["Buy","Sell"],["Start","Finish"],["Give","Take"],["Enter","Exit"]],"Each action is paired with its reverse."],
+    [[["Unlocking","Key"],["Sewing","Needle"],["Painting","Brush"],["Digging","Spade"],["Sweeping","Broom"]],"Match each task to its tool."]
+  ],
+  [
+    [[["Big","Large"],["Small","Tiny"],["Happy","Glad"],["Fast","Quick"],["Silent","Quiet"]],"Both words in each pair mean nearly the same thing."],
+    [[["Begin","Start"],["End","Finish"],["Help","Assist"],["Hide","Conceal"],["Fix","Repair"]],"Each pair describes the same action."],
+    [[["Brave","Bold"],["Clever","Smart"],["Simple","Easy"],["Pretty","Beautiful"],["Angry","Mad"]],"Each pair has similar meanings."],
+    [[["Victory","Defeat"],["Joy","Sorrow"],["Truth","Falsehood"],["Safety","Danger"],["Freedom","Captivity"]],"Each pair contrasts two opposite ideas."]
+  ],
+  [
+    [[["Seat belt","Car"],["Page","Book"],["Petal","Flower"],["Space bar","Keyboard"],["Rung","Ladder"]],"Each part belongs to the whole on its right."],
+    [[["Finger","Hand"],["Branch","Tree"],["Sleeve","Shirt"],["Roof","House"],["Handlebar","Bicycle"]],"Each part belongs to the object on its right."],
+    [[["Chapter","Novel"],["Stanza","Poem"],["Scene","Play"],["Track","Album"],["Quarter","Year"]],"Each section belongs to a larger whole."],
+    [[["Permit","Allow"],["Gather","Collect"],["Purchase","Buy"],["Depart","Leave"],["Reply","Answer"]],"Each word is followed by a synonym."]
+  ],
+  [
+    [[["Teacher","School"],["Doctor","Hospital"],["Chef","Kitchen"],["Pilot","Cockpit"],["Farmer","Field"]],"Each person is paired with a usual workplace."],
+    [[["Judge","Courtroom"],["Librarian","Library"],["Sailor","Ship"],["Actor","Stage"],["Baker","Bakery"]],"Each job is paired with a place of work."],
+    [[["Mechanic","Garage"],["Astronomer","Observatory"],["Miner","Mine"],["Astronaut","Spacecraft"],["Lifeguard","Pool"]],"Match each occupation to its workplace."],
+    [[["Clock","Hand"],["Compass","Needle"],["Piano","Key"],["Bicycle","Handlebar"],["Camera","Lens"]],"Each object is followed by one of its parts."]
+  ],
+  [
+    [[["Timber","Table"],["Clay","Pot"],["Wool","Sweater"],["Flour","Bread"],["Wax","Candle"]],"Each material is used to make the item on its right."],
+    [[["Milk","Cheese"],["Grapes","Raisins"],["Wheat","Flour"],["Sugar cane","Sugar"],["Cotton","Thread"]],"Each raw ingredient is processed into the product."],
+    [[["Sand","Glass"],["Wheat","Pasta"],["Rubber","Tyre"],["Cocoa","Chocolate"],["Silk","Scarf"]],"Each raw material is used to make a product."],
+    [[["Carpenter","Saw"],["Tailor","Needle"],["Photographer","Camera"],["Barber","Razor"],["Painter","Brush"]],"Each professional uses the tool on the right."]
+  ],
+  [
+    [[["Friction","Wear"],["Eruption","Lava"],["Exertion","Sweat"],["Pollen","Sneezing"],["Drought","Water shortage"]],"Each process can produce the result on its right."],
+    [[["Rain","Puddles"],["Snowfall","Snowdrifts"],["Sunlight","Sunburn"],["Lightning","Thunder"],["Earthquake","Tremors"]],"Each natural cause can lead to the result shown."],
+    [[["Hunger","Eating"],["Thirst","Drinking"],["Fatigue","Rest"],["Chill","Shivering"],["Itch","Scratching"]],"Each feeling prompts a typical response."],
+    [[["Paper","Pulp"],["Bread","Flour"],["Cheese","Milk"],["Candle","Wax"],["Fabric","Yarn"]],"Each finished product is paired with a material used to make it."]
+  ],
+  [
+    [[["Fear","Terror"],["Anger","Rage"],["Joy","Ecstasy"],["Sadness","Despair"],["Surprise","Astonishment"]],"The second word is a stronger form of the first."],
+    [[["Justice","Fairness"],["Courage","Bravery"],["Patience","Tolerance"],["Loyalty","Faithfulness"],["Honesty","Truthfulness"]],"Each pair links closely related qualities."],
+    [[["Ignorance","Knowledge"],["Chaos","Order"],["Scarcity","Abundance"],["Doubt","Certainty"],["Optimism","Pessimism"]],"Each concept is paired with its opposite."],
+    [[["Vibration","Sound"],["Pollination","Seeds"],["Dehydration","Thirst"],["Melting","Liquid"],["Evaporation","Vapour"]],"Each process or condition can produce the result shown."]
+  ],
+  [
+    [[["Epilogue","Novel"],["Encore","Concert"],["Dessert","Meal"],["Checkmate","Chess"],["Finish line","Race"]],"Each first item typically comes at the end of the second."],
+    [[["Thermometer","Temperature"],["Barometer","Pressure"],["Odometer","Distance"],["Hygrometer","Humidity"],["Speedometer","Speed"]],"Each instrument measures the quantity on its right."],
+    [[["Cartographer","Map"],["Composer","Symphony"],["Architect","Blueprint"],["Poet","Sonnet"],["Sculptor","Statue"]],"Each creator is matched to a typical work."],
+    [[["Whisper","Shout"],["Breeze","Gale"],["Drizzle","Downpour"],["Dislike","Hatred"],["Annoyance","Fury"]],"Each pair moves from a milder form to a stronger one."]
+  ]
+]

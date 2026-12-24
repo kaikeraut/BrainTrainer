@@ -33,11 +33,11 @@ func _run() -> void:
 	for i in order.size():
 		if SessionPlanner.unlock_level(by_id[order[i]]) != i + 2:
 			in_order = false
-	check(in_order and order.size() + 12 == specs.size(), "unlock: one task per level from level 2 to 12, in the agreed order")
+	check(in_order and order.size() + 14 == specs.size(), "unlock: one task per level from level 2 to 12, in the agreed order")
 	check(not SessionPlanner.is_unlocked(by_id["dual_nback"], 10) and SessionPlanner.is_unlocked(by_id["dual_nback"], 11), "unlock: dual_nback opens at level 11")
 	check(not SessionPlanner.is_unlocked(by_id["listening"], 13) and SessionPlanner.is_unlocked(by_id["listening"], 14), "unlock: Listening opens at level 14")
 	check(not SessionPlanner.is_unlocked(by_id["reading"], 14) and SessionPlanner.is_unlocked(by_id["reading"], 15), "unlock: Reading opens at level 15")
-	var levels := {"group_it": 11, "number_patterns": 12, "number_estimation": 13}
+	var levels := {"group_it": 11, "number_patterns": 12, "number_estimation": 13, "vocabulary": 14, "analogical_reasoning": 15}
 	for id in levels:
 		check(not SessionPlanner.is_unlocked(by_id[id], levels[id] - 1) and SessionPlanner.is_unlocked(by_id[id], levels[id]), "%s opens at level %d" % [id, levels[id]])
 	check(SessionPlanner.unlock_level(by_id["missing_picture"]) == 10, "Find the Missing Picture opens at level 10")
@@ -122,8 +122,13 @@ func _test_seconds(specs: Array, by_id: Dictionary) -> void:
 		check(auto[0]["slot"] == "warm_up" and core.all(func(s): return int(s["seconds"]) >= w - 1) and int(auto[-1]["seconds"]) <= core.map(func(s): return int(s["seconds"])).max(), "seconds %ds: Auto keeps a short warm-up and cool-down (%s)" % [dur, str(auto.map(func(s): return int(s["seconds"])))])
 	# picked games share by the length of one round: about the same rounds each, whatever extra rounds the plan gave
 	var picks := SessionPlanner.plan(1200, specs, st.merged({"picks": all_ids}))
-	var per_round: Array = picks.map(func(s): return float(s["seconds"]) / (SessionPlanner.estimate_s(by_id[s["task_id"]], 1) - SessionPlanner.INSTRUCTIONS_S))
-	check(per_round.max() - per_round.min() < 0.05, "seconds: all %d picked games in 20 min get about the same rounds each (%.2f to %.2f)" % [picks.size(), per_round.min(), per_round.max()])
+	# The planner rounds cumulative boundaries to whole seconds. Each slot
+	# can differ from its proportional share by less than one second.
+	var lengths := picks.map(func(s): return SessionPlanner.estimate_s(by_id[s["task_id"]], 1) - SessionPlanner.INSTRUCTIONS_S)
+	var total_length: float = lengths.reduce(func(a, b): return a + b, 0.0)
+	for i in picks.size():
+		var ideal := 1200.0 * float(lengths[i]) / total_length
+		check(absf(float(picks[i].seconds) - ideal) < 1.0, "seconds: %s gets its proportional share within one second" % picks[i].task_id)
 	var three := SessionPlanner.plan(1200, specs, st.merged({"picks": ["spatial_span", "stroop_gonogo", "number_sprint"]}))
 	check(three.all(func(s): return float(s["seconds"]) > 3.0 * (SessionPlanner.estimate_s(by_id[s["task_id"]], 1) - SessionPlanner.INSTRUCTIONS_S)), "seconds: 3 picked games in 20 min get more than 3 rounds' time each (%s)" % str(three.map(func(s): return int(s["seconds"]))))
 

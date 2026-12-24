@@ -1,7 +1,7 @@
 extends Control
 ## Games (13 Dec): every game. An open game plays from here, a round at a time until
 ## Done (session mode "free_play"): difficulty carries on and XP counts as in
-## training, but it is not a session, so check-ups and the streak do not move.
+## training, but it is not a session, so check-ups do not move.
 ## Locked games say when they open. Reached from Home.
 ## Round 8 (15 Dec, mockup 2): in Profile's 7 groups, in Profile's order. Each game
 ## shows once, in the group of its first main skill (targets.primary[0]), with its
@@ -18,7 +18,7 @@ const FADE := Color(1, 1, 1, 0.55)
 func _ready() -> void:
 	var col := UI.screen(self, "", 30)
 	col.add_child(UI.header_row("Games", null, go_back))
-	col.add_child(UI.label("Play any unlocked game, one round at a time. Difficulty carries on from your sessions and you earn XP, but it doesn't count as a session.", "Muted", true))
+	col.add_child(UI.label("Play any unlocked game at your saved difficulty. You earn XP and keep your daily streak. Your training session count stays the same.", "Muted", true))
 	var left := SkillView.unlock_order(Tasks.games())
 	for g in Tasks.skill_groups():
 		var skills: Array = g["skills"]

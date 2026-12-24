@@ -12,15 +12,14 @@ config_version=5
 
 config/name="Avadhan"
 config/description="Avadhan: tune your mind. Short daily brain training, measured against yourself."
-config/version="1.9.0"
-config/quit_on_go_back=false
+config/version="1.10.1"
 run/main_scene="res://ui/launch.tscn"
+config/quit_on_go_back=false
 config/features=PackedStringArray("4.6", "GL Compatibility")
-config/icon="res://icon.svg"
 boot_splash/bg_color=Color(0.054902, 0.0745098, 0.12549, 1)
+boot_splash/stretch_mode=0
 boot_splash/image="res://ui/brand/splash_256.png"
-boot_splash/fullsize=false
-boot_splash/use_filter=true
+config/icon="res://icon.svg"
 
 [audio]
 

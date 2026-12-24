@@ -43,6 +43,12 @@ class DotField extends Control:
 func instruction_extra() -> Control:
 	var example := UI.vbox(8)
 	match spec_ref.id:
+		"vocabulary":
+			example.add_child(UI.label("Happy", "Title", true, HORIZONTAL_ALIGNMENT_CENTER))
+			example.add_child(UI.label("✓ Glad", "Subheading", false, HORIZONTAL_ALIGNMENT_CENTER))
+		"analogical_reasoning":
+			_pair_row(example, "Bird", "Nest")
+			_pair_row(example, "Bee", "Hive", true)
 		"group_it":
 			example.add_child(UI.label("Mango", "Title", true, HORIZONTAL_ALIGNMENT_CENTER))
 			example.add_child(UI.label("✓ Fruit", "Subheading", false, HORIZONTAL_ALIGNMENT_CENTER))
@@ -57,6 +63,30 @@ func instruction_extra() -> Control:
 			var level: Array = preload("res://engine/generators/number_estimation.gd").LEVELS[int(context.get("stage", 1)) - 1]
 			example.add_child(UI.label("%d–%d dots · %s seconds to look" % [level[0], level[1], str(level[2] / 1000.0)], "Muted", true, HORIZONTAL_ALIGNMENT_CENTER))
 	return example
+
+
+func _pair_row(parent: Control, left: String, right: String, highlight := false) -> Label:
+	var row := UI.hbox(6)
+	parent.add_child(row)
+	var word: Label
+	for i in 2:
+		if i == 1:
+			var arrow := UI.label("→", "Subheading")
+			arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			arrow.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			row.add_child(arrow)
+		var marked := highlight and i == 1
+		var frame := PanelContainer.new()
+		frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		frame.add_theme_stylebox_override("panel", UIStyle.box(Color("#123734") if marked else UIStyle.SURFACE_HI, 12, UIStyle.ACCENT if marked else UIStyle.BORDER, 1, 4, 9))
+		row.add_child(frame)
+		word = UI.label(right if i else left, "Subheading", true, HORIZONTAL_ALIGNMENT_CENTER)
+		word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		word.add_theme_font_size_override("font_size", UIStyle.px(16))
+		if marked:
+			word.add_theme_color_override("font_color", UIStyle.ACCENT)
+		frame.add_child(word)
+	return word
 
 
 func present(stimulus: Dictionary, difficulty: Dictionary) -> int:
@@ -82,6 +112,12 @@ func present(stimulus: Dictionary, difficulty: Dictionary) -> int:
 	panel.add_child(dots)
 	if trial.kind == "pattern":
 		_add_sequence()
+	elif trial.kind == "analogy":
+		var pairs := UI.vbox(10)
+		pairs.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+		panel.add_child(pairs)
+		_pair_row(pairs, trial.example[0], trial.example[1])
+		gap = _pair_row(pairs, trial.prompt, "?", true)
 	else:
 		prompt = UI.label(trial.prompt, "Title", true, HORIZONTAL_ALIGNMENT_CENTER)
 		prompt.add_theme_font_size_override("font_size", UIStyle.px(18 if trial.kind == "recall" else 25))
@@ -105,6 +141,12 @@ func present(stimulus: Dictionary, difficulty: Dictionary) -> int:
 		else:
 			tile.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tile.focus_mode = Control.FOCUS_ALL
+		if trial.kind in ["word", "analogy"]:
+			var font_size := 16 if str(option).length() <= 12 else 14
+			tile.add_theme_font_size_override("font_size", UIStyle.px(font_size))
+			for state in ["normal", "hover", "pressed", "hover_pressed"]:
+				var fill := UIStyle.SURFACE if state == "normal" else UIStyle.SURFACE_HI
+				tile.add_theme_stylebox_override(state, UIStyle.box(fill, 16, UIStyle.BORDER, 2, 3, 6))
 		choices.add_child(tile)
 	notice = UI.label("", "Body", true, HORIZONTAL_ALIGNMENT_CENTER)
 	notice.custom_minimum_size.y = UIStyle.px(50)
@@ -147,7 +189,7 @@ func _set_view(look: bool) -> void:
 	phase = Phase.LOOK if look else Phase.ANSWER
 	dots.visible = look
 	choices.visible = not look
-	if trial.kind != "pattern":
+	if trial.kind not in ["pattern", "analogy"]:
 		prompt.visible = not look
 	limit = float(trial.exposure_ms if look else trial.timeout_ms) / 1000.0
 	remaining = limit
@@ -217,8 +259,10 @@ func _mark(option: Variant, correct: bool) -> void:
 
 func show_feedback(result: Dictionary, _mode: String) -> void:
 	phase = Phase.FEEDBACK
-	remaining = 0.85 if result.correct else (3.0 if trial.kind == "pattern" else 2.0)
+	remaining = 0.85 if result.correct else (3.0 if trial.kind in ["pattern", "word", "analogy"] else 2.0)
 	clock.hide()
+	if trial.kind in ["word", "analogy"]:
+		progress_label.text = trial.label
 	var missed: bool = result.response.is_empty()
 	heading.text = "Time’s up" if missed else ("Correct" if result.correct else "Incorrect")
 	if not missed and not result.correct:
@@ -232,6 +276,11 @@ func show_feedback(result: Dictionary, _mode: String) -> void:
 		match trial.kind:
 			"sort":
 				notice.text = "%s belongs to %s." % [trial.prompt, trial.expected]
+			"word", "analogy":
+				if trial.kind == "analogy":
+					gap.text = trial.expected
+				if not result.correct:
+					notice.text = trial.rule
 			"pattern":
 				gap.text = str(trial.expected)
 				notice.text = trial.rule

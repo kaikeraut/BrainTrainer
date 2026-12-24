@@ -71,6 +71,16 @@ static func test_score(spec: TaskSpec, row: Dictionary, tests: Array, runs: Arra
 	return PlayScore.of_rows(spec, rows)
 
 
+static func latest_reassessment(spec: TaskSpec, current: Array, tests: Array, runs: Array, by_run: Dictionary, bias: int) -> String:
+	var own := SkillView.own_rows(spec, current)
+	if own.is_empty() or bool(own.back().get("is_baseline", own.size() == 1)):
+		return ""
+	var latest: Dictionary = own.back()
+	var score := test_score(spec, latest, tests, runs, by_run)
+	var day := SkillView.day_text(str(latest.ts), bias)
+	return "%s · %d / 1000" % [day, score] if score >= 0 else day
+
+
 static func start_score(spec: TaskSpec, tests: Array, runs: Array, by_run: Dictionary) -> int:
 	## The score of the game's first assessment that counts now (its starting point), or -1.
 	## A game with no assessment (v2 item 2, Word Recall): its first play's score.

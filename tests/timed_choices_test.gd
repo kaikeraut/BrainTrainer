@@ -19,11 +19,26 @@ func run() -> void:
 	get_tree().root.theme = UIStyle.theme()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2468
-	for id in ["group_it", "number_patterns", "number_estimation"]:
+	for id in ["group_it", "number_patterns", "number_estimation", "vocabulary", "analogical_reasoning"]:
 		var spec := Tasks.get_spec(id)
-		var generator = load("res://engine/generators/%s.gd" % id)
+		var generator = load("res://engine/generators/%s.gd" % spec.generator_type())
 		var top := int(spec.dims().stage.max)
+		var questions := {}
 		for stage in range(1, top + 1):
+			if spec.generator_type() == "word_choices":
+				var count := 30 if id == "vocabulary" else 20
+				var ctx := {}
+				for i in count:
+					if i == 7:
+						ctx = JSON.parse_string(JSON.stringify(ctx))
+					var q: Dictionary = generator.generate({"stage":stage}, spec.generator_params(), rng, ctx)
+					var key: String = str(q.get("example", q.label)) + q.prompt
+					check(not questions.has(key) and not q.rule.is_empty(), "unique question with explanation " + key)
+					questions[key] = true
+					check(q.options.size() == 4 and q.options.has(q.expected) and q.options.all(func(x): return q.options.count(x) == 1 and x != ""), "four distinct word choices")
+					check(q.timeout_ms == spec.data.input.timeout_ms, "matches answer clock")
+				check(ctx.decks[str(stage)].is_empty(), "stage deck exhausted")
+				continue
 			for run_index in 12:
 				var ctx := {}
 				var d := {"stage":stage}
@@ -61,7 +76,7 @@ func capture(name: String) -> void:
 
 func play(id: String, stage: int, training: bool) -> void:
 	Profile.reset_for_test()
-	Profile.progression.level = 13
+	Profile.progression.level = 15
 	Profile.set_game_picks([id])
 	for spec in Tasks.all():
 		Profile.assessment_meta[spec.id] = {"count":1, "ts":Store.now(), "sessions_count":Profile.sessions_count}
@@ -132,8 +147,10 @@ func play(id: String, stage: int, training: bool) -> void:
 				var bad = question.options.filter(func(value): return value != question.expected)[0]
 				p.sim_respond([bad])
 				check(session.current.rows.back().error_type == "wrong_choice", "wrong choice recorded")
-				if id == "number_patterns":
-					check(p.notice.text == question.rule, "explain the pattern")
+				if id in ["number_patterns", "vocabulary", "analogical_reasoning"]:
+					check(p.notice.text == question.rule and p.remaining == 3, "explain the miss")
+					if miss == 0:
+						await capture(id+"-feedback")
 				if id == "number_estimation":
 					check(p.notice.text.contains("Difference"), "show difference")
 			turns += 1
@@ -157,6 +174,8 @@ func play(id: String, stage: int, training: bool) -> void:
 		check(not p.is_accepting() and session.current.rows.back().credit == 0 and session.current.rows.back().error_type == "wrong_choice", "first extra word ends recall without credit")
 	session._process(session.time_left_s)
 	check(session.time_up and p.overlay.visible and session.points > 0 and session.current.rows.size() == turns, "expiry, results and points")
+	if id in ["vocabulary", "analogical_reasoning"]:
+		check(Profile.question_decks.get(id, {}).has(str(stage)), "saved question deck")
 	if not training:
 		await capture(id+"-summary")
 	# Finish the session, including the separate Word Recall step. Suppress only
@@ -173,6 +192,12 @@ func play(id: String, stage: int, training: bool) -> void:
 		UI._go_frame = Engine.get_process_frames() + 1
 		recall.main_button.pressed.emit()
 		await get_tree().process_frame
+	if id in ["vocabulary", "analogical_reasoning"]:
+		var remaining: int = Profile.question_decks[id][str(stage)].size()
+		Profile.load_state()
+		check(Profile.question_decks[id][str(stage)].size() == remaining, "deck survives profile reload")
+		var start := Profile.start_point(Tasks.get_spec(id), 2)
+		check(start.state.stage == (2 if training else stage - 1), "earned stage survives reload")
 	check(Profile.last_session_summary.get("session_id", "") == session.session_id, "overall summary saved")
 	session.queue_free()
 	await get_tree().process_frame

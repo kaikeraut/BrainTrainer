@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "id": "analogical_reasoning",
+  "version": 1,
+  "name": "Analogical Reasoning",
+  "description": "Use the link in the first pair to complete the second pair.",
+  "instructions": [
+    "Look at how the first two words are linked.",
+    "A bird lives in a nest. A bee lives in a hive.",
+    "Choose the missing word in 15 seconds.",
+    "After a miss, read the explanation. Three right in a row moves you up a stage. Three misses move you down."
+  ],
+  "reminder": "Use the link in the first pair to complete the second pair.",
+  "targets": {
+    "primary": [
+      "1.4.4"
+    ],
+    "secondary": []
+  },
+  "pattern": "5.2",
+  "no_assessment": true,
+  "generator": {
+    "type": "word_choices",
+    "params": {
+      "bank": "analogical_reasoning"
+    }
+  },
+  "difficulty": {
+    "dimensions": {
+      "stage": {
+        "type": "int",
+        "min": 1,
+        "max": 10,
+        "start": 1,
+        "step": 1,
+        "label": "Stage"
+      }
+    },
+    "order": [
+      "stage"
+    ],
+    "weights": {
+      "stage": 1
+    }
+  },
+  "stimulus": {
+    "modalities": [
+      "visual"
+    ],
+    "exposure_ms": 0,
+    "inter_trial_ms": 500,
+    "notes": "Use the link in the first pair to complete the second pair."
+  },
+  "input": {
+    "type": "choice",
+    "timeout_ms": 15000,
+    "open_after_ms": 0,
+    "devices": [
+      "touch",
+      "mouse",
+      "keyboard"
+    ]
+  },
+  "response": {
+    "type": "choice",
+    "scoring": "match",
+    "partial_credit": false
+  },
+  "measures": {
+    "primary": "accuracy",
+    "secondary": [],
+    "error_types": [
+      "wrong_choice",
+      "omission"
+    ],
+    "anticipation_ms": 0,
+    "success": {
+      "rule": "correct"
+    }
+  },
+  "training": {
+    "trials_per_round": 2,
+    "rounds": 4,
+    "practice_trials": 0,
+    "practice_every_play": false,
+    "adaptation": {
+      "scope": "trial",
+      "harder_after": 3,
+      "easier_after": 3,
+      "min_trials_before_change": 0
+    },
+    "feedback": {
+      "immediate": true,
+      "show_correct_answer": true,
+      "sound": true,
+      "end_of_round_summary": true
+    },
+    "confidence_overlay": false
+  },
+  "presentations": [
+    {
+      "id": "timed_choices",
+      "scene": "res://presentations/timed_choices.tscn",
+      "name": "Analogical Reasoning",
+      "default": true,
+      "params": {}
+    }
+  ],
+  "metadata": {
+    "typical_trial_s": 8,
+    "min_run_s": 60,
+    "tags": [
+      "reasoning",
+      "v2"
+    ],
+    "paradigm": "Use the link in the first pair to complete the second pair.",
+    "unlock": {
+      "level": 15
+    },
+    "changelog": [
+      "1: initial"
+    ]
+  }
+}
