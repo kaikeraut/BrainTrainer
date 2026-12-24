@@ -9,6 +9,8 @@ var question_decks: Dictionary = {}   # game -> stage -> remaining word question
 var difficulty_state: Dictionary = {}   # task_id -> {state, reach, updated_at, undo, pointer} (undo and pointer: round 9, DifficultyEngine.memory)
 var run_counts: Dictionary = {}         # task_id -> int
 var progression: Dictionary = {}
+var reward_history := Achievements.history([], {})
+var _legacy_seconds := {}
 var pending_session: Dictionary = {}    # handed from main menu to session scene
 var last_session_summary: Dictionary = {}
 var howto_seen_at: Dictionary = {}      # task_id -> when the how-to-play cards were first seen (round 8, 15 Dec)
@@ -28,13 +30,15 @@ func _ready() -> void:
 
 
 func load_state() -> void:
+	_legacy_seconds.clear()
+	reward_history = Achievements.history([], {})
 	var s := Store.load_json("state")
 	question_decks = s.get("question_decks", {})
 	if s.is_empty():
 		player = {"id": Store.uuid(), "created_at": Store.now(), "display_name": "", "settings": {}}
 		difficulty_state = {}
 		run_counts = {}
-		progression = {"xp": 0, "level": 1, "level_xp": 0, "streak_days": 0, "last_session_day": "", "unlocks": [], "achievements": []}
+		progression = {"curve_version": Levels.CURVE_VERSION, "xp": 0, "level": 1, "level_xp": 0, "streak_days": 0, "last_session_day": "", "unlocks": [], "achievements": []}
 		if Store.base_dir != "":
 			save_state()
 	else:
@@ -49,7 +53,10 @@ func load_state() -> void:
 		assessment_series = s.get("assessment_series", {})
 		task_bands = s.get("task_bands", {})
 		var repaired := refresh_streak()
-		if Levels.migrate(progression) or repaired:
+		var migrated := Levels.migrate(progression, Tasks.games())
+		if not Tasks.games().is_empty() and not Achievements.evaluate(self, Tasks, true).is_empty():
+			repaired = true
+		if migrated or repaired:
 			save_state()
 
 
@@ -196,7 +203,7 @@ func end_series(task_id: String) -> void:
 
 func is_unlocked(task_id: String) -> bool:
 	var spec := Tasks.get_spec(task_id)
-	return spec != null and SessionPlanner.is_unlocked(spec, level())
+	return spec != null and SessionPlanner.is_unlocked(spec, level(), progression.get("unlocks", []))
 
 
 func task_state(task_id: String) -> String:
@@ -226,7 +233,7 @@ func next_auto_part() -> String:
 	var all := Tasks.all()
 	var open: Array = []
 	for i in all.size():
-		if SessionPlanner.is_unlocked(all[i], level()) and all[i].has_assessment():   # v2 item 4: not Listening
+		if is_unlocked(all[i].id) and all[i].has_assessment():   # v2 item 4: not Listening
 			open.append([SessionPlanner.unlock_level(all[i]), i, all[i].id])
 	open.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
 	for e in open:
@@ -296,7 +303,7 @@ func start_difficulty(spec: TaskSpec, ease_steps: int) -> Dictionary:
 
 
 func planner_state() -> Dictionary:
-	var st := {"difficulty_state": difficulty_state, "run_counts": run_counts, "level": level()}
+	var st := {"difficulty_state": difficulty_state, "run_counts": run_counts, "level": level(), "unlocks": progression.get("unlocks", [])}
 	if games_mode() == "choose":   # round 8: the session plays only the picked games
 		st["picks"] = game_picks()
 		st["pace"] = paces()
@@ -352,9 +359,13 @@ func level() -> int:
 	return int(progression.get("level", 1))
 
 
+func unlocked_tasks() -> Array:
+	return SessionPlanner.unlocked(Tasks.all(), level(), progression.get("unlocks", []))
+
+
 func unlocked_ids() -> Array:
 	var out: Array = []
-	for s in SessionPlanner.unlocked(Tasks.all(), level()):
+	for s in unlocked_tasks():
 		out.append(s.id)
 	return out
 
@@ -363,7 +374,7 @@ func unlocked_game_ids() -> Array:
 	## The open games on the Games list: unlocked_ids() and the daily ones (v2 item 3: Pair
 	## Review). unlocked_ids() stays the games with assessments.
 	var out: Array = []
-	for s in SessionPlanner.unlocked(Tasks.games(), level()):
+	for s in SessionPlanner.unlocked(Tasks.games(), level(), progression.get("unlocks", [])):
 		out.append(s.id)
 	return out
 
@@ -399,8 +410,18 @@ static func streak_for_days(days: Dictionary, today: String) -> Dictionary:
 func refresh_streak() -> bool:
 	# Repair older profiles using the same local activity dates as Minutes trained.
 	var runs := Store.read_all("task_runs")
-	var trials := Store.read_all("trials") if runs.any(func(r): return not r.has("active_s")) else []
-	var days := Reports.seconds_by_day(runs, trials, SkillView.bias())
+	# Only old runs need trial reconstruction. Keep those durations until profile switch.
+	var by_run := {}
+	for run in runs:
+		if run.has("active_s"):
+			continue
+		if not _legacy_seconds.has(run.id):
+			if by_run.is_empty():
+				by_run = Reports.trials_by_run(Store.read_all("trials"))
+			_legacy_seconds[run.id] = Reports.run_seconds(run, by_run)
+		run.active_s = _legacy_seconds[run.id]
+	var days := Reports.seconds_by_day(runs, [], SkillView.bias())
+	reward_history = Achievements.history(runs, days)
 	if days.is_empty():
 		return false   # A legacy profile may only have its saved streak.
 	var result := streak_for_days(days, Time.get_date_string_from_system())

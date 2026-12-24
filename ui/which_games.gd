@@ -31,7 +31,7 @@ func _ready() -> void:
 	if not Profile.pending_session.has("duration_s"):   # opened on its own: the last length, the usual answers
 		Profile.pending_session = {"duration_s": int(Profile.player.get("last_length_min", 5)) * 60, "alertness": 2, "mood": 2}
 	duration_s = int(Profile.pending_session["duration_s"])
-	long_ok = SessionPlanner.unlocked(Tasks.all(), Profile.level()).size() >= TASKS_FOR_LONG
+	long_ok = Profile.unlocked_tasks().size() >= TASKS_FOR_LONG
 	var col := UI.screen(self, "", 30)
 	col.add_child(UI.header_row("Which games?", null, go_back))
 	col.add_child(UI.label("For your %d min session." % (duration_s / 60), "Muted", true))

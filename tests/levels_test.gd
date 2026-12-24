@@ -28,6 +28,7 @@ func _run() -> void:
 	_test_migration(mira, arun)
 	await _test_photos(mira, arun)
 	await _test_screens()
+	await _test_rewards()
 	var folder := People.dir_of(mira)
 	People.remove(mira)
 	check(not DirAccess.dir_exists_absolute(folder), "deleting a person removes their photo with the folder")
@@ -48,12 +49,16 @@ func _test_levels() -> void:
 		Levels.award(p, 1)
 		check(p.level == lv and p.level_xp == 0 and p.xp == totals[lv], "exact threshold for level %d" % lv)
 	check(Levels.title(55) == "Master" and Levels.next_level(55) == 60 and Levels.next_level(100) == 0 and Levels.title(100) == "Legend", "Master until 60, Legend thereafter")
-	check(Achievements.RULES.size() == 10, "ten original achievements")
+	var vineet := {"xp": 53722, "level": 108, "level_xp": 1110}
+	check(Levels.migrate(vineet) and vineet.level == 42 and vineet.level_xp == 1472, "v1.10.1 inflated level recalculated")
+	check(not Levels.migrate(vineet) and Levels.threshold(43) - vineet.xp == 528, "migration runs once")
+	Levels.award(vineet, 528)
+	check(vineet.level == 43 and vineet.level_xp == 0, "next level after correction")
 	var old := {"xp": 2499, "level": 5}
 	Levels.migrate(old)
-	check(old.level_xp == 748.5, "old 499/500 progress retains its half point")
-	Levels.award(old, 2)
-	check(old.level == 6 and old.level_xp == 0.5, "fraction carries across a threshold")
+	check(old.level_xp == 499, "old save uses total XP")
+	Levels.award(old, 251)
+	check(old.level == 6 and old.level_xp == 0, "corrected threshold")
 	for i in Levels.MILESTONES.size():
 		var avatar := RewardAvatar.new("", Levels.MILESTONES[i], 88, null)
 		check((avatar.frame == null) if i == 0 else avatar.frame.resource_path.ends_with("/%s.svg" % Levels.TITLES[i].to_lower()), "frame for " + Levels.TITLES[i])
@@ -65,13 +70,15 @@ func _test_migration(mira: String, arun: String) -> void:
 	Profile.save_state()
 	People.activate(arun)
 	check(Profile.level() == 1 and Profile.progression.level_xp == 0, "fresh profile starts empty")
+	check(People.level_of(mira) == 11, "picker shows corrected level before profile activation")
 	People.activate(mira)
 	var p := Profile.progression
-	check(Profile.level() == 15 and p.xp == 7300 and p.level_xp == 600 and Profile.is_unlocked("reading"), "old level, lifetime points, percent and Reading survive")
+	check(Profile.level() == 11 and p.xp == 7300 and p.level_xp == 550 and Profile.is_unlocked("reading"), "corrected level keeps lifetime points and Reading")
+	check(Profile.unlocked_ids().has("reading") and Profile.planner_state().unlocks.has("reading"), "retained games stay in session planning")
 	check(p.streak_days == 7 and p.achievements[0].id == "first_session", "streak and achievements survive")
 	Profile.add_points(450)
 	Profile.reload()
-	check(Profile.level() == 16 and Profile.progression.xp == 7750 and Profile.progression.level_xp == 50, "awards and reload do not recalculate a migrated level")
+	check(Profile.level() == 12 and Profile.progression.xp == 7750 and Profile.progression.level_xp == 0 and Profile.is_unlocked("reading"), "awards and reload do not recalculate a migrated level")
 	check(People.level_of(arun) == 1, "other person's progress untouched")
 
 
@@ -123,7 +130,7 @@ func _contains(page: Node, text: String) -> bool:
 
 
 func _test_screens() -> void:
-	Profile.progression = {"level": 14, "xp": 6900, "level_xp": 800}
+	Profile.progression = {"level": 14, "xp": 10550, "level_xp": 800}
 	Profile.add_points(300)
 	Profile.last_session_summary = {"prior_level": 14, "points": 300, "new_unlocks": ["reading"]}
 	for scene in ["main", "profile", "who", "summary"]:
@@ -149,3 +156,58 @@ func _test_screens() -> void:
 	var legend := await _page("profile")
 	check(_contains(legend, "Legend · Level 61") and _contains(legend, "2,500 XP to level 62") and _contains(legend, "Legend is the final look. You can keep gaining levels."), "Legend continues without another frame")
 	legend.queue_free()
+
+
+func _test_rewards() -> void:
+	var days := {}
+	for i in 15:
+		var date := Time.get_date_string_from_unix_time(1704067200 + i * 86400)
+		days[date] = {"training": 300, "assessment": 0}
+	Profile.reward_history = Achievements.history([{"task_id": "reading", "summary": {"accuracy": 1, "trials": 5}}], days)
+	Profile.progression.achievements = []
+	var ids := Achievements.evaluate(Profile, Tasks)
+	check(ids.has("streak_14") and ids.has("perfect_1") and ids.has("days_10") and ids.has("hours_1"), "backfill past streaks and activity")
+	check(Achievements.evaluate(Profile, Tasks).is_empty(), "backfill is idempotent")
+	var page := await _page("profile")
+	page.size = Vector2(720, 1280)
+	var action := page.find_children("*", "Button", true, false).filter(func(b): return b.text == "View all rewards")
+	check(action.size() == 1, "profile rewards entry")
+	action.front().pressed.emit()
+	var rewards := page.get_child(-1) as Rewards
+	for i in 3:
+		var tabs := rewards.find_children("*", "Button", true, false).filter(func(b): return b.toggle_mode)
+		tabs[i].pressed.emit()
+		for frame in 4:
+			await get_tree().process_frame
+		var grids := rewards.find_children("*", "GridContainer", true, false)
+		if i < 2:
+			check(grids[0].get_child_count() == [12, 15][i], "all rewards in tab %d" % i)
+			var tile: Button = grids[0].get_child(1)
+			check(tile.size.x >= tile.get_child(0).size.x and tile.size.y >= tile.get_child(0).size.y, "tile fits viewport %s %s" % [tile.size, tile.get_child(0).size])
+			tile.pressed.emit()
+			await get_tree().process_frame
+			check(_contains(rewards, "Reward details"), "tap to preview")
+			BackNav.go_back()
+			await get_tree().process_frame
+			check(not _contains(rewards, "Reward details"), "Back closes only the preview")
+		else:
+			var actions := rewards.body.find_children("*", "Button", true, false)
+			check(actions.size() == 8 and _contains(rewards, "Breathing"), "achievement categories")
+			for button in actions:
+				button.pressed.emit()
+			await get_tree().process_frame
+			var labels := rewards.body.find_children("*", "Label", true, false)
+			check(labels.any(func(l): return l.is_visible_in_tree() and l.text == "Finish 100 breathing sessions"), "expanded requirements visible")
+		check(rewards.body.size.x <= rewards.size.x, "tab fits viewport %s / %s, grid %s" % [rewards.body.size, rewards.size, grids[0].get_combined_minimum_size() if i < 2 else Vector2.ZERO])
+	Rewards.celebrate(rewards, ["streak_7", "perfect_1"])
+	await get_tree().process_frame
+	check(_contains(rewards, "One Week Strong"), "celebration")
+	var view := rewards.find_children("*", "Button", true, false).filter(func(b): return b.text == "View rewards")
+	view.front().pressed.emit()
+	await get_tree().process_frame
+	check(_contains(rewards, "Current streak"), "celebration opens streaks")
+	BackNav.go_back()
+	await get_tree().process_frame
+	check(not _contains(rewards, "Current streak"), "return from streaks")
+	page.queue_free()
+	await get_tree().process_frame

@@ -47,14 +47,14 @@ static func unlock_level(spec: TaskSpec) -> int:
 	return int(spec.data["metadata"].get("unlock", {}).get("level", 1))
 
 
-static func is_unlocked(spec: TaskSpec, level: int) -> bool:
+static func is_unlocked(spec: TaskSpec, level: int, retained: Array = []) -> bool:
 	# Godot editor runs expose every game for design and device testing. The
 	# environment switch also makes the same override available to headless runs.
-	return (OS.has_feature("editor") and DisplayServer.get_name() != "headless") or OS.get_environment("AVADHAN_UNLOCK_ALL") == "1" or level >= unlock_level(spec)
+	return (OS.has_feature("editor") and DisplayServer.get_name() != "headless") or OS.get_environment("AVADHAN_UNLOCK_ALL") == "1" or level >= unlock_level(spec) or retained.has(spec.id)
 
 
-static func unlocked(specs: Array, level: int) -> Array:
-	return specs.filter(func(s): return is_unlocked(s, level))
+static func unlocked(specs: Array, level: int, retained: Array = []) -> Array:
+	return specs.filter(func(s): return is_unlocked(s, level, retained))
 
 
 static func _priority(spec: TaskSpec, state: Dictionary, recent: Array) -> float:
@@ -86,7 +86,7 @@ static func plan(duration_s: int, specs: Array, state: Dictionary = {}) -> Array
 		if not picked.is_empty():
 			return share_seconds(picked, duration_s, specs, state)
 	var slots: Array = []
-	var avail := unlocked(specs, int(state.get("level", 1)))
+	var avail := unlocked(specs, int(state.get("level", 1)), state.get("unlocks", []))
 	if avail.is_empty():
 		return slots
 	var recent: Array = []
@@ -207,7 +207,7 @@ static func plan_picks(duration_s: int, specs: Array, state: Dictionary) -> Arra
 	for i in specs.size():
 		var spec: TaskSpec = specs[i]
 		pos[spec.id] = i
-		if picks.has(spec.id) and is_unlocked(spec, level):
+		if picks.has(spec.id) and is_unlocked(spec, level, state.get("unlocks", [])):
 			chosen.append(spec)
 	if chosen.is_empty():
 		return []

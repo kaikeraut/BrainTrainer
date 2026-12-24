@@ -182,7 +182,9 @@ func level_of(id: String) -> int:
 	var v = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if typeof(v) != TYPE_DICTIONARY:
 		return 1
-	return int((v.get("progression", {}) as Dictionary).get("level", 1))
+	var progress: Dictionary = v.get("progression", {})
+	Levels.migrate(progress)
+	return int(progress.level)
 
 
 func dir_of(id: String) -> String:

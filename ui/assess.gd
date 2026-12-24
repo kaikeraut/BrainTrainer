@@ -12,6 +12,9 @@ const RANK := {"in_progress": 0, "baseline": 1, "due": 2, "ok": 3, "locked": 4}
 
 func _ready() -> void:
 	var col := UI.screen(self, "", 30)
+	var awards: Array = Profile.last_session_summary.get("pending_awards", [])
+	Profile.last_session_summary.erase("pending_awards")
+	Rewards.celebrate(self, awards)
 	col.add_child(UI.header_row("Assessments", null, go_back))
 	col.add_child(UI.label("Each assessment is %d short parts of about a minute. Your first one in each game sets your starting point. After that, an assessment comes every %d sessions or %d days, whichever comes first. Assessments only measure: the difficulty stays the same and there are no points." % [Profile.PARTS, Profile.REASSESS_SESSIONS, Profile.REASSESS_DAYS], "Muted", true))
 	var items: Array = []

@@ -33,6 +33,10 @@ func go_back() -> void:
 	if frame == _last_frame:
 		return   # one gesture, one step
 	_last_frame = frame
+	var layers := get_tree().get_nodes_in_group("reward_overlay")
+	if not layers.is_empty():
+		layers.back().queue_free()
+		return
 	var cs := get_tree().current_scene
 	if cs != null and cs.has_method("go_back"):
 		cs.go_back()

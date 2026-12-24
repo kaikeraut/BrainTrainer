@@ -232,6 +232,10 @@ func _stop() -> void:
 	actions.add_child(UI.secondary("Again", _start))
 	actions.add_child(UI.primary("Done", _setup))
 	col.add_child(actions)
+	var awards := Achievements.evaluate(Profile, Tasks)
+	if not awards.is_empty():
+		Profile.save_state()
+		Rewards.celebrate(self, awards)
 
 
 func _time_tile(seconds: int, caption: String) -> PanelContainer:

@@ -431,8 +431,11 @@ func _run_session() -> void:
 		Profile.last_session_summary = {}
 		UI.go_to(back_to)
 		return
+	Profile.refresh_streak()
 	if session_mode == "assessment":
-		Profile.last_session_summary = {"mode": "assessment", "runs": part_summaries, "assessment_parts": part_notes}
+		var awards := Achievements.evaluate(Profile, Tasks)
+		Profile.save_state()
+		Profile.last_session_summary = {"mode": "assessment", "pending_awards": awards, "runs": part_summaries, "assessment_parts": part_notes}
 		UI.go_to("res://ui/assess.tscn")
 		return
 	var prior_level := Profile.level()

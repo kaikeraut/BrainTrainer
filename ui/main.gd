@@ -24,7 +24,7 @@ var long_ok := false
 
 
 func _ready() -> void:
-	long_ok = SessionPlanner.unlocked(Tasks.all(), Profile.level()).size() >= TASKS_FOR_LONG
+	long_ok = Profile.unlocked_tasks().size() >= TASKS_FOR_LONG
 	var last := int(Profile.player.get("last_length_min", 5))
 	if not LENGTHS.has(last):
 		last = 5
@@ -44,7 +44,7 @@ func _ready() -> void:
 	g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	g.add_child(UI.label(_greeting(), "Title", true))
 	g.add_child(LevelDisplay.caption())
-	g.add_child(_streak_pill())
+	g.add_child(UI.tap_area(_streak_pill(), func(): Rewards.open(self, 1), 40))
 	top.add_child(g)
 	col.add_child(top)
 	col.add_child(LevelDisplay.progress())
@@ -103,7 +103,7 @@ func _streak_pill() -> Control:
 
 func _tip(col: VBoxContainer) -> void:
 	## "Today's tip:" and the game's name, then the tip: one open game's a day.
-	var tip := DailyTip.today(SessionPlanner.unlocked(Tasks.all(), Profile.level()))
+	var tip := DailyTip.today(Profile.unlocked_tasks())
 	if tip.is_empty():
 		return
 	var card := UI.card(col, "CardTip", 6)
@@ -149,7 +149,7 @@ func _week(col: VBoxContainer) -> void:
 func _banner(col: VBoxContainer) -> void:
 	var baseline := 0
 	var due := 0
-	for spec in SessionPlanner.unlocked(Tasks.all(), Profile.level()):
+	for spec in Profile.unlocked_tasks():
 		if not spec.has_assessment():
 			continue   # v2 item 4: Listening has no assessment
 		match Profile.assessment_status(spec.id):

@@ -51,6 +51,7 @@ func _build() -> void:
 	progress.add_child(LevelDisplay.progress())
 	progress.add_child(UI.divider())
 	LevelDisplay.next_reward(progress, avatar.photo)
+	Rewards.profile_card(self, col)
 	var chips := UI.hbox(10)
 	var sw := UI.button("Switch person", "Chip", 40, func(): UI.go_to(PeopleFlow.WHO))
 	sw.custom_minimum_size.x = UIStyle.px(140)
