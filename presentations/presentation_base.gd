@@ -327,6 +327,8 @@ func show_stage_results(summary: Dictionary) -> void:
 	else:
 		_add(UI.label("Game complete", "Eyebrow"))
 		_add(UI.label("Score %d / 1,000" % int(summary.play_score), "Title", true))
+		if summary.has("personal_best"):
+			_add(UI.label(str(summary.personal_best), "Subheading", true))
 		var stats := UI.hbox(10)
 		stats.add_child(UI.stat_tile("%d%%" % roundi(summary.accuracy * 100), "accuracy"))
 		stats.add_child(UI.stat_tile(str(summary.highest_stage), "highest stage"))
@@ -364,6 +366,8 @@ func show_completion(summary: Dictionary) -> void:
 		return
 	_add(UI.label("Game complete", "Eyebrow"))
 	_add(UI.label(_phrase(float(summary.get("accuracy", 0.0))), "Title", true))
+	if summary.has("personal_best"):
+		_add(UI.label(str(summary.personal_best), "Subheading", true))
 	if summary.has("note"):   # 18 Dec: changed after the last round played, "Now at 2 steps back"
 		_add(note_chip(summary["note"]))
 	var c: Dictionary = summary.get("catch", {})

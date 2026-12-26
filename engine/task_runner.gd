@@ -472,6 +472,16 @@ func run() -> Dictionary:
 	# COMPLETION
 	var summary := _summary()
 	summary["out_of_time"] = out_of_time
+	if mode == "training" and not aborted and int(summary.get("trials", 0)) > 0:
+		var history := Store.read_all("task_runs")
+		var answers := Reports.trials_by_run(Store.read_all("trials")) if ScoreHistory.needs_answers(history, []) else {}
+		var best := -1
+		for play in ScoreHistory.plays(spec, history, answers):
+			best = maxi(best, int(play.score))
+		var score := int(summary.get("play_score", -1))
+		if score >= 0:
+			var label := "First score" if best < 0 else ("New personal best" if score > best else ("Personal best matched" if score == best else "Personal best"))
+			summary["personal_best"] = "%s · %d / 1,000" % [label, maxi(score, best)]
 	# Keep the unused questions even when the player ends a session early.
 	if _gen_ctx.has("decks") and not rows.is_empty():
 		Profile.question_decks[spec.id] = _gen_ctx.decks.duplicate(true)

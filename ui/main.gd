@@ -48,6 +48,17 @@ func _ready() -> void:
 	top.add_child(g)
 	col.add_child(top)
 	col.add_child(LevelDisplay.progress())
+	var rewards := UI.card(col)
+	rewards.add_child(UI.label("Coming up", "Subheading"))
+	var next := Levels.next_level(Profile.level())
+	if next:
+		var left := Levels.threshold(next) - int(Profile.progression.get("xp", 0))
+		rewards.add_child(UI.nav_row(Levels.title(next), "%d XP remaining · Level %d" % [left, next], func(): Rewards.open(self)))
+	var earned := Achievements.earned(Profile)
+	for n in Achievements.DAYS:
+		if not earned.has("streak_%d" % n):
+			rewards.add_child(UI.nav_row(Achievements.MEDALS[Achievements.DAYS.find(n)], "%d consecutive days remaining" % maxi(0, n - int(Profile.progression.get("streak_days", 0))), func(): Rewards.open(self, 1)))
+			break
 	_tip(col)
 	_week(col)
 
