@@ -19,7 +19,7 @@ func run() -> void:
 	get_tree().root.theme = UIStyle.theme()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2468
-	for id in ["group_it", "number_patterns", "number_estimation", "vocabulary", "analogical_reasoning"]:
+	for id in ["group_it", "number_patterns", "number_estimation", "vocabulary", "analogical_reasoning", "deductive_reasoning", "quantitative_reasoning", "logical_reasoning", "tower_planning", "verbal_fluency"]:
 		var spec := Tasks.get_spec(id)
 		var generator = load("res://engine/generators/%s.gd" % spec.generator_type())
 		var top := int(spec.dims().stage.max)
@@ -43,7 +43,24 @@ func run() -> void:
 				var ctx := {}
 				var d := {"stage":stage}
 				var item: Dictionary = generator.generate(d, {}, rng, ctx)
-				if id == "group_it":
+				if id == "verbal_fluency":
+					check(item.accepted.size() == 12 and item.accepted.has(item.expected), "fluency vocabulary")
+					check(item.timeout_ms == [20000, 15000, 10000][stage - 1], "fluency clock progression")
+				elif id == "tower_planning":
+					check(item.accepted.size() > 0 and item.accepted.all(func(x): return item.options.has(x)), "optimal legal tower moves")
+					check(item.options.size() >= 2 and item.rule != "", "tower alternatives and explanation")
+				elif id == "logical_reasoning":
+					check(item.options.size() == stage + 2 and item.options.count(item.expected) == 1, "unique ordering answer")
+					check(item.rule != "" and item.timeout_ms == 20000, "ordering explanation")
+				elif id == "quantitative_reasoning":
+					check(item.options.size() == 4 and item.options.count(item.expected) == 1, "one quantitative answer")
+					check(item.options.all(func(x): return item.options.count(x) == 1 and x >= 0), "distinct nonnegative answers")
+					check(item.rule != "" and item.timeout_ms == 20000, "worked explanation")
+				elif id == "deductive_reasoning":
+					check(item.options.size() == 3 and item.options.has(item.expected), "three valid logical conclusions")
+					check(item.rule != "" and item.timeout_ms == 20000, "explanation and answer clock")
+					check(item.prompt.contains("Claim:"), "explicit claim")
+				elif id == "group_it":
 					var seen := []
 					for i in stage + 2:
 						check(item.kind == "sort" and item.options.has(item.expected) and not seen.has(item.prompt), "sort word and category")
@@ -76,7 +93,7 @@ func capture(name: String) -> void:
 
 func play(id: String, stage: int, training: bool) -> void:
 	Profile.reset_for_test()
-	Profile.progression.level = 15
+	Profile.progression.level = 20
 	Profile.set_game_picks([id])
 	for spec in Tasks.all():
 		Profile.assessment_meta[spec.id] = {"count":1, "ts":Store.now(), "sessions_count":Profile.sessions_count}
@@ -127,7 +144,10 @@ func play(id: String, stage: int, training: bool) -> void:
 		var targets: Array = item.expected if item.expected is Array else [item.expected]
 		for value in targets:
 			var tile = p.choices.get_child(item.options.find(value))
-			tile.pressed.emit()
+			if id == "verbal_fluency":
+				p.sim_respond([str(value).to_lower()])
+			else:
+				tile.pressed.emit()
 		check(session.current.rows.size() == i+1 and session.current.rows.back().correct, "one correct question")
 		session._process(0.9)
 		await get_tree().process_frame
@@ -144,10 +164,10 @@ func play(id: String, stage: int, training: bool) -> void:
 				session._process(question.timeout_ms / 1000.0)
 				check(session.current.rows.back().error_type == "omission", "question timeout recorded")
 			else:
-				var bad = question.options.filter(func(value): return value != question.expected)[0]
+				var bad = "notaword" if id == "verbal_fluency" else question.options.filter(func(value): return value != question.expected and not question.get("accepted", []).has(value))[0]
 				p.sim_respond([bad])
 				check(session.current.rows.back().error_type == "wrong_choice", "wrong choice recorded")
-				if id in ["number_patterns", "vocabulary", "analogical_reasoning"]:
+				if id in ["number_patterns", "vocabulary", "analogical_reasoning", "deductive_reasoning"]:
 					check(p.notice.text == question.rule and p.remaining == 3, "explain the miss")
 					if miss == 0:
 						await capture(id+"-feedback")

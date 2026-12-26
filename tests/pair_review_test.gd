@@ -97,10 +97,10 @@ class Driver extends Node:
 		var ids: Array = Tasks.all().map(func(s): return s.id)
 		var gids: Array = Tasks.games().map(func(s): return s.id)
 		var sids: Array = Tasks.scored().map(func(s): return s.id)
-		check(ids.size() == 25 and ids.has("listening") and ids.has("reading") and not ids.has(PairReview.ID), "lists: 25 games to plan and choose; Pair Review not among them")
-		check(gids.size() == 26 and gids.has(PairReview.ID) and sids.size() == 27 and sids.has(PairReview.ID), "lists: on the Games list (26) and where scores show (27)")
+		check(ids.size() == 32 and ids.has("listening") and ids.has("reading") and not ids.has(PairReview.ID), "lists: 32 games to plan and choose; Pair Review not among them")
+		check(gids.size() == 33 and gids.has(PairReview.ID) and sids.size() == 34 and sids.has(PairReview.ID), "lists: on the Games list (33) and where scores show (34)")
 		check(Tasks.is_daily(PairReview.ID) and not Tasks.is_daily("spatial_span") and not Tasks.is_session_only(PairReview.ID), "lists: Pair Review is the daily game")
-		check(SkillView.game_of("1.1.2.2") == spec and Tasks.skill_name("1.1.2.2") == "Long-term Memory" and str(Tasks.skill_text("1.1.2.2").get("one_line", "")) == "Keeping what you learned for days and weeks", "skill: Long-term Memory is Pair Review's")
+		check(SkillView.game_of("1.1.2.2", PairReview.ID) == spec and Tasks.skill_name("1.1.2.2") == "Long-term Memory" and str(Tasks.skill_text("1.1.2.2").get("one_line", "")) == "Keeping what you learned for days and weeks", "skill: Long-term Memory is Pair Review's")
 		check(SkillView.harder_lines(spec, {"new_pairs": 3}).size() == 1 and str(SkillView.harder_lines(spec, {"new_pairs": 3})[0]["title"]) == "More new pairs each day", "skill page: one plain line for how it gets harder")
 		Profile.progression["level"] = 12
 		check(not Profile.unlocked_game_ids().has(PairReview.ID) and not PairReview.in_session(), "unlock: not open at Level 12")

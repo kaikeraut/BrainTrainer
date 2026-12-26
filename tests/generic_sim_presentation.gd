@@ -72,7 +72,7 @@ func open_input(window: Dictionary) -> Dictionary:
 				elif e == "none":
 					items = [str(options[0])] if not options.is_empty() else ["go"]
 				else:
-					var others := options.filter(func(o): return str(o) != e)
+					var others := options.filter(func(o): return str(o) != e and not _stim.get("accepted", []).has(o))
 					items = [str(others[rng.randi_range(0, others.size() - 1)])] if not others.is_empty() else []
 		"value":
 			items = [expected] if ok else [float(expected) + 1.0]

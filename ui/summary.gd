@@ -70,6 +70,8 @@ func _ready() -> void:
 				top.add_child(_slot_chip(str(r.get("slot", ""))))
 			top.add_child(UI.label("%d%% right" % int(round(float(r.get("accuracy", 0.0)) * 100.0)), "Subheading"))
 			row.add_child(top)
+			if r.has("prospective_cues"):
+				row.add_child(UI.label("%d of %d intended actions completed" % [r.prospective_right, r.prospective_cues], "Small", true))
 			if r.has("personal_best"):
 				row.add_child(UI.label(str(r.personal_best), "Small", true))
 			var br := UI.hbox(10)

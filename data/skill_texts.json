@@ -12,7 +12,8 @@
         "1.1.3.1",
         "1.1.4.1",
         "1.1.4.2",
-        "1.1.4.3"
+        "1.1.4.3",
+        "1.1.3.4"
       ]
     },
     {
@@ -37,7 +38,10 @@
       "skills": [
         "1.4.2",
         "1.4.4",
-        "1.4.7"
+        "1.4.7",
+        "1.4.1",
+        "1.4.6",
+        "1.4.11"
       ]
     },
     {
@@ -47,12 +51,16 @@
         "1.5.1.1",
         "1.5.1.2",
         "1.5.2",
-        "1.5.4"
+        "1.5.4",
+        "1.5.3"
       ]
     },
     {
       "name": "Language",
-      "skills": ["1.7.1"]
+      "skills": [
+        "1.7.1",
+        "1.7.7"
+      ]
     },
     {
       "name": "Visuospatial Ability",
@@ -125,7 +133,7 @@
         "Remembering the rules of a game you haven't played for a while",
         "Remembering the name of someone you met at a party last year"
       ],
-      "in_avadhan": "Pair Review checks and challenges this skill. Once a day you learn new symbol and word pairs, and each one comes back after 1, 3 and 7 days for you to pick its word. Right all 3 times, and the pair is yours to keep."
+      "in_avadhan": "Pair Review brings back symbol-word pairs across days. Spaced Grid Recall brings back named grid patterns after increasing intervals."
     },
     "1.1.3.1": {
       "name": "Associative Memory",
@@ -476,6 +484,90 @@
         "Doubling a recipe"
       ],
       "in_avadhan": "Number Sprint checks and challenges this skill. A sum appears, and you tap the correct answer among four before time runs out. Players aged 6 to 12 get smaller numbers and more time. Numerical Comparison also comes from Number Sprint, so the two show the same numbers."
+    },
+    "1.4.1": {
+      "name": "Deductive Reasoning",
+      "one_line": "Drawing conclusions from explicit rules",
+      "what": "You decide whether a conclusion follows from the information given.",
+      "why": "These questions practise using the information stated in a problem.",
+      "where": [
+        "Following written rules",
+        "Checking a chain of implications",
+        "Distinguishing an assumption from a fact",
+        "Checking eligibility conditions",
+        "Interpreting an instruction with exceptions"
+      ],
+      "in_avadhan": "Deductive Reasoning asks whether a claim must be true, must be false, or cannot be determined."
+    },
+    "1.4.6": {
+      "name": "Logical Reasoning",
+      "one_line": "Combining clues consistently",
+      "what": "You combine constraints to determine an arrangement.",
+      "why": "These questions practise using the information stated in a problem.",
+      "where": [
+        "Ordering instructions",
+        "Comparing schedules",
+        "Checking whether clues agree",
+        "Sequencing steps",
+        "Resolving a seating arrangement"
+      ],
+      "in_avadhan": "Logical Reasoning asks you to find an item in a uniquely determined order."
+    },
+    "1.4.11": {
+      "name": "Quantitative Reasoning",
+      "one_line": "Understanding relationships between quantities",
+      "what": "You use rates, ratios and proportional relationships to solve a stated problem.",
+      "why": "These questions practise using the information stated in a problem.",
+      "where": [
+        "Comparing unit prices",
+        "Using a constant rate",
+        "Calculating a discount",
+        "Scaling a recipe",
+        "Comparing quantities"
+      ],
+      "in_avadhan": "Quantitative Reasoning checks totals, prices, rates, ratios and percentage reductions."
+    },
+    "1.5.3": {
+      "name": "Planning",
+      "one_line": "Considering steps before acting",
+      "what": "You consider how a sequence of actions leads to a goal.",
+      "why": "Planning makes the steps and constraints of a problem explicit.",
+      "where": [
+        "Ordering steps in a recipe",
+        "Planning a route",
+        "Arranging a sequence of tasks",
+        "Considering intermediate states",
+        "Checking constraints before acting"
+      ],
+      "in_avadhan": "Tower Planning asks which first move starts a shortest legal solution."
+    },
+    "1.7.7": {
+      "name": "Verbal Fluency",
+      "one_line": "Retrieving different category words",
+      "what": "You retrieve words that fit a category while avoiding repeats.",
+      "why": "This exercise asks you to retrieve words from a defined practice vocabulary.",
+      "where": [
+        "Naming examples",
+        "Recalling a list of words",
+        "Finding a category member",
+        "Avoiding repeated suggestions",
+        "Switching between categories"
+      ],
+      "in_avadhan": "Category Fluency asks you to type different words from its offline practice vocabulary. It does not assess every possible valid English word."
+    },
+    "1.1.3.4": {
+      "name": "Prospective Memory",
+      "one_line": "Remembering an intended action",
+      "what": "You retain an intention while doing another task, then act when its cue appears.",
+      "why": "The exercise separates remembering an intention from responding to ordinary questions.",
+      "where": [
+        "Remembering an errand at a location",
+        "Acting when a signal appears",
+        "Keeping an intention during another task",
+        "Remembering a planned step",
+        "Resuming an intended action"
+      ],
+      "in_avadhan": "Remember the Cue asks you to perform a promised action when BLUE TOKEN appears."
     }
   }
 }

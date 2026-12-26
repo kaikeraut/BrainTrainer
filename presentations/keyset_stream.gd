@@ -52,6 +52,7 @@ func setup(spec: TaskSpec, params: Dictionary) -> void:
 	vbox.add_child(view)
 	vbox.add_child(make_trial_bar())
 	keys_box = HBoxContainer.new()
+	keys_box.layout_direction = Control.LAYOUT_DIRECTION_RTL if Settings.left_handed() else Control.LAYOUT_DIRECTION_LTR
 	keys_box.add_theme_constant_override("separation", UIStyle.px(12))
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", UIStyle.px(16))

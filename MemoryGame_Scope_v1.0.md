@@ -314,3 +314,7 @@ The full table is produced in phase 1.
 | 2026-12-20 | Version 1.7.0, Android version code 15 | Names and Faces opens at level 16. |
 | 2026-12-20 | V2 item 8 built, Flip and Match at level 17 | Find 3, 6, 8 or 10 fruit pairs. Score equals 1,000 times pairs divided by turns across completed boards. A board at 80% or above moves up one stage, below 50% moves down one. Unfinished boards do not count. |
 | 2026-12-20 | Version 1.8.0, Android version code 16 | Flip and Match opens at level 17. |
+
+### V2 completion implementation note
+
+The remaining V2 implementation uses the defaults and boundaries recorded in design/V2_COMPLETION.md and design/V2_AUDIT.md. Seven additional games are registered, together with weekly Reports, achievement history, response-layout accessibility, content validation and SQLite recovery storage. The frozen GDD is unchanged. V3, phone installation and manual device review remain deferred.

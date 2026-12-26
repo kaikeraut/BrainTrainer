@@ -37,6 +37,11 @@ func _ready() -> void:
 	mail.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	mail.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	dev.add_child(mail)
+	var software := UI.card(col)
+	software.add_child(UI.label("Third-party software", "Subheading"))
+	software.add_child(UI.label("Godot SQLite 4.8", "Body"))
+	var license_text := FileAccess.get_file_as_string("res://addons/godot-sqlite/LICENSE.md")
+	software.add_child(UI.label(license_text, "Small", true))
 
 
 func go_back() -> void:

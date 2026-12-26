@@ -34,7 +34,7 @@ adb install -r build/Avadhan-debug.apk
 
 The app opens on the launch screen, then Welcome on the first run, then Home. Pick a session length and a check-in, press Start session. Data is written under `%APPDATA%\Godot\app_userdata\Avadhan\data\`: `people.json` lists the people on the device, and each person's folder `people\<id>\` holds JSON Lines (`trials.jsonl`, `task_runs.jsonl`, `sessions.jsonl`, `assessments.jsonl`, `ability.jsonl`) plus `state.json` and `settings.json`.
 
-Levels and rewards use `engine/levels.gd`. The current level and XP toward the next level are saved separately from lifetime XP. The first load of an older profile keeps its level and rescales the progress bar. Profile can replace the initial with a photo. Each person's optional `photo.json` stores a square of up to 512 pixels per side and a zoom setting. Removing a photo or deleting the person removes that copy.
+Levels and rewards use `engine/levels.gd`. The current level and XP toward the next level are saved separately from lifetime XP. The first load of an older profile recalculates its level from lifetime XP using the current curve and preserves previously unlocked games. Profile can replace the initial with a photo. Each person's optional `photo.json` stores a square of up to 512 pixels per side and a zoom setting. Removing a photo or deleting the person removes that copy.
 
 ## Run the tests
 
@@ -89,3 +89,7 @@ The first writes the SVGs (logo, `icon.svg`, adaptive icon layers); the second r
 ```
 python -I tools/validate_taskspec.py
 ```
+
+## V2 completion
+
+See [V2 implementation checklist](design/V2_COMPLETION.md) and [V2 audit](design/V2_AUDIT.md) for new games, defaults, storage recovery and deferred device review. Validate content with python tools/validate_content.py before running the regression suite.

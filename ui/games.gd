@@ -50,6 +50,8 @@ func _row(spec: TaskSpec) -> Control:
 		text = PairReview.today_line()
 		trailing = PairReviewPanel.done_mark()
 	elif open:
+		if spec.id == "spaced_grid_recall":
+			text += " · %d grids due" % SpacedGrids.due_count()
 		if Tasks.is_daily(spec.id):
 			text += " · " + PairReview.today_line()
 		var id := spec.id

@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "id": "logical_reasoning",
+  "version": 1,
+  "name": "Logical Reasoning",
+  "description": "Use ordering clues to find a unique position.",
+  "instructions": [
+    "Read every ordering clue.",
+    "If Amber is before Blue, Blue cannot be first.",
+    "Find the item in the requested position. Use all the clues.",
+    "Three correct answers move up a stage. Three misses move down."
+  ],
+  "reminder": "Combine every clue before choosing.",
+  "targets": {
+    "primary": [
+      "1.4.6"
+    ],
+    "secondary": []
+  },
+  "pattern": "5.2",
+  "no_assessment": true,
+  "generator": {
+    "type": "logical_reasoning",
+    "params": {}
+  },
+  "difficulty": {
+    "dimensions": {
+      "stage": {
+        "type": "int",
+        "min": 1,
+        "max": 3,
+        "start": 1,
+        "step": 1,
+        "label": "Stage"
+      }
+    },
+    "order": [
+      "stage"
+    ],
+    "weights": {
+      "stage": 1
+    }
+  },
+  "stimulus": {
+    "modalities": [
+      "visual"
+    ],
+    "exposure_ms": 0,
+    "inter_trial_ms": 500,
+    "notes": "Decide what must follow from the rules."
+  },
+  "input": {
+    "type": "choice",
+    "timeout_ms": 20000,
+    "open_after_ms": 0,
+    "devices": [
+      "touch",
+      "mouse",
+      "keyboard"
+    ]
+  },
+  "response": {
+    "type": "choice",
+    "scoring": "match",
+    "partial_credit": false
+  },
+  "measures": {
+    "primary": "accuracy",
+    "secondary": [],
+    "error_types": [
+      "wrong_choice",
+      "omission"
+    ],
+    "anticipation_ms": 0,
+    "success": {
+      "rule": "correct"
+    }
+  },
+  "training": {
+    "trials_per_round": 2,
+    "rounds": 4,
+    "practice_trials": 0,
+    "practice_every_play": false,
+    "adaptation": {
+      "scope": "trial",
+      "harder_after": 3,
+      "easier_after": 3,
+      "min_trials_before_change": 0
+    },
+    "feedback": {
+      "immediate": true,
+      "show_correct_answer": true,
+      "sound": true,
+      "end_of_round_summary": true
+    },
+    "confidence_overlay": false
+  },
+  "presentations": [
+    {
+      "id": "timed_choices",
+      "scene": "res://presentations/timed_choices.tscn",
+      "name": "Logical Reasoning",
+      "default": true,
+      "params": {}
+    }
+  ],
+  "metadata": {
+    "typical_trial_s": 8,
+    "min_run_s": 60,
+    "tags": [
+      "reasoning",
+      "v2"
+    ],
+    "paradigm": "Use ordering clues to find a unique position.",
+    "unlock": {
+      "level": 18
+    },
+    "changelog": [
+      "1: initial"
+    ]
+  }
+}

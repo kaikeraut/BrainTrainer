@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "id": "quantitative_reasoning",
+  "version": 1,
+  "name": "Quantitative Reasoning",
+  "description": "Use quantities, rates and proportions to solve everyday problems.",
+  "instructions": [
+    "Read the quantities and the question.",
+    "If 3 packs hold 4 pencils each, they hold 12 pencils.",
+    "Choose one answer. Later stages introduce rates, ratios and percentage changes.",
+    "Read the worked explanation after a miss. Three correct answers move up; three misses move down."
+  ],
+  "reminder": "Find the relationship between the quantities.",
+  "targets": {
+    "primary": [
+      "1.4.11"
+    ],
+    "secondary": []
+  },
+  "pattern": "5.2",
+  "no_assessment": true,
+  "generator": {
+    "type": "quantitative_reasoning",
+    "params": {}
+  },
+  "difficulty": {
+    "dimensions": {
+      "stage": {
+        "type": "int",
+        "min": 1,
+        "max": 5,
+        "start": 1,
+        "step": 1,
+        "label": "Stage"
+      }
+    },
+    "order": [
+      "stage"
+    ],
+    "weights": {
+      "stage": 1
+    }
+  },
+  "stimulus": {
+    "modalities": [
+      "visual"
+    ],
+    "exposure_ms": 0,
+    "inter_trial_ms": 500,
+    "notes": "Decide what must follow from the rules."
+  },
+  "input": {
+    "type": "choice",
+    "timeout_ms": 20000,
+    "open_after_ms": 0,
+    "devices": [
+      "touch",
+      "mouse",
+      "keyboard"
+    ]
+  },
+  "response": {
+    "type": "choice",
+    "scoring": "match",
+    "partial_credit": false
+  },
+  "measures": {
+    "primary": "accuracy",
+    "secondary": [],
+    "error_types": [
+      "wrong_choice",
+      "omission"
+    ],
+    "anticipation_ms": 0,
+    "success": {
+      "rule": "correct"
+    }
+  },
+  "training": {
+    "trials_per_round": 2,
+    "rounds": 4,
+    "practice_trials": 0,
+    "practice_every_play": false,
+    "adaptation": {
+      "scope": "trial",
+      "harder_after": 3,
+      "easier_after": 3,
+      "min_trials_before_change": 0
+    },
+    "feedback": {
+      "immediate": true,
+      "show_correct_answer": true,
+      "sound": true,
+      "end_of_round_summary": true
+    },
+    "confidence_overlay": false
+  },
+  "presentations": [
+    {
+      "id": "timed_choices",
+      "scene": "res://presentations/timed_choices.tscn",
+      "name": "Quantitative Reasoning",
+      "default": true,
+      "params": {}
+    }
+  ],
+  "metadata": {
+    "typical_trial_s": 8,
+    "min_run_s": 60,
+    "tags": [
+      "reasoning",
+      "v2"
+    ],
+    "paradigm": "Use quantities, rates and proportions to solve everyday problems.",
+    "unlock": {
+      "level": 17
+    },
+    "changelog": [
+      "1: initial"
+    ]
+  }
+}

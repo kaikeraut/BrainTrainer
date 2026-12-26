@@ -105,6 +105,8 @@ static func quantile(xs: Array, q: float) -> float:
 
 
 static func luck(spec: TaskSpec, r: Dictionary) -> float:
+	if spec.generator_type() == "verbal_fluency":
+		return 0.0
 	## The chance a random tap is right: 1 / the choices that fit.
 	match str(spec.data["input"].get("type", "")):
 		"tap_sequence", "keyset", "go_nogo":
@@ -122,7 +124,7 @@ static func luck(spec: TaskSpec, r: Dictionary) -> float:
 			n = (opts as Array).size() if opts is Array else 0
 		if n <= 0:
 			n = 4   # Number Sprint's sums and Pair Association's words
-	return 1.0 / float(n) if n > 1 else 0.0
+	return clampf(float(r.get("accepted_n", 1)) / float(n), 0.0, 1.0) if n > 1 else 0.0
 
 
 static func level(items: Array) -> float:

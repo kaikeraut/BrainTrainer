@@ -157,6 +157,48 @@
       "You hear it only once, and there are no words on screen. So listen carefully.",
       "Then answer 3 questions about the message. Tap one of 4 answers.",
       "All 3 right: the next message is a sentence longer. 2 or more wrong: a sentence shorter."
+    ],
+    "deductive_reasoning": [
+      "Use only the rules shown on screen.",
+      "All amber tokens are round. This token is amber. It must be round.",
+      "Choose Must be true, Must be false, or Cannot tell.",
+      "Three correct answers move up a stage. Three misses move down."
+    ],
+    "quantitative_reasoning": [
+      "Read the quantities and the question.",
+      "If 3 packs hold 4 pencils each, they hold 12 pencils.",
+      "Choose one answer. Later stages introduce rates, ratios and percentage changes.",
+      "Read the worked explanation after a miss. Three correct answers move up; three misses move down."
+    ],
+    "logical_reasoning": [
+      "Read every ordering clue.",
+      "If Amber is before Blue, Blue cannot be first.",
+      "Find the item in the requested position. Use all the clues.",
+      "Three correct answers move up a stage. Three misses move down."
+    ],
+    "tower_planning": [
+      "Move the whole tower onto peg C. Disk 1 is the smallest.",
+      "Move only a top disk. Never place a larger disk on a smaller disk.",
+      "Choose a first move that starts a shortest solution. More than one move may be equally good.",
+      "Three correct answers increase the tower size. Read the solution length after a miss."
+    ],
+    "verbal_fluency": [
+      "Recall a word from the named category and type it. Answers ignore letter case.",
+      "Use the practice vocabulary shown in How to play. Only this vocabulary is scored.",
+      "Use each word once until the category changes. Repeats ask you to try another word.",
+      "Later stages allow less time. Three correct answers move up; three misses move down."
+    ],
+    "prospective_memory": [
+      "At the start of a cycle, remember which word to choose when BLUE TOKEN appears.",
+      "Answer the number questions while keeping the action in mind.",
+      "When BLUE TOKEN appears, perform the remembered action. The instruction will not be repeated.",
+      "Longer stages put more questions between the instruction and the cue."
+    ],
+    "spaced_grid_recall": [
+      "Learn a named grid by watching its lit cells.",
+      "On a later day, the name returns with a blank grid. Recall the same cells.",
+      "Correct reviews return after 1, 3 and 7 days. A miss returns the grid tomorrow.",
+      "Two new grids are introduced each day. Extra play is practice and leaves the review schedule unchanged."
     ]
   }
 }

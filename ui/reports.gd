@@ -25,6 +25,7 @@ func _build() -> void:
 	var runs := Store.read_all("task_runs")
 	var trials := Store.read_all("trials")
 	var by_run := Reports.trials_by_run(trials)
+	_weekly(col, runs, trials, b)
 	_skills(col, runs, by_run)
 	_reassessments(col, runs, by_run, b)
 	_minutes(col, runs, trials, b)
@@ -321,3 +322,22 @@ func _sure(col: VBoxContainer, trials: Array) -> void:
 
 func go_back() -> void:
 	UI.go_to("res://ui/main.tscn")
+
+func _weekly(col: VBoxContainer, runs: Array, trials: Array, bias: int) -> void:
+	var dates := Reports.last_days(Reports.seconds_by_day(runs, trials, bias), Time.get_date_string_from_system(), 14)
+	var current := 0.0
+	var previous := 0.0
+	var active := 0
+	for i in dates.size():
+		var seconds := float(dates[i].training) + float(dates[i].assessment)
+		if i >= 7:
+			current += seconds
+			active += int(seconds > 0)
+		else:
+			previous += seconds
+	var card := UI.card(col)
+	card.add_child(UI.label("Your last 7 days", "Subheading"))
+	card.add_child(UI.label("%d active days · %.1f minutes" % [active, current / 60.0], "Body", true))
+	var change := (current - previous) / 60.0
+	card.add_child(UI.label("%.1f minutes %s than the previous 7 days" % [absf(change), "more" if change >= 0 else "less"], "Small", true))
+	card.add_child(UI.label("Includes games and assessments. Time measures participation.", "Small", true))

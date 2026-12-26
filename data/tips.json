@@ -5,7 +5,7 @@
     "spatial_span": "As the squares light up, follow them with your eyes like a line being drawn. Then tap the line back.",
     "dual_nback": "Say each colour quietly in your head as it shows up, and keep track of the places with your eyes.",
     "grid_recall": "Look for a shape in the lit squares, like an L, a line or a corner, instead of single squares.",
-    "pair_association": "Make a picture in your head that joins the symbol and the word: for \u266a and river, music floating down a river.",
+    "pair_association": "Make a picture in your head that joins the symbol and the word: for ♪ and river, music floating down a river.",
     "vigilance_stream": "Keep your eyes where the letters show up and your thumb just above TAP, ready for X.",
     "flanker_search": "Keep your eyes on the spot where the middle arrow shows up, even before the row appears.",
     "symbol_coding": "The key never moves, so try learning where each symbol sits instead of searching the key every time.",
@@ -26,6 +26,13 @@
     "missing_picture": "Scan one row at a time. Tap each new picture and check how many are left.",
     "names_faces": "Say the name silently while looking at one detail of the face.",
     "reading": "Before you tap Done, look away and tell yourself the main details in your own words.",
-    "listening": "As you listen, picture each part: who, where, when. Then say the message to yourself once."
+    "listening": "As you listen, picture each part: who, where, when. Then say the message to yourself once.",
+    "deductive_reasoning": "Follow each rule forward. A rule does not automatically work in reverse.",
+    "logical_reasoning": "Build the order one clue at a time, then check every clue against it.",
+    "quantitative_reasoning": "Find the value for one unit before scaling to the requested quantity.",
+    "tower_planning": "Look beyond the next legal move. Consider how it changes access to smaller disks.",
+    "verbal_fluency": "Retrieve different words from the practice category. Pause before repeating a word.",
+    "prospective_memory": "Picture the cue and the action together before answering the other questions.",
+    "spaced_grid_recall": "Use the grid name to retrieve its pattern before tapping."
   }
 }

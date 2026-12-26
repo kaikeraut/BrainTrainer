@@ -304,6 +304,8 @@ func start_difficulty(spec: TaskSpec, ease_steps: int) -> Dictionary:
 
 func planner_state() -> Dictionary:
 	var st := {"difficulty_state": difficulty_state, "run_counts": run_counts, "level": level(), "unlocks": progression.get("unlocks", [])}
+	if is_unlocked("spaced_grid_recall") and SpacedGrids.due_count() > 0:
+		st["due_games"] = ["spaced_grid_recall"]
 	if games_mode() == "choose":   # round 8: the session plays only the picked games
 		st["picks"] = game_picks()
 		st["pace"] = paces()

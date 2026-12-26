@@ -250,7 +250,7 @@ func _test_skill_texts() -> void:
 	var n := 0
 	for g in Tasks.skill_groups():
 		n += (g["skills"] as Array).size()
-	check(n == 29 and Tasks.skill_groups().size() == 8, "skill texts: 29 skills in 8 groups including Language")
+	check(n == 35 and Tasks.skill_groups().size() == 8, "skill texts: 35 skills in 8 groups including Language")
 	for sid in Tasks.primary_skills():
 		var t := Tasks.skill_text(sid)
 		if t.is_empty() or (t["where"] as Array).size() != 5:

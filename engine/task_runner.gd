@@ -1072,6 +1072,7 @@ func _trial(index: int, round_index: int, practice: bool, ask_conf: bool = false
 		"rt_ms": rt_ms, "latency_ms": latency_ms, "error_type": sc["error_type"], "confidence": confidence,
 		"stimulus_kind": stim.get("kind", spec.generator_type()), "congruent": stim.get("congruent", null),
 		"feedback_kind": kind, "ts": Store.now(),
+		"accepted_n": 1 if stim.expected is Array else maxi(1, (stim.get("accepted", []) as Array).size()),
 		"options_n": (window["options"] as Array).size() if window["options"] is Array else 0,   # round 9: the luck of a random tap (PlayScore)
 	}
 	m.merge(cc)
@@ -1087,7 +1088,11 @@ func _trial(index: int, round_index: int, practice: bool, ask_conf: bool = false
 		m["read_sentences"] = stim["passage"].size()
 	response_received.emit(run_id, index, m["response"], rt_ms)
 	trial_scored.emit(run_id, index, m)
+	if stim.has("prospective_cue"):
+		m["prospective_cue"] = stim.prospective_cue
 	Store.append("trials", m)
+	if not practice and stim.has("spaced_entry"):
+		SpacedGrids.record(stim, bool(sc.correct))
 	answered += 1
 	if not practice:
 		rows.append(m)
@@ -1198,4 +1203,8 @@ func _summary() -> Dictionary:
 		s["raw_score"] = assessment_result["raw_score"]
 		s["score_type"] = assessment_result["score_type"]
 		s["details"] = assessment_result["details"]
+	if spec.id == "prospective_memory":
+		var cues := rows.filter(func(r): return r.get("prospective_cue", false))
+		s["prospective_cues"] = cues.size()
+		s["prospective_right"] = cues.filter(func(r): return r.correct).size()
 	return s

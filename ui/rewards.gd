@@ -270,6 +270,7 @@ func _stamp_text(stamp: String) -> String:
 
 
 func _achievements() -> void:
+	body.add_child(UI.secondary("Achievement history", _history))
 	var total := 0
 	var earned := 0
 	var hero := _feature()
@@ -377,3 +378,21 @@ func _confetti() -> void:
 		tween.tween_property(piece, "position:y", get_viewport_rect().size.y, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tween.parallel().tween_property(piece, "rotation", rng.randf_range(-12, 12), duration)
 		tween.tween_callback(piece.queue_free)
+
+func _history() -> void:
+	var page := _page(self)
+	page.body.add_child(UI.header_row("Achievement history", null, page.queue_free))
+	var titles := {}
+	for group in groups:
+		for award in group:
+			titles[award.id] = award.title
+	for i in Achievements.DAYS.size():
+		titles["streak_%d" % Achievements.DAYS[i]] = Achievements.MEDALS[i]
+	var records: Array = Profile.progression.get("achievements", []).duplicate()
+	records.sort_custom(func(a, b): return str(a.get("ts", "")) > str(b.get("ts", "")))
+	if records.is_empty():
+		page.body.add_child(UI.label("Your earned achievements will appear here.", "Body", true))
+	for record in records:
+		var card := UI.card(page.body)
+		card.add_child(UI.label(str(titles.get(record.id, record.id)), "Subheading", true))
+		card.add_child(UI.label(_earned_text(record.id), "Small", true))

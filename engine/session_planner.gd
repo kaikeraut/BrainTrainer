@@ -65,6 +65,8 @@ static func _priority(spec: TaskSpec, state: Dictionary, recent: Array) -> float
 		reach = float(ds[spec.id]["reach"])
 	var runs := int(state.get("run_counts", {}).get(spec.id, 0))
 	var p := (1.0 - reach) + (0.5 if runs == 0 else 0.0) + 0.02 * maxf(0.0, 10.0 - runs)
+	if state.get("due_games", []).has(spec.id):
+		p += 2.0
 	var idx := recent.find(spec.id)
 	if idx >= 0:
 		p -= 1.0 / (idx + 1)

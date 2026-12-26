@@ -191,8 +191,14 @@ func _test_rewards() -> void:
 			await get_tree().process_frame
 			check(not _contains(rewards, "Reward details"), "Back closes only the preview")
 		else:
-			var actions := rewards.body.find_children("*", "Button", true, false)
+			var actions := rewards.body.find_children("*", "Button", true, false).filter(func(b): return b.text != "Achievement history")
 			check(actions.size() == 8 and _contains(rewards, "Breathing"), "achievement categories")
+			var history := rewards.body.find_children("*", "Button", true, false).filter(func(b): return b.text == "Achievement history")
+			history.front().pressed.emit()
+			await get_tree().process_frame
+			check(_contains(rewards, "First Spark"), "history includes earned streak medals")
+			BackNav.go_back()
+			await get_tree().process_frame
 			for button in actions:
 				button.pressed.emit()
 			await get_tree().process_frame

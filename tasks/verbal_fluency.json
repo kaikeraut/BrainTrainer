@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "id": "verbal_fluency",
+  "version": 1,
+  "name": "Category Fluency",
+  "description": "Type different words from a category without repeating.",
+  "instructions": [
+    "Recall a word from the named category and type it. Answers ignore letter case.",
+    "Use the practice vocabulary shown in How to play. Only this vocabulary is scored.",
+    "Use each word once until the category changes. Repeats ask you to try another word.",
+    "Later stages allow less time. Three correct answers move up; three misses move down."
+  ],
+  "reminder": "Type a different word from the current category.",
+  "targets": {
+    "primary": [
+      "1.7.7"
+    ],
+    "secondary": []
+  },
+  "pattern": "5.2",
+  "no_assessment": true,
+  "generator": {
+    "type": "verbal_fluency",
+    "params": {}
+  },
+  "difficulty": {
+    "dimensions": {
+      "stage": {
+        "type": "int",
+        "min": 1,
+        "max": 3,
+        "start": 1,
+        "step": 1,
+        "label": "Stage"
+      }
+    },
+    "order": [
+      "stage"
+    ],
+    "weights": {
+      "stage": 1
+    }
+  },
+  "stimulus": {
+    "modalities": [
+      "visual"
+    ],
+    "exposure_ms": 0,
+    "inter_trial_ms": 500,
+    "notes": "Decide what must follow from the rules."
+  },
+  "input": {
+    "type": "choice",
+    "timeout_ms": 20000,
+    "open_after_ms": 0,
+    "devices": [
+      "touch",
+      "mouse",
+      "keyboard"
+    ]
+  },
+  "response": {
+    "type": "choice",
+    "scoring": "match",
+    "partial_credit": false
+  },
+  "measures": {
+    "primary": "accuracy",
+    "secondary": [],
+    "error_types": [
+      "wrong_choice",
+      "omission"
+    ],
+    "anticipation_ms": 0,
+    "success": {
+      "rule": "correct"
+    }
+  },
+  "training": {
+    "trials_per_round": 2,
+    "rounds": 4,
+    "practice_trials": 0,
+    "practice_every_play": false,
+    "adaptation": {
+      "scope": "trial",
+      "harder_after": 3,
+      "easier_after": 3,
+      "min_trials_before_change": 0
+    },
+    "feedback": {
+      "immediate": true,
+      "show_correct_answer": true,
+      "sound": true,
+      "end_of_round_summary": true
+    },
+    "confidence_overlay": false
+  },
+  "presentations": [
+    {
+      "id": "verbal_fluency",
+      "scene": "res://presentations/verbal_fluency.tscn",
+      "name": "Category Fluency",
+      "default": true,
+      "params": {}
+    }
+  ],
+  "metadata": {
+    "typical_trial_s": 8,
+    "min_run_s": 60,
+    "tags": [
+      "reasoning",
+      "v2"
+    ],
+    "paradigm": "Type different words from a category without repeating.",
+    "unlock": {
+      "level": 20
+    },
+    "changelog": [
+      "1: initial"
+    ]
+  }
+}

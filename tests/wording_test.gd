@@ -79,6 +79,9 @@ func _no_old_words(where: String, texts: Array) -> void:
 	var names := {}
 	for spec in Tasks.all():
 		names[spec.display_name] = true
+		names[spec.display_name + " · Level %d" % SessionPlanner.unlock_level(spec)] = true
+	for sid in Tasks.primary_skills():
+		names[Tasks.skill_name(sid)] = true
 	var bad: Array = []
 	for t in texts:
 		if old_re.search(str(t)) != null and not names.has(str(t)):
@@ -384,7 +387,7 @@ func _test_summary() -> void:
 		"Unlocked: Grid Recall, for Visual Memory. It joins your next session.",
 		"Spatial Span assessment: part 1 of 3 done. Part 2 comes first in your next session.",
 		"Choice Reaction assessment done. Your starting point is 0.65 s per answer. You'll find it on Profile.",
-		"Played five different games", "A starting point in every game",
+		"Play 5 different games", "Set every starting point",
 		"Points and levels show how much you play. Your score in each game shows how well."])
 	_no_old_words("end of session", t)
 	page.queue_free()
@@ -413,7 +416,7 @@ func _test_other_pages() -> void:
 	w.queue_free()
 	var g := await _page("res://ui/games.tscn")
 	t = _texts(g)
-	_expect("games", t, ["Play any unlocked game, one round at a time. Difficulty carries on from your sessions and you earn XP, but it doesn't count as a session."])
+	_expect("games", t, ["Play any unlocked game at your saved difficulty. You earn XP and keep your daily streak. Your training session count stays the same."])
 	_no_old_words("games", t)
 	g.queue_free()
 	for scene in ["res://ui/profile.tscn", "res://ui/reports.tscn", "res://ui/about.tscn", "res://ui/settings.tscn"]:

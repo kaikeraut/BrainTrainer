@@ -110,6 +110,7 @@ func setup(spec: TaskSpec, params: Dictionary) -> void:
 		_build_listen(vbox)
 	vbox.add_child(make_trial_bar())
 	options_box = GridContainer.new()
+	options_box.layout_direction = Control.LAYOUT_DIRECTION_RTL if Settings.left_handed() else Control.LAYOUT_DIRECTION_LTR
 	options_box.columns = int(params.get("columns", 2))
 	options_box.add_theme_constant_override("h_separation", UIStyle.px(12))
 	options_box.add_theme_constant_override("v_separation", UIStyle.px(12))

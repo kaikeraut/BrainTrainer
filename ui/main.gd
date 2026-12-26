@@ -59,6 +59,10 @@ func _ready() -> void:
 		if not earned.has("streak_%d" % n):
 			rewards.add_child(UI.nav_row(Achievements.MEDALS[Achievements.DAYS.find(n)], "%d consecutive days remaining" % maxi(0, n - int(Profile.progression.get("streak_days", 0))), func(): Rewards.open(self, 1)))
 			break
+	if Profile.is_unlocked("spaced_grid_recall") and SpacedGrids.due_count() > 0:
+		UI.banner(col, "clock", "%d grid patterns are ready to review." % SpacedGrids.due_count(), "Review", func():
+			Profile.pending_session = {"mode": "free_play", "task_id": "spaced_grid_recall"}
+			UI.go_to("res://ui/session.tscn"))
 	_tip(col)
 	_week(col)
 

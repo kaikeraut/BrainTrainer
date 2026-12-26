@@ -126,6 +126,7 @@ func present(stimulus: Dictionary, difficulty: Dictionary) -> int:
 		panel.add_child(prompt)
 	choices = GridContainer.new()
 	choices.columns = 2
+	choices.layout_direction = Control.LAYOUT_DIRECTION_RTL if Settings.left_handed() else Control.LAYOUT_DIRECTION_LTR
 	if trial.kind == "recall":
 		choices.columns = 3 if trial.options.size() <= 9 else 4
 	choices.add_theme_constant_override("h_separation", UIStyle.px(6))

@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "id": "tower_planning",
+  "version": 1,
+  "name": "Tower Planning",
+  "description": "Choose a move that starts a shortest solution to a tower puzzle.",
+  "instructions": [
+    "Move the whole tower onto peg C. Disk 1 is the smallest.",
+    "Move only a top disk. Never place a larger disk on a smaller disk.",
+    "Choose a first move that starts a shortest solution. More than one move may be equally good.",
+    "Three correct answers increase the tower size. Read the solution length after a miss."
+  ],
+  "reminder": "Plan ahead. Move only a top disk onto a larger disk or an empty peg.",
+  "targets": {
+    "primary": [
+      "1.5.3"
+    ],
+    "secondary": []
+  },
+  "pattern": "5.2",
+  "no_assessment": true,
+  "generator": {
+    "type": "tower_planning",
+    "params": {}
+  },
+  "difficulty": {
+    "dimensions": {
+      "stage": {
+        "type": "int",
+        "min": 1,
+        "max": 3,
+        "start": 1,
+        "step": 1,
+        "label": "Stage"
+      }
+    },
+    "order": [
+      "stage"
+    ],
+    "weights": {
+      "stage": 1
+    }
+  },
+  "stimulus": {
+    "modalities": [
+      "visual"
+    ],
+    "exposure_ms": 0,
+    "inter_trial_ms": 500,
+    "notes": "Decide what must follow from the rules."
+  },
+  "input": {
+    "type": "choice",
+    "timeout_ms": 20000,
+    "open_after_ms": 0,
+    "devices": [
+      "touch",
+      "mouse",
+      "keyboard"
+    ]
+  },
+  "response": {
+    "type": "choice",
+    "scoring": "match",
+    "partial_credit": false
+  },
+  "measures": {
+    "primary": "accuracy",
+    "secondary": [],
+    "error_types": [
+      "wrong_choice",
+      "omission"
+    ],
+    "anticipation_ms": 0,
+    "success": {
+      "rule": "correct"
+    }
+  },
+  "training": {
+    "trials_per_round": 2,
+    "rounds": 4,
+    "practice_trials": 0,
+    "practice_every_play": false,
+    "adaptation": {
+      "scope": "trial",
+      "harder_after": 3,
+      "easier_after": 3,
+      "min_trials_before_change": 0
+    },
+    "feedback": {
+      "immediate": true,
+      "show_correct_answer": true,
+      "sound": true,
+      "end_of_round_summary": true
+    },
+    "confidence_overlay": false
+  },
+  "presentations": [
+    {
+      "id": "tower_planning",
+      "scene": "res://presentations/tower_planning.tscn",
+      "name": "Tower Planning",
+      "default": true,
+      "params": {}
+    }
+  ],
+  "metadata": {
+    "typical_trial_s": 8,
+    "min_run_s": 60,
+    "tags": [
+      "reasoning",
+      "v2"
+    ],
+    "paradigm": "Choose a move that starts a shortest solution to a tower puzzle.",
+    "unlock": {
+      "level": 19
+    },
+    "changelog": [
+      "1: initial"
+    ]
+  }
+}

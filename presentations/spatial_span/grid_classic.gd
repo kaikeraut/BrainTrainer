@@ -14,6 +14,7 @@ const ANSWER_S := 1.5          # how long the right squares show after a wrong a
 signal _input_done
 
 var theme_name := "classic"
+var recall_cue := ""
 var grid_n := 0
 var grid: Control
 var styles: Array[StyleBoxFlat] = []
@@ -181,7 +182,8 @@ func present(stimulus: Dictionary, _difficulty: Dictionary) -> int:
 		_build_grid(int(stimulus["grid"]))
 	_clear()
 	accepting = false
-	status.text = "Watch"
+	recall_cue = str(stimulus.get("cue", ""))
+	status.text = recall_cue if recall_cue != "" else "Watch"
 	var tg := _trial_gen
 	await wait(0.5)
 	if tg != _trial_gen:
@@ -229,7 +231,7 @@ func open_input(window: Dictionary) -> Dictionary:
 		await wait(float(window["open_after_ms"]) / 1000.0)
 		if tg != _trial_gen:
 			return {"items": [], "timed_out": true, "first_input_us": 0, "opened_us": Time.get_ticks_usec(), "complete_us": Time.get_ticks_usec()}
-	status.text = "Your turn"
+	status.text = recall_cue + " · Your turn" if recall_cue != "" else "Your turn"
 	accepting = true
 	var opened_us := Time.get_ticks_usec()
 	get_tree().create_timer(float(window["timeout_ms"]) / 1000.0).timeout.connect(func():
