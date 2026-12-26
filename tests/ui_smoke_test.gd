@@ -266,7 +266,7 @@ func _round8() -> void:
 	for b in asm.find_children("*", "Button", true, false):
 		if (b as Button).text in ["Start", "Redo", "Continue"]:
 			wide = wide and is_equal_approx((b as Button).custom_minimum_size.x, UIStyle.px(104))
-	check(asm.find_children("*", "GameTile", true, false).size() == Tasks.all().filter(func(s): return s.has_assessment()).size() and _tiles_ok(asm) and wide, "assessments: every game with a test has its picture (excluding Listening and Reading), locked ones faded as one piece; the buttons stay 104 px")
+	check(asm.find_children("*", "GameTile", true, false).size() == Tasks.scored().size() and _tiles_ok(asm) and wide, "assessments: all games are visible with their measurement method, locked pictures fade once and assessment buttons stay 104 px")
 	var amc := _find_label(asm, "Matrix Completion")
 	if amc:
 		print("info Assessments at Level 9: \"Matrix Completion\" takes %d line(s) (%d px of room)" % [amc.get_line_count(), int(amc.size.x)])

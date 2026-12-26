@@ -19,9 +19,11 @@ func _ready() -> void:
 	col.add_child(UI.label("Each assessment is %d short parts of about a minute. Your first one in each game sets your starting point. After that, an assessment comes every %d sessions or %d days, whichever comes first. Assessments only measure: the difficulty stays the same and there are no points." % [Profile.PARTS, Profile.REASSESS_SESSIONS, Profile.REASSESS_DAYS], "Muted", true))
 	var items: Array = []
 	var missing := 0
-	for spec in Tasks.all():
+	var play_tracked := []
+	for spec in Tasks.scored():
 		if not spec.has_assessment():
-			continue   # v2 item 4: Listening has no assessment
+			play_tracked.append(spec)
+			continue
 		var st := Profile.task_state(spec.id)
 		if st == "baseline" or (st == "in_progress" and str(Profile.series(spec.id).get("kind", "")) == "baseline"):
 			missing += 1
@@ -44,6 +46,43 @@ func _ready() -> void:
 			card.add_child(UI.divider())
 		first = false
 		card.add_child(_row(it["spec"], it["state"]))
+
+	if not play_tracked.is_empty():
+		col.add_child(UI.label("Progress tracked through play", "Subheading", true))
+		col.add_child(UI.label("These games have no separate assessment. Their scores and difficulty are recorded as you play. They are listed here so you can see how every game is measured.", "Muted", true))
+		play_tracked.sort_custom(func(a, b): return SessionPlanner.unlock_level(a) < SessionPlanner.unlock_level(b) if SessionPlanner.unlock_level(a) != SessionPlanner.unlock_level(b) else a.display_name < b.display_name)
+		var tracked := UI.card(col, "Card", 12)
+		for i in play_tracked.size():
+			if i > 0:
+				tracked.add_child(UI.divider())
+			tracked.add_child(_play_row(play_tracked[i]))
+
+
+func _play_row(spec: TaskSpec) -> Control:
+	var open := Profile.is_unlocked(spec.id)
+	var detail := "No separate assessment · Progress recorded through play"
+	var trailing: Control
+	if not open:
+		detail = "Unlocks at Level %d · Progress recorded through play" % SessionPlanner.unlock_level(spec)
+		trailing = UI.icon("lock", UIStyle.FAINT, 20)
+	elif Tasks.is_session_only(spec.id):
+		detail = "No separate assessment · Played inside training sessions"
+		trailing = UI.label("In session", "Small", true)
+	elif Tasks.is_daily(spec.id) and not PairReview.playable():
+		detail = "No separate assessment · " + PairReview.today_line()
+		trailing = PairReviewPanel.done_mark()
+	else:
+		trailing = UI.button("Play", "PrimaryButton", 44, func():
+			Profile.pending_session = {"mode": "free_play", "task_id": spec.id}
+			UI.go_to("res://ui/session.tscn"))
+		trailing.custom_minimum_size.x = UIStyle.px(104)
+	var row := UI.list_row(spec.display_name, detail, trailing)
+	row.name = "PlayTracked_" + spec.id
+	var picture := GameTile.make(spec.id, 40, not open)
+	row.add_child(picture)
+	row.move_child(picture, 0)
+	return row
+
 
 
 func _row(spec: TaskSpec, st: String) -> Control:
@@ -88,6 +127,7 @@ func _row(spec: TaskSpec, st: String) -> Control:
 		b.custom_minimum_size.x = UIStyle.px(104)
 		trailing = b
 	var row := UI.list_row(spec.display_name, "", trailing)
+	row.name = "Assessment_" + spec.id
 	var words := row.get_child(0) as VBoxContainer
 	var sub := UI.label(text, "Small", true)
 	sub.add_theme_color_override("font_color", c)
