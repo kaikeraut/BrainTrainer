@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "id": "route_planner",
+  "version": 1,
+  "name": "Route Planner",
+  "description": "Plan a route that satisfies every condition, then improve its efficiency.",
+  "instructions": [
+    "Start at S. Tap adjacent squares to build a route. Diagonal moves are not allowed.",
+    "Visit A, then B if present, before reaching Finish. Revisiting a square uses another move.",
+    "Advanced puzzles require a key before the gate and have a move limit.",
+    "Use Undo and Reset while planning. There is no time limit. Submit when your route reaches Finish."
+  ],
+  "reminder": "Visit every checkpoint in order, then reach Finish.",
+  "targets": {
+    "primary": [
+      "1.5.3"
+    ],
+    "secondary": []
+  },
+  "pattern": "5.9",
+  "no_assessment": true,
+  "generator": {
+    "type": "route_planner",
+    "params": {}
+  },
+  "difficulty": {
+    "dimensions": {
+      "stage": {
+        "type": "int",
+        "min": 1,
+        "max": 3,
+        "start": 1,
+        "step": 1,
+        "label": "Stage"
+      }
+    },
+    "order": [
+      "stage"
+    ],
+    "weights": {
+      "stage": 1
+    }
+  },
+  "stimulus": {
+    "modalities": [
+      "visual"
+    ],
+    "exposure_ms": 0,
+    "inter_trial_ms": 500,
+    "notes": "Plan a route that satisfies every condition, then improve its efficiency."
+  },
+  "input": {
+    "type": "choice",
+    "timeout_ms": 0,
+    "open_after_ms": 0,
+    "devices": [
+      "touch",
+      "mouse",
+      "keyboard"
+    ]
+  },
+  "response": {
+    "type": "choice",
+    "scoring": "match",
+    "partial_credit": false
+  },
+  "measures": {
+    "primary": "accuracy",
+    "secondary": [],
+    "error_types": [
+      "wrong_choice",
+      "omission"
+    ],
+    "anticipation_ms": 0,
+    "success": {
+      "rule": "correct"
+    }
+  },
+  "training": {
+    "trials_per_round": 2,
+    "rounds": 4,
+    "practice_trials": 0,
+    "practice_every_play": false,
+    "adaptation": {
+      "scope": "trial",
+      "harder_after": 3,
+      "easier_after": 3,
+      "min_trials_before_change": 0
+    },
+    "feedback": {
+      "immediate": true,
+      "show_correct_answer": true,
+      "sound": true,
+      "end_of_round_summary": true
+    },
+    "confidence_overlay": false
+  },
+  "presentations": [
+    {
+      "id": "route_planner",
+      "scene": "res://ui/route_planner.tscn",
+      "name": "Route Planner",
+      "default": true,
+      "params": {}
+    }
+  ],
+  "metadata": {
+    "typical_trial_s": 8,
+    "min_run_s": 60,
+    "tags": [
+      "planning",
+      "standalone"
+    ],
+    "paradigm": "Plan a route that satisfies every condition, then improve its efficiency.",
+    "unlock": {
+      "level": 23
+    },
+    "changelog": [
+      "1: initial"
+    ]
+  }
+}

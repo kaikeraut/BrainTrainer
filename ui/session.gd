@@ -97,6 +97,11 @@ var review_ms := 0.0   # Pair Review's own time: its pairs on screen, the sheet 
 
 
 func _ready() -> void:
+	if str(Profile.pending_session.get("task_id", "")) == "route_planner":
+		set_process(false)
+		Profile.pending_session["route_back"] = UI.came_from if UI.came_from in ["res://ui/games.tscn", "res://ui/skill.tscn"] else "res://ui/games.tscn"
+		UI.go_to("res://ui/route_planner.tscn")
+		return
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg := PanelContainer.new()
 	bg.theme_type_variation = "Screen"

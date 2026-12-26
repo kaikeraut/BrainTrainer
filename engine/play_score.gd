@@ -24,6 +24,14 @@ const MAX_SCORE := 1000
 
 static func of_rows(spec: TaskSpec, rows: Array) -> int:
 	## The score of these answers (trial rows), or -1 when none count.
+	if spec.id == "route_planner":
+		var routes := rows.filter(func(r): return not r.get("practice", false) and r.has("route_score"))
+		if routes.is_empty():
+			return -1
+		var total := 0.0
+		for route in routes:
+			total += float(route.route_score)
+		return clampi(roundi(total / routes.size()), 0, MAX_SCORE)
 	var items := answers(spec, rows)
 	if items.is_empty():
 		return -1

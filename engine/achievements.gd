@@ -34,7 +34,7 @@ static func history(runs: Array, days: Dictionary) -> Dictionary:
 		peak = maxf(peak, float(s.get("reach", 0)))
 		if int(s.get("trials", 0)) > 0:
 			played[run.task_id] = true
-			if run.get("mode") != "assessment" and not run.get("aborted", false) and float(s.get("accuracy", 0)) == 1.0:
+			if run.get("mode") != "assessment" and not run.get("aborted", false) and float(s.get("accuracy", 0)) == 1.0 and int(s.get("route_invalid", 0)) == 0:
 				perfect += 1
 	return {"days": days, "best": best, "first": first, "hours": seconds / 3600.0,
 		"perfect": perfect, "peak": peak, "played": played}

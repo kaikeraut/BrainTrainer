@@ -16,6 +16,8 @@ extends Node
 var specs: Dictionary = {}     # id -> TaskSpec
 var order: Array[String] = []  # manifest order
 var session_only: Array[String] = []   # v2 item 2: games played only inside Start sessions
+## Standalone activities appear on Games and Reports, outside timed training plans.
+var standalone: Array[String] = []
 var daily: Array[String] = []   # v2 item 3: games played once a day (Pair Review)
 var age := -1
 var _banded: Dictionary = {}   # id -> TaskSpec for the current age band
@@ -31,6 +33,7 @@ func reload() -> void:
 	order.clear()
 	session_only.clear()
 	daily.clear()
+	standalone.clear()
 	var manifest = JSON.parse_string(FileAccess.get_file_as_string("res://tasks/manifest.json"))
 	if typeof(manifest) != TYPE_DICTIONARY:
 		push_error("Tasks: manifest.json unreadable")
@@ -55,6 +58,11 @@ func reload() -> void:
 		if s:
 			specs[s.id] = s
 			daily.append(s.id)
+	for id in manifest.get("standalone", []):
+		var spec := TaskSpec.load_from("res://tasks/%s.json" % id)
+		if spec:
+			specs[spec.id] = spec
+			standalone.append(spec.id)
 	if not missing.is_empty():
 		print("Tasks: %d loaded; not yet available: %s" % [specs.size(), ", ".join(missing)])
 	_apply_age()
@@ -70,7 +78,7 @@ func all() -> Array:
 func games() -> Array:
 	## The games on the Games list (v2 item 3): all() and then the daily games.
 	var out := all()
-	for id in daily:
+	for id in daily + standalone:
 		out.append(specs[id])
 	return out
 

@@ -553,6 +553,7 @@ const HARDER := {
 	"analogical_reasoning": {"stage": ["More complex relationships", "most"]},
 	"verbal_fluency": {"stage": ["Less time to retrieve each word", "most"]},
 	"prospective_memory": {"stage": ["Longer delays before the cue", "most"]},
+	"route_planner": {"stage": ["More route constraints", "most"]},
 	"tower_planning": {"stage": ["More disks to plan around", "most"]},
 	"deductive_reasoning": {"stage": ["Longer chains of rules", "most"]},
 	"logical_reasoning": {"stage": ["More items to order", "most"]},

@@ -290,6 +290,13 @@ static func _build(id: String) -> Array:
 				out.append(["dot", Vector2(5,y), 2.5, text])
 				out.append(_l([Vector2(10,y),Vector2(20,y)], accent, 2))
 				out.append(_l([Vector2(16,y-4),Vector2(20,y),Vector2(16,y+4)], accent, 2))
+		"route_planner":
+			for x in 3:
+				for y in 3:
+					out.append(["rect", Rect2(3+6*x, 3+6*y, 4, 4), 1.0, text])
+			out.append(_l([Vector2(5,17), Vector2(5,11), Vector2(11,11), Vector2(11,5), Vector2(17,5)], accent, 2.0))
+			out.append(["dot", Vector2(5,17), 2.0, text])
+			out.append(["dot", Vector2(17,5), 2.0, accent])
 		"deductive_reasoning", "quantitative_reasoning", "logical_reasoning", "tower_planning", "verbal_fluency", "prospective_memory", "spaced_grid_recall", "number_patterns":
 			for i in 3:
 				out.append(["rect", Rect2(3 + 7*i, 15 - 5*i, 4, 5 + 5*i), 1.0, text if i == 2 else accent])

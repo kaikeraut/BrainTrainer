@@ -129,7 +129,7 @@ func _test_lists() -> void:
 	var ids: Array = Tasks.all().map(func(s): return s.id)
 	var sids: Array = Tasks.scored().map(func(s): return s.id)
 	check(ids.size() == 32 and not ids.has(WordRecall.ID), "lists: 32 games to play, Word Recall not among them")
-	check(sids.size() == 34 and sids.has(WordRecall.ID) and Tasks.is_session_only(WordRecall.ID) and not Tasks.is_session_only("spatial_span"), "lists: 34 games with a score, Word Recall among them")
+	check(sids.size() == 35 and sids.has(WordRecall.ID) and Tasks.is_session_only(WordRecall.ID) and not Tasks.is_session_only("spatial_span"), "lists: 35 games with a score, Word Recall among them")
 	var s := Tasks.get_spec(WordRecall.ID)
 	check(SkillView.game_of("1.1.1.3.1") == s and str(Tasks.skill_text("1.1.1.3.1").get("name", "")) == "Episodic Memory", "skill: Episodic Memory is Word Recall's")
 	check(not s.data.has("assessment"), "spec: no assessment of its own")

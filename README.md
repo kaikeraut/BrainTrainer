@@ -93,3 +93,7 @@ python -I tools/validate_taskspec.py
 ## V2 completion
 
 See [V2 implementation checklist](design/V2_COMPLETION.md) and [V2 audit](design/V2_AUDIT.md) for new games, defaults, storage recovery and deferred device review. Validate content with python tools/validate_content.py before running the regression suite.
+
+## Route Planner
+
+Route Planner is an untimed planning game unlocked at level 23. It is available from Games and appears in Profile and Reports after play. See [Route Planner rules and integration](design/ROUTE_PLANNER.md). Phone installation and other V3 work remain deferred.

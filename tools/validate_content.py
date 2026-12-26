@@ -10,7 +10,7 @@ def validate(root=ROOT):
         if not ok:
             errors.append(label)
     manifest = json.loads((root / "tasks/manifest.json").read_text(encoding="utf8"))
-    ids = sum((manifest.get(key, []) for key in ("tasks", "daily", "session_only")), [])
+    ids = sum((manifest.get(key, []) for key in ("tasks", "daily", "session_only", "standalone")), [])
     check(len(ids) == len(set(ids)), "manifest has duplicate games")
     for game in ids:
         spec = json.loads((root / "tasks" / (game + ".json")).read_text(encoding="utf8"))
